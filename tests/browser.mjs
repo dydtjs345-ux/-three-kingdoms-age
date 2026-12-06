@@ -125,10 +125,20 @@ try {
     await page.locator("#battleDialog").waitFor({ state: "visible" });
     await page.locator('[data-speed="4"]').click();
     await page.locator("#pauseBattle").click();
+    await page.evaluate(() => {
+      window.__testResolveButton = document.querySelector(
+        '[data-action="resolveBattle"]',
+      );
+    });
     const frozen = await page.evaluate(
       () => window.__game.world.pendingBattle.time,
     );
     await page.waitForTimeout(300);
+    assert.equal(
+      await page.evaluate(() => window.__testResolveButton.isConnected),
+      true,
+      "HUD updates retain the actionable button",
+    );
     assert.equal(
       await page.evaluate(() => window.__game.world.pendingBattle.time),
       frozen,
@@ -216,6 +226,16 @@ try {
       );
       assert.notDeepEqual(after, before, "pinch changes map projection");
       await page.locator("#mapReset").click();
+      const point = await page.evaluate(() =>
+        window.__game.map.screenPoint("pyongyang"),
+      );
+      await page.touchscreen.tap(box.x + point.x, box.y + point.y);
+      assert.match(await page.locator("#settlementHeader").innerText(), /평양/);
+    }
+    if (touch && engine === webkit) {
+      await page.locator("#map").scrollIntoViewIfNeeded();
+      await page.locator("#mapReset").click();
+      const box = await page.locator("#map").boundingBox();
       const point = await page.evaluate(() =>
         window.__game.map.screenPoint("pyongyang"),
       );

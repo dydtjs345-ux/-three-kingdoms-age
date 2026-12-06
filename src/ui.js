@@ -560,7 +560,9 @@ function battleHUD() {
   );
   $("battleScore").innerHTML =
     `<b style="color:${faction(b.sides[0].faction).color}">${faction(b.sides[0].faction).name} · ${b.sides[0].commander.name} ${fmt(totals[0])}명</b><span>${b.time.toFixed(1)}초 / 150초</span><b style="color:${faction(b.sides[1].faction).color}">${fmt(totals[1])}명 ${b.sides[1].commander.name} · ${faction(b.sides[1].faction).name}</b>`;
-  if (b.finished) {
+  const bottom = $("battleBottom");
+  const view = `${b.id}:${b.finished ? "finished" : "active"}`;
+  if (b.finished && bottom.dataset.view !== view) {
     const winner =
       b.winner === null
         ? "양측 철수 · 무승부"
@@ -576,9 +578,15 @@ function battleHUD() {
         .join(
           "",
         )}</div></div><button class="primary" data-action="acceptBattle">결과 반영 · 복귀</button>`;
-  } else
-    $("battleBottom").innerHTML =
-      `<span>${b.events[0] || "보병 전열 · 궁병 후방 · 기병 측면 · 지휘관이 스스로 판단합니다."}</span><button data-action="resolveBattle">결과까지 진행 →</button>`;
+  } else if (!b.finished) {
+    if (bottom.dataset.view !== view)
+      bottom.innerHTML =
+        '<span data-battle-event></span><button data-action="resolveBattle">결과까지 진행 →</button>';
+    bottom.querySelector("[data-battle-event]").textContent =
+      b.events[0] ||
+      "보병 전열 · 궁병 후방 · 기병 측면 · 지휘관이 스스로 판단합니다.";
+  }
+  bottom.dataset.view = view;
   if (inspected) {
     const u = b.units.find((u) => u.id === inspected);
     if (u) $("unitInspect").textContent = inspectText(u);

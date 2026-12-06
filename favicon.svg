@@ -1,0 +1,27 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="40"
+  height="40"
+  viewBox="0 0 40 40"
+>
+  <rect x="1" y="1" width="38" height="38" rx="4" fill="#9e4439" />
+  <rect
+    x="4"
+    y="4"
+    width="32"
+    height="32"
+    rx="2"
+    fill="none"
+    stroke="#d49b7d"
+  />
+  <text
+    x="20"
+    y="28"
+    fill="#fff4db"
+    text-anchor="middle"
+    font-family="serif"
+    font-size="26"
+  >
+    三
+  </text>
+</svg>

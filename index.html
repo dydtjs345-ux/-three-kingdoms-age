@@ -6,78 +6,89 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#203b35" />
-    <title>삼국 · 왕조의 시대</title>
+    <meta name="theme-color" content="#182d29" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>삼국 · 왕조의 시대 v0.2</title>
     <link rel="icon" href="./favicon.svg" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=0.2" />
   </head>
   <body>
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="삼국 왕조의 시대"
-        ><span class="seal">三<br />國</span
-        ><span
-          ><b>삼국 <i>왕조의 시대</i></b
-          ><small>THREE KINGDOMS · AGE OF DYNASTIES</small></span
-        ><em>v0.1</em></a
-      >
-      <div id="realmBadge" class="realm-badge"></div>
-      <div class="top-actions">
-        <button id="helpBtn" title="도움말">도움말</button
-        ><button id="saveBtn">저장</button><button id="loadBtn">불러오기</button
-        ><button id="newBtn" class="icon-btn" title="새 캠페인">↻</button>
+    <header class="game-hud">
+      <div class="game-title">
+        <span class="mini-seal">三國</span>
+        <div id="realmBadge"></div>
+        <small>v0.2</small>
+      </div>
+      <div class="date"><small id="season"></small><b id="date"></b></div>
+      <div id="resources" class="resourcebar"></div>
+      <div class="hud-actions">
+        <button id="saveBtn" title="현재 캠페인 저장">저장</button
+        ><button id="loadBtn">불러오기</button><button id="helpBtn">설정</button
+        ><button id="newBtn" title="새 캠페인">↻</button>
+      </div>
+      <div class="turn-actions">
+        <button id="spectateBtn">세계 재생</button
+        ><button id="turnBtn" class="primary">다음 달 →</button>
       </div>
     </header>
-    <div class="campaignbar">
-      <div class="date">
-        <span class="sun">☀</span>
-        <div><small id="season"></small><b id="date"></b></div>
-      </div>
-      <div id="resources" class="resourcebar"></div>
-      <div class="turn-actions">
-        <button id="spectateBtn" title="플레이어 행동 없이 3초마다 한 달 진행">
-          관전</button
-        ><button id="turnBtn" class="primary">다음 달 <span>→</span></button>
-      </div>
-    </div>
     <main>
       <section class="map-section">
+        <canvas
+          id="map"
+          aria-label="전략 지도. 거점이나 군대 깃발을 선택하고 드래그·두 손가락으로 확대합니다."
+        ></canvas>
         <div class="map-heading">
-          <div>
-            <span class="eyebrow">THE PENINSULA · AD 400</span>
-            <h1>천하의 흐름</h1>
-          </div>
-          <div class="map-tools">
-            <button id="zoomOut" aria-label="지도 축소">−</button
-            ><button id="mapReset" title="지도 맞춤">⌖</button
-            ><button id="zoomIn" aria-label="지도 확대">＋</button>
+          <div class="region-plaque">
+            <span class="eyebrow">AGE OF DYNASTIES</span>
+            <h1>왕조의 땅</h1>
+            <span>서기 400년 · 가상 역사</span>
           </div>
         </div>
-        <canvas id="map" aria-label="거점을 눌러 선택하는 전략 지도"></canvas>
-        <div class="map-notice" id="mapNotice">
-          거점을 선택하여 영지를 관리하세요
+        <div class="map-modes" aria-label="지도 모드">
+          <button data-mode="political" class="active">정치</button
+          ><button data-mode="holdings">직할</button
+          ><button data-mode="resources">자원</button
+          ><button data-mode="terrain">지형</button
+          ><button data-mode="military">군사</button>
         </div>
+        <div class="map-tools">
+          <button id="zoomIn" aria-label="지도 확대">＋</button
+          ><button id="zoomOut" aria-label="지도 축소">−</button
+          ><button id="mapReset" title="전체 지도">⌖</button
+          ><button id="homeFocus" title="직할령으로 이동">本</button>
+        </div>
+        <div id="mapNotice" class="map-notice"></div>
+        <div id="armyCommand" class="army-command" hidden></div>
         <div class="map-footer">
           <div id="legend" class="legend"></div>
-          <span>가상 역사 · 지명과 경계는 근사치</span>
+          <small id="modeHint"></small>
         </div>
-        <div class="compass">N<br /><span>✦</span></div>
+        <div id="latestLog" class="live-chronicle"></div>
       </section>
-      <aside id="sidebar">
+      <aside id="sidebar" aria-label="관리 패널" aria-hidden="true">
+        <button id="panelClose" class="panel-close" aria-label="관리 패널 닫기">
+          ×
+        </button>
         <div id="settlementHeader"></div>
+        <select id="holdingSelect" aria-label="관리할 직할령 선택"></select>
         <nav id="tabs" class="tabs">
-          <button data-tab="estate" class="active">영지</button
+          <button data-tab="estate">시설</button
           ><button data-tab="recruit">모집</button
-          ><button data-tab="army">군세</button
-          ><button data-tab="court">궁정</button>
+          ><button data-tab="army">군대</button
+          ><button data-tab="court">인물</button>
         </nav>
         <div id="panel"></div>
       </aside>
     </main>
-    <footer class="chronicle">
-      <span>史 <b>왕조 연대기</b></span>
-      <p id="latestLog"></p>
-      <button id="logBtn">기록 보기 ↗</button>
-    </footer>
+    <nav id="gameNav" class="game-nav" aria-label="게임 메뉴">
+      <button data-nav="map" class="active"><span>▦</span>지도</button
+      ><button data-nav="estate"><span>⌂</span>내정</button
+      ><button data-nav="army"><span>⚑</span>군사</button
+      ><button data-nav="court"><span>♙</span>인물</button
+      ><button data-nav="diplomacy"><span>盟</span>외교</button
+      ><button data-nav="records"><span>史</span>기록</button>
+    </nav>
+    <button id="logBtn" hidden>기록</button>
     <div id="toast" role="status" aria-live="polite"></div>
     <dialog id="modal"><div id="modalContent"></div></dialog>
     <dialog id="battleDialog">
@@ -104,6 +115,6 @@
       </div>
       <div id="battleBottom"></div>
     </dialog>
-    <script type="module" src="./src/ui.js"></script>
+    <script type="module" src="./src/ui.js?v=0.2"></script>
   </body>
 </html>

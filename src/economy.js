@@ -1,6 +1,6 @@
-import { BUILDINGS, PRICE, UNITS, faction } from "./data.js";
-import { commander, atWar } from "./characters.js";
-import { armyAt, availablePopulation, ownerFaction } from "./world.js";
+import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.2";
+import { commander, atWar } from "./characters.js?v=0.2";
+import { armyAt, availablePopulation, ownerFaction } from "./world.js?v=0.2";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
   w.settlements.some((s) => s.owner === owner && s.natural.includes(r));

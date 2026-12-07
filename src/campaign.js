@@ -1,11 +1,14 @@
-import { faction, UNITS, BUILDINGS } from "./data.js";
+import { faction, UNITS, BUILDINGS } from "./data.js?v=0.2";
 import {
   random,
   commander,
   atWar,
   relation,
   succession,
-} from "./characters.js";
+  diplomacy,
+  allied,
+  treaty,
+} from "./characters.js?v=0.2";
 import {
   army,
   settlement,
@@ -13,35 +16,41 @@ import {
   strength,
   sameRealm,
   availablePopulation,
-} from "./world.js";
-import { economyTurn, build, fortify, fail, trade } from "./economy.js";
-import { recruit, recruitmentTurn, hireMercenary } from "./recruitment.js";
-import { createBattle } from "./battle.js";
+} from "./world.js?v=0.2";
+import { economyTurn, build, fortify, fail, trade } from "./economy.js?v=0.2";
+import {
+  recruit,
+  recruitmentTurn,
+  hireMercenary,
+} from "./recruitment.js?v=0.2";
+import { routeTo } from "./orders.js?v=0.2";
+import { createBattle } from "./battle.js?v=0.2";
 export function move(w, owner, armyId, to) {
   const a = army(w, armyId),
-    s = a && settlement(w, a.location),
-    target = settlement(w, to);
-  if (
-    !a ||
-    a.owner !== owner ||
-    !strength(a) ||
-    !s.neighbors.includes(to) ||
-    w.pendingBattle
-  )
-    return fail("인접한 거점으로만 이동 가능합니다.");
+    path = a && routeTo(w, owner, a.location, to);
+  if (!a || a.owner !== owner || !strength(a) || !path || w.pendingBattle)
+    return fail(
+      "통과 가능한 경로가 없습니다. 중간 거점은 직할·같은 세력·동맹 영지여야 하며 적 목적지는 교전 중이어야 합니다.",
+    );
   if (a.retreatUntil >= w.turn) return fail("패전 후 재편 중입니다.");
-  if (
-    !sameRealm(w, owner, target.owner) &&
-    !atWar(w, ownerFaction(w, owner), ownerFaction(w, target.owner))
-  )
-    return fail("먼저 전쟁을 선포하세요.");
-  const distance = Math.hypot(s.x - target.x, s.y - target.y),
-    f = faction(ownerFaction(w, owner));
-  a.order = {
-    to,
-    remaining: Math.max(1, Math.ceil(distance / (175 * (f.movement || 1)))),
-  };
+  a.order = marchLeg(w, a, path[0], path.slice(1), to);
   return { ok: true };
+}
+function marchLeg(w, a, to, route, destination) {
+  const s = settlement(w, a.location),
+    t = settlement(w, to);
+  return {
+    to,
+    destination,
+    route,
+    remaining: Math.max(
+      1,
+      Math.ceil(
+        Math.hypot(s.x - t.x, s.y - t.y) /
+          (175 * (faction(ownerFaction(w, a.owner)).movement || 1)),
+      ),
+    ),
+  };
 }
 export function capture(w, s, owner) {
   const previous = s.owner;
@@ -115,6 +124,45 @@ export function aiTurn(w) {
       w.settlements.some((s) => s.owner === c.id),
   )) {
     const own = w.settlements.filter((s) => s.owner === c.id);
+    if (w.turn % 4 === 0 && c.treasury > 1000) {
+      const peers = w.characters.filter(
+        (o) =>
+          o.alive &&
+          !o.liege &&
+          o.faction !== c.faction &&
+          w.settlements.some((s) => s.owner === o.id),
+      );
+      const other = peers[Math.floor(random(w) * peers.length)];
+      if (other) {
+        const rel = w.relations[`${other.id}>${c.id}`] || 0;
+        const power = w.armies
+            .filter((a) => a.owner === c.id)
+            .reduce((n, a) => n + strength(a), 0),
+          enemy = w.armies
+            .filter((a) => a.owner === other.id)
+            .reduce((n, a) => n + strength(a), 0);
+        if (
+          atWar(w, c.faction, other.faction) &&
+          (c.personality === "신중" || power < enemy * 0.8)
+        )
+          diplomacy(w, c.id, other.id, rel < 0 ? "gift" : "truce");
+        else if (
+          !atWar(w, c.faction, other.faction) &&
+          !allied(w, c.faction, other.faction) &&
+          c.personality === "대담" &&
+          power > enemy * 1.35 &&
+          rel < 10 &&
+          !(treaty(w, c.faction, other.faction)?.until > w.turn)
+        )
+          diplomacy(w, c.id, other.id, "war");
+        else if (
+          !atWar(w, c.faction, other.faction) &&
+          !allied(w, c.faction, other.faction)
+        )
+          diplomacy(w, c.id, other.id, rel < 20 ? "gift" : "alliance");
+      }
+    }
+
     for (const s of own) {
       const a = w.armies.find(
           (a) => a.owner === c.id && a.location === s.id && strength(a) > 0,
@@ -230,7 +278,35 @@ export function nextTurn(w, { ai = true } = {}) {
     if (a.order && --a.order.remaining <= 0) {
       a.previousLocation = a.location;
       a.location = a.order.to;
+      a.continueRoute = a.order;
       a.order = null;
+    }
+  for (const a of w.armies)
+    if (a.continueRoute) {
+      const o = a.continueRoute;
+      delete a.continueRoute;
+      if (
+        o.route?.length &&
+        (sameRealm(w, a.owner, settlement(w, a.location).owner) ||
+          allied(
+            w,
+            ownerFaction(w, a.owner),
+            ownerFaction(w, settlement(w, a.location).owner),
+          ))
+      ) {
+        const target = settlement(w, o.route[0]);
+        if (
+          target &&
+          (sameRealm(w, a.owner, target.owner) ||
+            allied(
+              w,
+              ownerFaction(w, a.owner),
+              ownerFaction(w, target.owner),
+            ) ||
+            atWar(w, ownerFaction(w, a.owner), ownerFaction(w, target.owner)))
+        )
+          a.order = marchLeg(w, a, o.route[0], o.route.slice(1), o.destination);
+      }
     }
   siegeTurn(w);
   findEngagement(w);

@@ -1,12 +1,13 @@
 {
   "name": "three-kingdoms-age-of-dynasties",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "start": "python3 -m http.server 3000 --bind 0.0.0.0",
-    "test:browser": "node tests/browser.mjs"
+    "test:browser": "node tests/browser.mjs",
+    "test:commands": "node tests/v02-browser.mjs"
   },
   "devDependencies": {
     "playwright": "^1.58.2",

@@ -1,4 +1,4 @@
-import { faction } from "./data.js";
+import { faction } from "./data.js?v=0.2";
 export function random(w) {
   let t = (w.rng += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -53,26 +53,93 @@ export function succession(w) {
     }
   }
 }
+export const treatyKey = (a, b) => [a, b].sort().join(":");
+export const treaty = (w, a, b) => w.treaties?.[treatyKey(a, b)];
+export const allied = (w, a, b) =>
+  a !== b && treaty(w, a, b)?.kind === "alliance";
+export const atWar = (w, a, b) => a !== b && !!w.wars[treatyKey(a, b)];
 export function diplomacy(w, from, to, action) {
   const a = commander(w, from),
     b = commander(w, to);
-  if (!a || !b || a.faction === b.faction)
-    return { ok: false, error: "다른 세력의 영주를 선택하세요." };
-  const key = [a.faction, b.faction].sort().join(":");
+  if (!a?.alive || !b?.alive || a.faction === b.faction)
+    return { ok: false, error: "다른 세력의 생존 영주를 선택하세요." };
+  if (!["war", "gift", "truce", "alliance"].includes(action))
+    return { ok: false, error: "지원하지 않는 외교 행동" };
+  const key = treatyKey(a.faction, b.faction),
+    old = w.treaties?.[key],
+    rel = w.relations[`${to}>${from}`] || 0;
+  if (action === "war" && old?.kind === "truce" && old.until > w.turn)
+    return { ok: false, error: `휴전 ${old.until - w.turn}개월 남음` };
+  if (action === "alliance" && (atWar(w, a.faction, b.faction) || rel < 20))
+    return { ok: false, error: "평화 상태와 상대 관계 +20 이상이 필요합니다." };
+  if (action === "alliance" && allied(w, a.faction, b.faction))
+    return { ok: false, error: "이미 동맹 관계입니다." };
+  const cost = ["gift", "alliance"].includes(action) ? 200 : 0;
+  if (a.treasury < cost) return { ok: false, error: "사절 비용 200금 필요" };
+  // A simple, inspectable acceptance rule; both humans and AI use it.
+  if (action === "truce" && rel < 0)
+    return {
+      ok: false,
+      error: "상대 관계가 음수입니다. 먼저 관계를 개선하세요.",
+    };
+  a.treasury -= cost;
+  w.treaties ??= {};
   if (action === "war") {
     w.wars[key] = true;
+    delete w.treaties[key];
     relation(w, to, from, -30);
-  } else {
-    if (a.treasury < 200) return { ok: false, error: "선물금 200 필요" };
-    a.treasury -= 200;
+  }
+  if (action === "gift") {
     relation(
       w,
       to,
       from,
       20 + Math.floor(a.charisma / 20) + (faction(a.faction).diplomacy || 0),
     );
-    if ((w.relations[`${to}>${from}`] || 0) >= 15) w.wars[key] = false;
+    if (w.relations[`${to}>${from}`] >= 15 && atWar(w, a.faction, b.faction)) {
+      w.wars[key] = false;
+      w.treaties[key] = { kind: "truce", until: w.turn + 6 };
+    }
   }
+  if (action === "truce") {
+    w.wars[key] = false;
+    w.treaties[key] = { kind: "truce", until: w.turn + 6 };
+    relation(w, to, from, 5);
+  }
+  if (action === "alliance") {
+    w.wars[key] = false;
+    w.treaties[key] = { kind: "alliance", since: w.turn };
+    relation(w, to, from, 10);
+  }
+  if (!atWar(w, a.faction, b.faction)) {
+    for (const army of w.armies) {
+      if (![a.faction, b.faction].includes(commander(w, army.owner).faction))
+        continue;
+      const target = w.settlements.find((s) => s.id === army.order?.to);
+      if (
+        target &&
+        commander(w, target.owner).faction !==
+          commander(w, army.owner).faction &&
+        !allied(
+          w,
+          commander(w, army.owner).faction,
+          commander(w, target.owner).faction,
+        )
+      )
+        army.order = null;
+    }
+    for (const s of w.settlements)
+      if (
+        s.siege &&
+        treatyKey(
+          commander(w, s.owner).faction,
+          commander(w, s.siege.owner).faction,
+        ) === key
+      )
+        s.siege = null;
+  }
+  w.log.unshift(
+    `${a.name} → ${b.name}: ${{ war: "선전포고", gift: "관계 개선", truce: "6개월 휴전", alliance: "동맹 체결" }[action]}`,
+  );
   return { ok: true };
 }
-export const atWar = (w, a, b) => a !== b && !!w.wars[[a, b].sort().join(":")];

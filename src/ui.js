@@ -6,15 +6,22 @@ import {
   RESOURCE_NAMES,
   RESOURCES,
   PRICE,
-} from "./data.js";
+} from "./data.js?v=0.2";
 import {
   createWorld,
   settlement,
   army,
   ownerFaction,
   strength,
-} from "./world.js";
-import { commander, stars, diplomacy, atWar } from "./characters.js";
+} from "./world.js?v=0.2";
+import {
+  commander,
+  stars,
+  diplomacy,
+  atWar,
+  allied,
+  treaty,
+} from "./characters.js?v=0.2";
 import {
   build,
   demolish,
@@ -22,12 +29,24 @@ import {
   trade,
   incomePreview,
   upkeep,
-} from "./economy.js";
-import { recruit, hireMercenary, replenish, disband } from "./recruitment.js";
-import { nextTurn, move, findEngagement } from "./campaign.js";
-import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js";
-import { save, load, serialize, deserialize } from "./save.js";
-import { createMapRenderer, createBattleRenderer } from "./render.js";
+} from "./economy.js?v=0.2";
+import {
+  recruit,
+  hireMercenary,
+  replenish,
+  disband,
+} from "./recruitment.js?v=0.2";
+import {
+  assignCommander,
+  detach,
+  mergeArmies,
+  routeTo,
+  cancelMarch,
+} from "./orders.js?v=0.2";
+import { nextTurn, move, findEngagement } from "./campaign.js?v=0.2";
+import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js?v=0.2";
+import { save, load, serialize, deserialize } from "./save.js?v=0.2";
+import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.2";
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),
@@ -35,6 +54,10 @@ let world = createWorld(),
   tab = "estate",
   moving = null,
   spectating = false,
+  nav = "map",
+  selectedArmy = null,
+  pendingDestination = null,
+  selectedUnits = new Set(),
   speed = 1,
   paused = false,
   battleAccumulator = 0,
@@ -42,7 +65,9 @@ let world = createWorld(),
   lastBattleHUD = 0,
   lastBattleSave = 0,
   lastFinishedHUD = null,
-  inspected = null;
+  inspected = null,
+  automaticResultId = null,
+  automaticResultAt = 0;
 const icons = {
   farm: "▧",
   pasture: "♧",
@@ -90,6 +115,7 @@ function toast(msg) {
 }
 function persist() {
   try {
+    world.view = { selected, mode: map.mode };
     save(world);
   } catch {
     toast(
@@ -112,21 +138,61 @@ function modal(title, body) {
     `<div class="modal-head"><h2>${title}</h2><button data-action="close" aria-label="닫기">×</button></div>${body}`;
   if (!$("modal").open) $("modal").showModal();
 }
+function setPanel(section) {
+  nav = section;
+  document.body.classList.toggle("panel-open", section !== "map");
+  $("sidebar").setAttribute("aria-hidden", String(section === "map"));
+  $("sidebar").inert = section === "map";
+  if (["estate", "army", "court"].includes(section)) tab = section;
+  refresh();
+}
+function resetCommands() {
+  automaticResultId = null;
+  automaticResultAt = 0;
+  moving = null;
+  pendingDestination = null;
+  selectedArmy = null;
+  selectedUnits.clear();
+  map.setArmy(null);
+}
+function pickArmy(id) {
+  const a = army(world, id);
+  if (!a || a.owner !== world.player) return;
+  selectedArmy = id;
+  selected = a.location;
+  selectedUnits.clear();
+  map.setMode("military");
+  map.setArmy(id);
+  setPanel("map");
+}
 const map = createMapRenderer(
   $("map"),
   () => world,
   (id) => {
-    if (moving) {
-      const a = army(world, moving);
-      action(
-        move(world, world.player, moving, id),
-        `${settlement(world, id).name} 이동 명령 · 다음 달부터 진행`,
-      );
-      moving = null;
-    }
     selected = id;
-    refresh();
+    if (moving) {
+      const a = army(world, moving),
+        path = routeTo(world, world.player, a.location, id);
+      if (!path) {
+        toast(
+          "경로가 없습니다. 중간은 같은 세력·동맹 영지, 적 목적지는 선전포고가 필요합니다.",
+        );
+        refresh();
+        return;
+      }
+      pendingDestination = id;
+      modal(
+        "행군 명령 확인",
+        `<p class="modal-sub">${settlement(world, a.location).name} → ${path.map((n) => settlement(world, n).name).join(" → ")}<br>거점 단위로 이동하며 적 목적지에서 자동전투·포위가 진행됩니다.</p><button class="primary" data-action="confirmMarch">행군 시작</button>`,
+      );
+      refresh();
+      return;
+    }
+    selectedArmy = null;
+    map.setArmy(null);
+    setPanel("estate");
   },
+  pickArmy,
 );
 const battleRenderer = createBattleRenderer($("battleCanvas"));
 function ownHoldings() {
@@ -178,18 +244,59 @@ function refresh() {
     .forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $("mapNotice").textContent = moving
     ? "이동할 인접 거점을 지도에서 선택하세요"
-    : `${f.name}의 시대 · 거점 선택 / 드래그 이동 / 두 손가락 확대`;
+    : `${s.name} · 거점 관리 / 군사 지도에서 깃발 선택 / 두 손가락 확대`;
   $("latestLog").textContent = world.log[0];
   $("turnBtn").disabled = !!world.pendingBattle;
-  $("spectateBtn").textContent = spectating ? "관전 중 ■" : "관전";
+  $("spectateBtn").textContent = spectating ? "세계 정지 Ⅱ" : "세계 재생 ▶";
+  $("spectateBtn").classList.toggle("running", spectating);
+  $("holdingSelect").innerHTML = holdings
+    .map(
+      (h) =>
+        `<option value="${h.id}" ${h.id === selected ? "selected" : ""}>${h.name} · 직할령</option>`,
+    )
+    .join("");
+  $("holdingSelect").hidden = !["estate", "army"].includes(nav);
+  $("tabs").hidden = ["diplomacy", "records", "court"].includes(nav);
+  $("gameNav")
+    .querySelectorAll("[data-nav]")
+    .forEach((b) => b.classList.toggle("active", b.dataset.nav === nav));
+  document
+    .querySelectorAll("[data-mode]")
+    .forEach((b) => b.classList.toggle("active", b.dataset.mode === map.mode));
+  $("modeHint").textContent = {
+    political: "거점 영향권 국경 · 역사적 국경 아님",
+    holdings: "금색: 직할 · 초록: 봉신 · 어두움: 타 세력",
+    resources: "산지 표시는 건설 권한 · 수입은 권한 미해제",
+    terrain: "실제 해안선 · 산맥/하천은 개략 배치",
+    military: "실제 주둔군 · 내 깃발 터치 → 목적지 지정",
+  }[map.mode];
+  const active = army(world, selectedArmy);
+  $("armyCommand").hidden = !active || nav !== "map";
+  if (active)
+    $("armyCommand").innerHTML =
+      `<div><b>${commander(world, active.commander).name} · ${strength(active)}명</b><small>${settlement(world, active.location).name}${active.order ? ` → ${settlement(world, active.order.destination || active.order.to).name}` : ""}</small></div><button class="primary" data-action="march" data-army="${active.id}">${moving ? "목적지 선택 중" : "목적지 지정"}</button><button data-action="armyManage" data-army="${active.id}">편성</button><button data-action="clearArmy" aria-label="군대 선택 해제">×</button>`;
+
+  if (nav === "diplomacy")
+    $("settlementHeader").innerHTML =
+      '<div class="eyebrow">DIPLOMACY</div><h2>왕조의 외교</h2><div class="sub">실제 관계·전쟁·동맹·휴전</div>';
+  if (nav === "records")
+    $("settlementHeader").innerHTML =
+      '<div class="eyebrow">CHRONICLE</div><h2>왕조의 기록</h2><div class="sub">명령과 세계의 변화를 기록합니다</div>';
+  if (nav === "court")
+    $("settlementHeader").innerHTML =
+      '<div class="eyebrow">CHARACTERS</div><h2>인물과 궁정</h2><div class="sub">혈족 · 봉신 · 지휘관 능력</div>';
   $("panel").innerHTML =
-    tab === "estate"
-      ? estatePanel(s, own)
-      : tab === "recruit"
-        ? recruitPanel(s, own, c)
-        : tab === "army"
-          ? armyPanel(s, own)
-          : courtPanel(c);
+    nav === "diplomacy"
+      ? diplomacyPanel(c)
+      : nav === "records"
+        ? recordsPanel()
+        : tab === "estate"
+          ? estatePanel(s, own)
+          : tab === "recruit"
+            ? recruitPanel(s, own, c)
+            : tab === "army"
+              ? armyOverview() + armyPanel(s, own)
+              : courtPanel(c);
   map.update(selected);
 }
 function estatePanel(s, own) {
@@ -245,14 +352,48 @@ function armyPanel(s, own) {
                     )
                     .join(
                       "",
-                    )}</select><div class="buttons"><button class="primary" data-action="march" data-army="${a.id}">출정 · 인접 거점 선택</button></div>`
+                    )}</select><div class="buttons"><button class="primary" data-action="march" data-army="${a.id}">출정 · 목적지 선택</button><button data-action="splitArmy" data-army="${a.id}">분리</button><button data-action="mergeArmy" data-army="${a.id}">합류</button>${a.order ? `<button data-action="cancelMarch" data-army="${a.id}">명령 취소</button>` : ""}</div>`
                 : ""
-            }${a.units.map((u) => `<div class="mini-unit"><span>${glyph(u.type)} ${UNITS[u.type].name} ${u.strength}<small> / 부상 ${u.wounded}${u.merc ? ` · 계약 ${u.merc.months}월` : ""}</small></span>${mine ? `<button data-action="replenish" data-army="${a.id}" data-unit="${u.id}">보충</button><button data-action="disband" data-army="${a.id}" data-unit="${u.id}">해산</button>` : ""}</div>`).join("")}</div>`;
+            }${a.units.map((u) => `<div class="mini-unit"><span>${mine ? `<input type="checkbox" data-select-unit="${u.id}" data-army="${a.id}" aria-label="${UNITS[u.type].name} 편성 선택" ${selectedUnits.has(u.id) ? "checked" : ""}>` : ""}${glyph(u.type)} ${UNITS[u.type].name} ${u.strength}<small> / 부상 ${u.wounded}${u.merc ? ` · 계약 ${u.merc.months}월` : ""}</small></span>${mine ? `<button data-action="replenish" data-army="${a.id}" data-unit="${u.id}">보충</button><button data-action="disband" data-army="${a.id}" data-unit="${u.id}">해산</button>` : ""}</div>`).join("")}</div>`;
           })
           .join("")
       : '<div class="empty-state">이 거점에는 주둔군이 없습니다.<br>병력을 모집하여 국경을 지키세요.</div>'
-  }<p class="rule-note">출정은 다음 월 처리에 반영됩니다. 인접 거점의 적군과 충돌하면 자동전투가 열립니다. 병사가 없는 성도 포위 후 항복해야 점령됩니다.</p>`;
+  }${armies.some((a) => a.owner === world.player) ? '<p class="rule-note">분리할 부대를 체크한 뒤 해당 군대의 분리 버튼을 누르세요. 인구·장비·경험을 가진 부대가 그대로 이동합니다.</p>' : ""}<p class="rule-note">출정은 다음 월 처리에 반영됩니다. 인접 거점의 적군과 충돌하면 자동전투가 열립니다. 병사가 없는 성도 포위 후 항복해야 점령됩니다.</p>`;
 }
+function armyOverview() {
+  const armies = world.armies.filter(
+    (a) => a.owner === world.player && a.units.length,
+  );
+  return `<div class="world-summary"><b>직속 군대 ${armies.length}개 · ${armies.reduce((n, a) => n + strength(a), 0)}명</b><br>군대 선택 → 지도 목적지 지정 · 선택 부대 분리/합류</div><div class="estate-list">${armies.map((a) => `<button data-action="selectArmy" data-army="${a.id}">⚑ ${settlement(world, a.location).name} ${strength(a)}명</button>`).join("")}</div><div class="section-tools"><button data-action="demobilize">소집 향병 전체 해산</button></div>`;
+}
+function diplomacyPanel(c) {
+  return `<div class="world-summary">전쟁: 적 목적지 진입 가능 · 동맹: 상호 영지 통과<br>휴전: 6개월 재선전포고 금지 · 동맹은 관계 +20 이상과 평화 필요<br>선물/동맹 사절: 200금 · 휴전 조건: 상대 관계 0 이상</div>${FACTIONS.filter(
+    (f) => f.id !== c.faction,
+  )
+    .map((f) => {
+      const o = world.characters.find(
+        (x) => x.alive && x.faction === f.id && !x.liege,
+      );
+      if (!o) return "";
+      const t = treaty(world, c.faction, f.id),
+        war = atWar(world, c.faction, f.id),
+        status = war
+          ? "전쟁 중"
+          : allied(world, c.faction, f.id)
+            ? "동맹"
+            : t?.kind === "truce" && t.until > world.turn
+              ? `휴전 ${t.until - world.turn}개월`
+              : "평화";
+      return `<article class="character-card"><b style="color:${f.color}">${f.name} · ${o.name}</b><span class="diplo-state">${status}</span><p>상대 관계 ${world.relations[`${o.id}>${c.id}`] || 0} · 전통 ${f.name}</p><div class="buttons"><button data-action="gift" data-to="${o.id}">관계 개선 · 200금</button><button data-action="truce" data-to="${o.id}">휴전</button><button data-action="alliance" data-to="${o.id}">동맹 · 200금</button><button data-action="war" data-to="${o.id}" class="danger">선전포고</button></div></article>`;
+    })
+    .join(
+      "",
+    )}<p class="rule-note">AI도 같은 비용과 수락 조건을 사용합니다. 동맹은 통행권이며 자동 참전·군대 공동 지휘는 아직 지원하지 않습니다.</p>`;
+}
+function recordsPanel() {
+  return `<div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v0.1 저장 자동 이전 · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${world.log.map((l) => `<div class="log-entry">${l}</div>`).join("")}`;
+}
+
 function courtPanel(c) {
   const f = faction(c.faction);
   return `<div class="section-title">${c.name}의 궁정 <small>${c.liege ? "봉신 영주" : "왕국 군주"}</small></div><div class="character-card"><b>${c.name} · ${c.age}세 · ${c.personality}</b><p>무력 ${c.martial} / 지휘 ${c.command} / 전술 ${c.tactics}<br>군수 ${c.logistics} / 매력 ${c.charisma} / 경험 ${c.experience}<br>후계: ${commander(world, c.children[0])?.name || "지정 없음"}<br>군사 전통: ${c.traditions.map((t) => faction(t)?.name || t).join(", ")}</p></div><p class="rule-note">${f.bonus}</p><div class="section-title" style="margin-top:20px">봉신과 혈족</div>${
@@ -263,19 +404,7 @@ function courtPanel(c) {
           `<div class="character-card"><b>${x.name}</b><p>${x.age}세 · ${x.parent ? "혈족" : "봉신"} · 관계 ${world.relations[`${x.id}>${c.id}`] || f.vassal || 0} · 개인 국고 ${fmt(x.treasury)}금</p></div>`,
       )
       .join("") || '<p class="rule-note">직속 봉신 없음</p>'
-  }<div class="section-title" style="margin-top:20px">세력 외교 <small>선물 200금 · 관계 +20</small></div>${FACTIONS.filter(
-    (f) => f.id !== c.faction,
-  )
-    .map((f) => {
-      const other = world.characters.find(
-        (x) => x.faction === f.id && x.alive && !x.liege,
-      );
-      if (!other) return "";
-      return `<div class="character-card"><b style="color:${f.color}">${f.name} · ${other.name}</b><p>${atWar(world, c.faction, f.id) ? "교전 중" : "평화"} · 상대의 관계 ${world.relations[`${other.id}>${c.id}`] || 0}</p><div class="buttons"><button data-action="gift" data-to="${other.id}">선물·화친 제안</button><button data-action="war" data-to="${other.id}" class="danger">선전포고</button></div></div>`;
-    })
-    .join(
-      "",
-    )}<p class="rule-note">성인 후계자의 기본 상속이 작동합니다. 혼인·가문 협상은 미구현입니다. 봉신은 별도 국고와 군대를 가지며 매월 공납합니다.</p>`;
+  }<button class="wide" data-action="openDiplomacy">세력 외교 열기</button><p class="rule-note">후계자 상속·봉신 국고·공납이 적용됩니다. 혼인과 가문 협상은 미구현입니다.</p>`;
 }
 function openStart() {
   modal(
@@ -286,13 +415,14 @@ function openStart() {
 function openHelp() {
   modal(
     "왕조를 다스리는 법",
-    `<ol class="help-list"><li>지도에서 직할령을 선택하고 네 칸의 시설을 관리하세요. 성곽은 별도입니다.</li><li>「모집」에서 100명 단위로 명령을 내리고 「다음 달」을 눌러 훈련을 진행하세요. 훈련 중에도 급료를 받습니다.</li><li>「군세」에서 지휘관을 고른 뒤 출정을 누르고 인접 거점을 선택하세요.</li><li>충돌하면 지휘관이 전투를 자동 진행합니다. 부대를 누르면 사기·피로·결속·탄약을 볼 수 있습니다.</li><li>성곽은 전투 승리 후에도 군량을 보급하며 포위해야 항복합니다.</li><li>아이폰에서는 지도를 드래그하고 두 손가락으로 확대하세요. 가로 방향을 권장합니다.</li><li>자동 저장됩니다. 별도 저장과 파일 내보내기로 보관할 수도 있습니다.</li></ol><p class="rule-note">승리 목표: 소속 세력으로 24개 거점 통일. 모든 영주는 동일한 건설·모집·이동 규칙을 사용합니다. 관전은 본인 명령 없이 매월 진행하며 전투에서 멈춥니다.</p><button class="wide" data-action="export">저장 파일 내보내기</button><label class="sub" style="display:block;margin-top:12px">저장 파일 가져오기 <input type="file" id="importFile" accept="application/json"></label>`,
+    `<ol class="help-list"><li>지도에서 직할령을 선택하고 네 칸의 시설을 관리하세요. 성곽은 별도입니다.</li><li>하단 「군사」의 「모집」에서 100명 단위로 명령을 내리고 「다음 달」을 눌러 훈련을 진행하세요. 훈련 중에도 급료를 받습니다.</li><li>「군세」에서 지휘관을 고른 뒤 출정을 누르고 목적지를 선택하세요. 중간 거점은 같은 세력이나 동맹 소유여야 합니다.</li><li>충돌하면 지휘관이 전투를 자동 진행합니다. 부대를 누르면 사기·피로·결속·탄약을 볼 수 있습니다.</li><li>성곽은 전투 승리 후에도 군량을 보급하며 포위해야 항복합니다.</li><li>아이폰에서는 지도를 드래그하고 두 손가락으로 확대하세요. 가로 방향을 권장합니다.</li><li>자동 저장됩니다. 별도 저장과 파일 내보내기로 보관할 수도 있습니다.</li></ol><p class="rule-note">승리 목표: 소속 세력으로 24개 거점 통일. 모든 영주는 동일한 건설·모집·이동 규칙을 사용합니다. 새 캠페인은 6초마다 한 달 진행합니다. 「세계 정지」로 멈추고 수동 진행할 수도 있습니다. 창을 닫거나 다른 탭으로 전환하면 자동 월 진행은 멈춥니다. 세계 재생 중 전투 결과는 3초 후 자동 반영됩니다. 전투 일시정지는 자동 복귀도 멈춥니다.</p><button id="settingsNew" class="wide" data-action="newCampaign">새 캠페인 (자동 저장 교체)</button><button class="wide" data-action="export">저장 파일 내보내기</button><label class="sub" style="display:block;margin-top:12px">저장 파일 가져오기 <input type="file" id="importFile" accept="application/json"></label>`,
   );
 }
 $("tabs").addEventListener("click", (e) => {
   const t = e.target.closest("[data-tab]");
   if (t) {
     tab = t.dataset.tab;
+    nav = tab === "court" ? "court" : tab === "estate" ? "estate" : "army";
     refresh();
   }
 });
@@ -300,9 +430,10 @@ $("sidebar").addEventListener("change", (e) => {
   if (e.target.dataset.commander) {
     const a = army(world, e.target.dataset.commander);
     if (a.owner === world.player) {
-      a.commander = e.target.value;
-      persist();
-      refresh();
+      action(
+        assignCommander(world, world.player, a.id, e.target.value),
+        "지휘관을 임명했습니다.",
+      );
     }
   }
 });
@@ -313,6 +444,15 @@ document.addEventListener("click", (e) => {
     s = settlement(world, selected),
     owner = world.player;
   switch (d.action) {
+    case "storeNow":
+      $("saveBtn").onclick();
+      break;
+    case "restoreNow":
+      $("loadBtn").onclick();
+      break;
+    case "newCampaign":
+      openStart();
+      break;
     case "close":
       closeModal();
       break;
@@ -322,12 +462,14 @@ document.addEventListener("click", (e) => {
       selected = world.settlements.find((s) => s.owner === world.player).id;
       tab = "estate";
       moving = null;
-      spectating = false;
+      spectating = true;
+      resetCommands();
+      map.setMode("political");
       closeModal();
       persist();
       map.reset();
       map.focus(selected);
-      refresh();
+      setPanel("map");
       toast("새 캠페인이 시작되었습니다.");
       break;
     }
@@ -389,9 +531,88 @@ document.addEventListener("click", (e) => {
       break;
     case "march":
       moving = d.army;
-      refresh();
-      toast("지도에서 이동할 인접 거점을 선택하세요.");
+      selectedArmy = d.army;
+      map.setArmy(d.army);
+      map.setMode("military");
+      setPanel("map");
+      toast(
+        "지도에서 목적지를 선택하세요. 같은 세력·동맹 영지를 거쳐 이동할 수 있습니다.",
+      );
       break;
+    case "confirmMarch": {
+      const result = move(world, owner, moving, pendingDestination);
+      if (result.ok) {
+        moving = null;
+        pendingDestination = null;
+        closeModal();
+      }
+      action(result, "행군 명령을 내렸습니다. 다음 달부터 이동합니다.");
+      break;
+    }
+    case "clearArmy":
+      moving = null;
+      selectedArmy = null;
+      map.setArmy(null);
+      refresh();
+      break;
+    case "armyManage":
+      selected = army(world, d.army).location;
+      selectedArmy = d.army;
+      setPanel("army");
+      break;
+    case "selectArmy":
+      pickArmy(d.army);
+      map.focus(selected);
+      break;
+    case "splitArmy": {
+      const result = detach(world, owner, d.army, [...selectedUnits]);
+      selectedUnits.clear();
+      action(result, "부대를 분리했습니다.");
+      break;
+    }
+    case "mergeArmy": {
+      const a = army(world, d.army),
+        targets = world.armies.filter(
+          (b) =>
+            b.id !== a.id &&
+            b.owner === owner &&
+            b.location === a.location &&
+            !b.order &&
+            b.units.length,
+        );
+      modal(
+        "군대 합류",
+        targets.length
+          ? targets
+              .map(
+                (b) =>
+                  `<button class="wide" data-action="confirmMerge" data-from="${a.id}" data-to="${b.id}">${commander(world, b.commander).name}의 군대 ${strength(b)}명에 합류</button>`,
+              )
+              .join("")
+          : '<p class="modal-sub">같은 장소에 정지한 다른 직속 군대가 없습니다. 먼저 일부 부대를 분리하거나 다른 군대를 이동시키세요.</p>',
+      );
+      break;
+    }
+    case "confirmMerge": {
+      const result = mergeArmies(world, owner, d.from, d.to);
+      if (result.ok) closeModal();
+      action(result, "군대가 합류했습니다.");
+      break;
+    }
+    case "cancelMarch":
+      action(cancelMarch(world, owner, d.army), "이동 명령을 취소했습니다.");
+      break;
+    case "openDiplomacy":
+      setPanel("diplomacy");
+      break;
+    case "demobilize": {
+      for (const a of world.armies.filter((a) => a.owner === owner))
+        for (const u of [...a.units])
+          if (u.type === "militia") disband(world, owner, a.id, u.id);
+      action({ ok: true }, "소집된 향병을 해산했습니다.");
+      break;
+    }
+
     case "replenish":
       action(
         replenish(world, owner, d.army, d.unit),
@@ -425,8 +646,10 @@ document.addEventListener("click", (e) => {
     }
     case "gift":
     case "war":
+    case "truce":
+    case "alliance":
       action(
-        diplomacy(world, owner, d.to, d.action === "gift" ? "gift" : "war"),
+        diplomacy(world, owner, d.to, d.action),
         "외교 명령을 전달했습니다.",
       );
       break;
@@ -444,22 +667,22 @@ document.addEventListener("click", (e) => {
       finishBattle(world.pendingBattle);
       battleHUD();
       break;
-    case "acceptBattle": {
-      const b = world.pendingBattle;
-      applyBattle(world, b);
-      $("battleDialog").close();
-      persist();
-      refresh();
-      findEngagement(world);
-      handleBattles();
+    case "acceptBattle":
+      acceptResult();
       break;
-    }
   }
 });
 document.addEventListener("change", async (e) => {
+  if (e.target.dataset.selectUnit) {
+    if (e.target.checked) selectedUnits.add(e.target.dataset.selectUnit);
+    else selectedUnits.delete(e.target.dataset.selectUnit);
+    return;
+  }
   if (e.target.id !== "importFile" || !e.target.files[0]) return;
   try {
     world = deserialize(await e.target.files[0].text());
+    spectating = false;
+    resetCommands();
     selected =
       world.settlements.find((s) => s.owner === world.player)?.id ||
       world.settlements[0].id;
@@ -485,6 +708,8 @@ $("loadBtn").onclick = () => {
     const saved = load();
     if (!saved) return toast("저장된 캠페인이 없습니다.");
     world = saved;
+    spectating = false;
+    resetCommands();
     selected =
       world.settlements.find((s) => s.owner === world.player)?.id || "gungnae";
     refresh();
@@ -511,18 +736,46 @@ $("logBtn").onclick = () =>
 $("zoomIn").onclick = () => map.zoom(1.2);
 $("zoomOut").onclick = () => map.zoom(0.83);
 $("mapReset").onclick = () => map.reset();
+$("homeFocus").onclick = () => map.focus(ownHoldings()[0]?.id || selected);
+$("panelClose").onclick = () => setPanel("map");
+$("holdingSelect").onchange = (e) => {
+  selected = e.target.value;
+  selectedUnits.clear();
+  map.focus(selected);
+  refresh();
+};
+$("gameNav").onclick = (e) => {
+  const b = e.target.closest("[data-nav]");
+  if (b) setPanel(b.dataset.nav);
+};
+document.querySelectorAll("[data-mode]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      map.setMode(b.dataset.mode);
+      refresh();
+    }),
+);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("modal").open && !$("battleDialog").open)
+    setPanel("map");
+});
 $("spectateBtn").onclick = () => {
   spectating = !spectating;
   refresh();
 };
 setInterval(() => {
-  if (spectating && !world.pendingBattle && !$("modal").open) {
+  if (
+    spectating &&
+    !document.hidden &&
+    !world.pendingBattle &&
+    !$("modal").open
+  ) {
     nextTurn(world);
     persist();
     refresh();
     handleBattles();
   }
-}, 3000);
+}, 6000);
 $("legend").innerHTML = FACTIONS.map(
   (f) => `<span><i style="background:${f.color}"></i>${f.name}</span>`,
 ).join("");
@@ -546,6 +799,16 @@ function handleBattles() {
   }
   persist();
   refresh();
+}
+function acceptResult() {
+  const b = world.pendingBattle;
+  if (!b?.finished) return;
+  applyBattle(world, b);
+  $("battleDialog").close();
+  persist();
+  refresh();
+  findEngagement(world);
+  handleBattles();
 }
 function inspectText(u) {
   return `${UNITS[u.type].name} · ${u.strength}명 · ${stateName(u.state)} | 사기 ${Math.floor(u.morale)} · 피로 ${Math.floor(u.fatigue)} · 결속 ${Math.floor(u.cohesion)} · 탄약 ${u.ammo} · 경험 ${Math.floor(u.experience)}`;
@@ -577,7 +840,7 @@ function battleHUD() {
         })
         .join(
           "",
-        )}</div></div><button class="primary" data-action="acceptBattle">결과 반영 · 복귀</button>`;
+        )}</div></div><button class="primary" data-action="acceptBattle">${spectating ? "3초 후 자동 복귀 · 즉시 반영" : "결과 반영 · 복귀"}</button>`;
   } else if (!b.finished) {
     if (bottom.dataset.view !== view)
       bottom.innerHTML =
@@ -643,15 +906,22 @@ function frame(now) {
       lastBattleSave = now;
     }
   }
+  if (b?.finished && $("battleDialog").open && spectating && !paused) {
+    if (automaticResultId !== b.id) {
+      automaticResultId = b.id;
+      automaticResultAt = now;
+    } else if (now - automaticResultAt >= 3000) acceptResult();
+  }
   requestAnimationFrame(frame);
 }
 // Visibility suspension prevents background catch-up bursts on mobile Safari.
 document.addEventListener("visibilitychange", () => {
   lastTime = performance.now();
   battleAccumulator = 0;
+  automaticResultAt = performance.now();
   persist();
 });
-refresh();
+setPanel("map");
 requestAnimationFrame(frame);
 try {
   const saved = load();
@@ -659,6 +929,8 @@ try {
     world = saved;
     selected =
       world.settlements.find((s) => s.owner === world.player)?.id || "gungnae";
+    map.focus(selected);
+    map.setMode(world.view?.mode || "political");
     refresh();
     handleBattles();
   } else openStart();
@@ -678,6 +950,11 @@ if (new URLSearchParams(location.search).has("test"))
     },
     select(id) {
       selected = id;
+      refresh();
+    },
+    setPanel,
+    pauseWorld() {
+      spectating = false;
       refresh();
     },
     map,

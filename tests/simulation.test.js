@@ -370,6 +370,8 @@ test("diplomacy changes peace and prevents movement until war", () => {
   diplomacy(w, "r0", "r4", "gift");
   const a = w.armies.find((a) => a.location === "gungnae");
   assert.equal(move(w, "r0", a.id, "xuantu").ok, false);
+  assert.equal(diplomacy(w, "r0", "r4", "war").ok, false);
+  w.turn += 6; // v0.2: an actual six-month ceasefire must expire first.
   assert.ok(diplomacy(w, "r0", "r4", "war").ok);
   assert.ok(move(w, "r0", a.id, "xuantu").ok);
 });

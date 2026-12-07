@@ -13,6 +13,9 @@ const { chromium, webkit } = pw;
 const engine = process.env.BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch({
   headless: true,
+  ...(process.env.WEBKIT_EXECUTABLE
+    ? { executablePath: process.env.WEBKIT_EXECUTABLE }
+    : {}),
   ...(engine === chromium
     ? {
         ...(process.env.CHROMIUM_PATH || existsSync("/usr/bin/chromium")
@@ -52,6 +55,7 @@ try {
     await page.goto(`${base}/?test=1`);
     await page.locator("#modal").waitFor({ state: "visible" });
     await page.locator('[data-action="start"][data-faction="0"]').click();
+    await page.evaluate(() => window.__game.pauseWorld());
     assert.ok(
       await page
         .locator("#settlementHeader")
@@ -65,11 +69,21 @@ try {
       false,
       "no horizontal overflow",
     );
+    assert.ok(
+      await page.evaluate(
+        () =>
+          document.getElementById("turnBtn").getBoundingClientRect().bottom <=
+          document.querySelector(".game-hud").getBoundingClientRect().bottom +
+            1,
+      ),
+      "HUD controls stay inside the compact bar",
+    );
     if (name === "iphone-landscape")
       assert.ok(
         await page.evaluate(
           () =>
-            document.querySelector("main").getBoundingClientRect().height < 300,
+            document.querySelector("main").getBoundingClientRect().height <=
+            300,
         ),
         "compact landscape layout",
       );
@@ -80,6 +94,7 @@ try {
       path: `artifacts/${engine.name()}-${name}.png`,
       fullPage: true,
     });
+    await page.locator('[data-nav="army"]').click();
     await page.locator('[data-tab="recruit"]').click();
     await page.locator('[data-action="recruit"][data-type="light"]').click();
     assert.equal(
@@ -88,6 +103,7 @@ try {
       ),
       "light",
     );
+    await page.locator("#panelClose").click();
     await page.locator("#turnBtn").click();
     // AI may have initiated another battle. Resolve if needed before checking training.
     for (
@@ -174,6 +190,7 @@ try {
       await page.evaluate(() => window.__game.world.resolvedBattles.length),
       1,
     );
+    await page.locator('[data-nav="map"]').click();
     if (touch && engine === chromium) {
       await page.locator("#map").scrollIntoViewIfNeeded();
       const box = await page.locator("#map").boundingBox();

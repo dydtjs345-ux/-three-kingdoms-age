@@ -1,4 +1,11 @@
-import { FACTIONS, SETTLEMENTS, EDGES, RESOURCES, UNITS } from "./data.js";
+import {
+  FACTIONS,
+  SETTLEMENTS,
+  EDGES,
+  RESOURCES,
+  UNITS,
+} from "./data.js?v=0.2";
+import { applyGeography } from "./geography.js?v=0.2";
 export function makeUnit(w, type, home, extra = {}) {
   return {
     id: `u${w.nextId++}`,
@@ -12,7 +19,8 @@ export function makeUnit(w, type, home, extra = {}) {
 }
 export function createWorld(player = "r0", seed = 400) {
   const w = {
-    version: 1,
+    version: 2,
+    treaties: {},
     rng: seed,
     nextId: 1,
     year: 400,
@@ -134,7 +142,7 @@ export function createWorld(player = "r0", seed = 400) {
   for (let i = 0; i < 6; i++)
     for (let j = i + 1; j < 6; j++)
       w.wars[[FACTIONS[i].id, FACTIONS[j].id].sort().join(":")] = true;
-  return w;
+  return applyGeography(w);
 }
 export const settlement = (w, id) => w.settlements.find((s) => s.id === id);
 export const army = (w, id) => w.armies.find((a) => a.id === id);
@@ -171,6 +179,6 @@ export function availablePopulation(w, s) {
       .flatMap((a) => a.units)
       .filter((u) => u.home === s.id && !u.merc)
       .reduce((n, u) => n + u.strength + u.wounded, 0) +
-    s.recruitQueue.reduce((n, q) => n + q.count, 0);
+    s.recruitQueue.filter((q) => !q.merc).reduce((n, q) => n + q.count, 0);
   return Math.max(0, Math.floor(s.population * 0.1) - used);
 }

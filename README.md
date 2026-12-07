@@ -127,4 +127,4 @@ node tests/benchmark.mjs
 3. 저장소 **Settings → Pages → Source: GitHub Actions**를 선택한다.
 4. 워크플로의 `deploy` 성공 후 출력된 Pages URL을 사용한다.
 
-**현재 배포 안 됨.** 요청된 새 원격 `dydtjs345-ux/three-kingdoms-age`를 로컬에 등록했지만 GitHub 연결 앱의 저장소 생성 권한이 없어 로그인 연결을 기다리고 있다. 외부 저장소 생성·push·PR·Pages 실배포를 수행한 것으로 보고하지 않는다. 기능 브랜치 `feat/playable-v01`에 독립 Git 이력을 남긴다.
+**코드 업로드 완료, 공개 배포 확인 중.** 실제 신규 저장소는 [`dydtjs345-ux/-three-kingdoms-age`](https://github.com/dydtjs345-ux/-three-kingdoms-age)다. 원본 `78d8383`을 보존하고 WebKit 버튼 호환성 수정과 CI 운영체제 고정만 추가했다. GitHub에서 규칙·Chromium·WebKit 검사가 통과했으며, 저장소 소유자가 Pages Source를 GitHub Actions로 설정했다. 배포 재실행의 GitHub 시작 오류를 해결 중이며, 공개 주소 응답을 검증하기 전에는 배포 완료로 보고하지 않는다. Autonomous Warfare 저장소는 수정하지 않았다.

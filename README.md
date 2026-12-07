@@ -2,6 +2,8 @@
 
 **삼국 · 왕조의 시대** — 한국어, 모바일 우선, Canvas 2D 가상 역사 전략 게임.
 
+**[공개 게임 플레이](https://dydtjs345-ux.github.io/-three-kingdoms-age/)** · [실제 배포·검증 결과](docs/DEPLOYMENT_STATUS.md)
+
 Autonomous Warfare와 코드·저장소·저장 키를 공유하지 않는 독립 프로젝트다. UI 목업이 아니라 영지 생산 → 건설 → 모집 → 이동 → 자동전투 → 손실·경험치 반영 → 포위·점령을 플레이할 수 있다. 서기 400년 3월부터 한 턴은 한 달이다. 6개 세력, 24개 이름 있는 거점, 18명 인물, 16종 병종으로 시작한다.
 
 ## 실행
@@ -124,4 +126,4 @@ node tests/benchmark.mjs
 
 현재 호스팅 설정은 **Settings → Pages → Source: Deploy from a branch → main → /(root)** 이다. `main`에 정적 파일을 push하면 GitHub Pages가 기본 게시를 수행한다. `.nojekyll`을 포함하므로 서버나 번들러가 필요 없다. `.github/workflows/pages.yml`은 규칙과 Chromium/WebKit 검증용이며, 기본 Pages 게시와 별도로 동작한다. 문서만 바뀐 push에서는 게임 검사를 생략한다.
 
-원본 `78d8383`은 이력에 보존했다. `3e29adf`는 WebKit 버튼 호환성 수정이고 `a832492`는 CI 운영체제 고정이다. 이 코드의 GitHub 규칙·Chromium·WebKit 검사와 정적 빌드는 통과했다. 수동 Actions 배포의 내부 시작 오류 때문에 기본 Pages 게시로 전환했다. **공개 주소의 성공 응답과 배포 후 플레이 검사는 아직 확인 중이다.** 확인 전에는 배포 완료로 보고하지 않는다.
+원본 `78d8383`은 이력에 보존했다. `3e29adf`는 WebKit 버튼 호환성 수정이고 `a832492`는 CI 운영체제 고정이다. 이 코드의 GitHub 규칙·Chromium·WebKit 검사와 정적 빌드는 통과했다. 수동 Actions 배포의 내부 시작 오류 때문에 기본 Pages 게시로 전환했다. **공개 배포 완료.** Pages 빌드 상태 `built`, HTTPS 응답 200, 공개 사이트에서 Chromium·WebKit의 데스크톱/모바일 세로/가로 검사 통과를 확인했다. 실제 아이폰 하드웨어의 성능은 미측정이다.

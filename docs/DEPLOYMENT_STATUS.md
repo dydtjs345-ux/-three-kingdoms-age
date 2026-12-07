@@ -1,55 +1,55 @@
-# v0.1 배포 준비 상태 — 2026-12-06
+# v0.1 공개 배포·검증 결과
 
-## 보존 범위
+2026-12-07 UTC 기준. 신규 기능은 추가하지 않았다.
 
-원본 커밋 `78d8383dd86ccb109dbc3994d210f97a117c9cc1`을 변경하거나 재작성하지 않았다. 기존 기능 브랜치에서 배포에 필요한 최소 호환성 수정만 추가한다. 신규 기능·밸런스·시뮬레이션 규칙 변경은 없다.
+## 공개 주소
 
-대상 원격은 `https://github.com/dydtjs345-ux/three-kingdoms-age.git`만 로컬 Git 설정에 등록했다. Autonomous Warfare 저장소는 열거나 수정하지 않았다.
+- 게임: https://dydtjs345-ux.github.io/-three-kingdoms-age/
+- 저장소: https://github.com/dydtjs345-ux/-three-kingdoms-age
+- 이름 앞 하이픈은 사용자가 생성한 실제 저장소 이름이다.
+- GitHub Pages 설정: **Deploy from a branch → main → /(root)**.
+- 공개·HTTPS 강제 적용 확인. Pages API 빌드 `built`, 오류 없음. 외부 HTTPS GET 200 및 공개 HTML과 원본 HTML의 SHA-256 일치를 확인했다.
+- 최초 검증된 Pages 게시 커밋: `2cd29c77c7aa3fde0044ba39a0d99368259313af`.
 
-## 미리보기 복구
+Cloud 미리보기는 임시 실행 환경과 인증에 의존한다. 공개 플레이 주소는 위 GitHub Pages이며 환경 실행 여부와 무관하게 접속할 수 있다. 저장은 브라우저/사이트 주소별 localStorage를 사용한다.
 
-- 3000 포트에 실행 중인 서버가 없는 상태를 확인했다.
-- 기존 정적 배포 파일을 `dist/`에 복사하고 `0.0.0.0:3000`으로 HTTP 서버를 다시 실행했다.
-- 로컬 `/`와 ES 모듈 파일 응답 200을 확인했다.
-- 외부 Cloud 미리보기 경로는 인증 응답 401을 반환한다. 인증되지 않은 외부 클라이언트에서 게임 화면을 확인한 것으로 보고하지 않는다. 공개 GitHub Pages 접속 검사는 배포 후 별도로 수행해야 한다.
+## 코드와 저장소 보존
 
-## 호환성 수정
+원본 `78d8383dd86ccb109dbc3994d210f97a117c9cc1`을 이력에 보존했다. `3e29adf`는 WebKit 입력 검사에서 발견한 전투 HUD 버튼 재생성 오류의 최소 수정이다. 이후에는 게임 파일을 변경하지 않았다.
 
-WebKit에서 전투 중 `결과까지 진행` 버튼 클릭이 실패하는 현상을 재현했다. 200ms 간격 HUD 갱신이 버튼 DOM을 계속 교체하여 입력 전에 버튼이 분리되는 문제였다.
+`git diff 3e29adf HEAD -- src index.html style.css favicon.svg`가 비어 있음을 확인했다. 배포 과정에서는 CI의 Ubuntu 버전을 고정하고 호스팅 설정·문서만 수정했다. Autonomous Warfare 저장소는 수정하지 않았다.
 
-`src/ui.js`에서 전투 상태가 바뀔 때만 버튼을 만들고, 진행 중에는 이벤트 문구만 갱신하도록 수정했다. `tests/browser.mjs`는 HUD 갱신 중에도 같은 버튼이 연결된 상태를 유지하는지 확인한다. WebKit 모바일 화면에서는 실제 터치 탭으로 지도 거점 선택도 검사한다.
+## 실제 공개 사이트 검사
 
-## 실제 검사
+`TEST_URL=https://dydtjs345-ux.github.io/-three-kingdoms-age node tests/browser.mjs` 및 동일 공개 주소의 WebKit 실행으로 확인했다.
 
-- `npm test`: 규칙 테스트 34개 통과, 실패 0.
-- Chromium: 1440×1000 / 390×844 / 844×390 통과, JavaScript·콘솔 오류 0. 저장·복원·턴·모집·자동전투·일시정지·배속·결과 중복 방지·가로 레이아웃·터치 이동/핀치/탭 검사.
-- WebKit 26.0: 동일 세 화면에서 저장·복원·턴·모집·자동전투·전투 제어와 가로 레이아웃 검사 통과. 모바일 세로·가로 화면에서 실제 터치 탭으로 거점 선택도 통과했다.
-- 실제 아이폰 하드웨어의 Safari·발열·FPS는 미측정이다. Linux WebKit 검사를 실제 기기 테스트로 표현하지 않는다.
+| 엔진        | 1440×1000 | 390×844 | 844×390 | JavaScript·콘솔 오류 |
+| ----------- | --------- | ------- | ------- | -------------------- |
+| Chromium    | 통과      | 통과    | 통과    | 0                    |
+| WebKit 26.0 | 통과      | 통과    | 통과    | 0                    |
 
-이전 `TEST_RESULTS.md`의 WebKit 실행 불가 상태는 초기 구현 당시의 결과다. 이번에는 공식 Debian 패키지의 SHA-256을 확인하고 필요한 라이브러리를 `/tmp`에만 풀었다. 시스템 라이브러리나 게임 런타임 의존성을 변경하지 않았다. Playwright 번들 실행기가 라이브러리 경로를 덮어쓰므로 임시 실행 래퍼를 사용했다.
+검증 내용:
 
-실행 명령과 원본 결과는 `artifacts/webkit-deploy-check.mjs`, `artifacts/chromium-results.json`, `artifacts/webkit-results.json`, 화면 캡처에 남겨 두었다. `artifacts/`는 Git에서 제외한다.
+- 세력 선택, 실제 모집 명령, 월 처리와 모집 완료.
+- 저장·페이지 재로드·날짜와 캠페인 복원.
+- 실제 캠페인 군대를 현도로 이동시킨 전투 생성.
+- 완전 자동전투 시간 진행, 일시정지/재개, 4배속, 부대 상태 조사, 결과 반영과 재로드 후 결과 중복 없음.
+- HUD 갱신 중 버튼 DOM 유지.
+- 모바일 가로 배치와 가로 넘침 없음.
+- Chromium 모바일: 단일 터치 이동·다중 터치 핀치 확대·거점 탭.
+- WebKit 모바일: 실제 터치 탭으로 거점 선택.
+- 6세력/대표 7종 역할 스프라이트 구분.
 
-## GitHub 배포 차단 사유
+규칙 테스트 `npm test` 34개도 통과했다. 최초 GitHub 실행의 규칙·Chromium·WebKit 검사와 정적 빌드가 통과했으며, 공개 게시 후 두 엔진에서 다시 플레이 검사를 수행했다.
 
-인증된 GitHub CLI에서 계정 `dydtjs345-ux`를 확인하고 새 공개 저장소 생성을 시도했지만 다음 응답으로 거절됐다.
+**실제 아이폰 하드웨어의 Safari·발열·FPS·배터리 사용량은 미측정**이다. Linux WebKit와 아이폰 크기 화면 검사를 실기 측정으로 표현하지 않는다. WebKit 임시 라이브러리는 공식 Debian 패키지의 SHA-256 확인 후 `/tmp`에만 풀었으며, 게임 배포 파일에는 포함하지 않았다.
 
-```
-GraphQL: Resource not accessible by integration (createRepository)
-```
+로컬 검증 증거: `artifacts/chromium-results.json`, `artifacts/webkit-results.json`, `artifacts/*-battle.png`, `artifacts/troop-atlas.png`. `artifacts/`는 Git에서 제외한다.
 
-현재 연결 앱에는 새 저장소 생성 권한이 없다. 브라우저의 GitHub 새 저장소 페이지도 로그인 화면으로 이동했다. 사용자에게 직접 로그인을 요청하고, 로그인 확인 전에는 계정 화면을 조작하지 않는다.
+## 배포 방식 변경 이유
 
-따라서 현재 **새 저장소 생성·push·Pages 설정·공개 배포·공개 URL 검증은 아직 완료하지 않았다**. 기존 Pages 워크플로는 준비되어 있으며, 로그인 후 새 저장소만 생성하여 원본 이력과 호환성 수정 커밋을 업로드하고 배포를 이어간다.
+초기 미리보기에는 서버 프로세스가 없어 재시작했다. 내부 응답 200을 확인했으나 외부 Cloud 경로는 인증 응답 401이었으므로 공개 게임 접속 성공으로 보고하지 않았다.
 
-## 2026-12-07 업로드 및 Pages 활성화 후 진행
+GitHub 연결 앱에는 저장소 생성·이름 변경·Pages 초기 설정 권한이 없어 소유자가 신규 저장소와 Pages 설정을 만들었다. 최초 사용자 정의 Actions 배포는 Pages 활성화 전 404로 실패했고, 재실행·수동 실행은 GitHub 내부 시작 오류/대기 문제를 보였다. 기본 Pages main/root 게시로 전환한 뒤 첫 커밋 push에서 빌드와 공개 게시가 성공했다.
 
-- 사용자가 새 공개 저장소를 만들었다. 실제 이름은 앞에 하이픈이 있는 `dydtjs345-ux/-three-kingdoms-age`다. 이 저장소에만 `main`을 업로드했다.
-- `78d8383` 및 `3e29adf` 이력을 보존했다. `a832492`는 Playwright가 지원하는 Ubuntu 24.04로 CI 환경만 고정한 커밋이다.
-- GitHub 실행 `47898129778`의 규칙·Chromium·WebKit 검사와 정적 빌드는 통과했다. 최초 배포 단계는 Pages 활성화 전이라 404로 실패했다.
-- 사용자가 Pages Source를 GitHub Actions로 선택했다고 확인했다. 실패 단계 재실행은 GitHub 내부의 예기치 않은 시작 오류로 종료됐다. 새 수동 실행도 작업 생성 전 대기 상태여서, 이전에 검사가 실행됐던 push 방식으로 다시 배포를 시작한다. 이 갱신은 문서뿐이며 게임 파일에는 변경이 없다.
-- 공개 주소의 성공 응답과 배포 후 플레이 검사는 아직 완료하지 않았다.
-
-## 기본 Pages 게시로 전환
-
-GitHub의 수동 실행은 작업 생성 전 대기·시작 오류가 지속됐다. 저장소 소유자가 Source를 `Deploy from a branch`, `main`, `/(root)`로 변경했다. Pages API 읽기로 `build_type: legacy`, 해당 branch/path 및 공식 사이트 URL을 확인했다. Pages 빌드 직접 요청은 앱 권한으로 거절됐고, 최신 빌드 기록도 아직 없었다. 기본 Pages가 첫 main 변경으로 게시하도록 이 호스팅 설정 이후의 커밋을 push한다. 게임 파일 변경은 없으며, 기존 사용자 정의 워크플로는 검증 전용으로 정리한다.
+`.github/workflows/pages.yml`은 현재 검증 전용이다. Markdown 문서만 바뀐 push는 게임 검사를 생략한다. 실제 호스팅은 Pages의 main/root 자동 게시가 수행한다.

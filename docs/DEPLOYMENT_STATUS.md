@@ -49,3 +49,7 @@ GraphQL: Resource not accessible by integration (createRepository)
 - GitHub 실행 `47898129778`의 규칙·Chromium·WebKit 검사와 정적 빌드는 통과했다. 최초 배포 단계는 Pages 활성화 전이라 404로 실패했다.
 - 사용자가 Pages Source를 GitHub Actions로 선택했다고 확인했다. 실패 단계 재실행은 GitHub 내부의 예기치 않은 시작 오류로 종료됐다. 새 수동 실행도 작업 생성 전 대기 상태여서, 이전에 검사가 실행됐던 push 방식으로 다시 배포를 시작한다. 이 갱신은 문서뿐이며 게임 파일에는 변경이 없다.
 - 공개 주소의 성공 응답과 배포 후 플레이 검사는 아직 완료하지 않았다.
+
+## 기본 Pages 게시로 전환
+
+GitHub의 수동 실행은 작업 생성 전 대기·시작 오류가 지속됐다. 저장소 소유자가 Source를 `Deploy from a branch`, `main`, `/(root)`로 변경했다. Pages API 읽기로 `build_type: legacy`, 해당 branch/path 및 공식 사이트 URL을 확인했다. Pages 빌드 직접 요청은 앱 권한으로 거절됐고, 최신 빌드 기록도 아직 없었다. 기본 Pages가 첫 main 변경으로 게시하도록 이 호스팅 설정 이후의 커밋을 push한다. 게임 파일 변경은 없으며, 기존 사용자 정의 워크플로는 검증 전용으로 정리한다.

@@ -120,11 +120,8 @@ node tests/benchmark.mjs
 
 ## GitHub Pages 배포
 
-`.github/workflows/pages.yml`은 `main` push 또는 수동 실행 시 Node·Chromium·WebKit 검사 후 정적 파일만 Pages에 배포한다. PR에서는 검증만 수행한다.
+실제 저장소는 [`dydtjs345-ux/-three-kingdoms-age`](https://github.com/dydtjs345-ux/-three-kingdoms-age)다. 이름 앞 하이픈은 사용자가 생성한 실제 저장소명이다. Autonomous Warfare 저장소는 수정하지 않았다.
 
-1. 이 독립 저장소를 새 GitHub 저장소에 연결한다. 기존 Autonomous Warfare 저장소를 원격으로 지정하지 않는다.
-2. 원격에 `main`이 있으면 기능 브랜치를 push하고 PR로 병합한다. 완전히 빈 신규 원격이면 코드를 검토한 뒤 `git push origin HEAD:main`으로 첫 `main`을 생성할 수 있다.
-3. 저장소 **Settings → Pages → Source: GitHub Actions**를 선택한다.
-4. 워크플로의 `deploy` 성공 후 출력된 Pages URL을 사용한다.
+현재 호스팅 설정은 **Settings → Pages → Source: Deploy from a branch → main → /(root)** 이다. `main`에 정적 파일을 push하면 GitHub Pages가 기본 게시를 수행한다. `.nojekyll`을 포함하므로 서버나 번들러가 필요 없다. `.github/workflows/pages.yml`은 규칙과 Chromium/WebKit 검증용이며, 기본 Pages 게시와 별도로 동작한다. 문서만 바뀐 push에서는 게임 검사를 생략한다.
 
-**코드 업로드 완료, 공개 배포 확인 중.** 실제 신규 저장소는 [`dydtjs345-ux/-three-kingdoms-age`](https://github.com/dydtjs345-ux/-three-kingdoms-age)다. 원본 `78d8383`을 보존하고 WebKit 버튼 호환성 수정과 CI 운영체제 고정만 추가했다. GitHub에서 규칙·Chromium·WebKit 검사가 통과했으며, 저장소 소유자가 Pages Source를 GitHub Actions로 설정했다. 배포 재실행의 GitHub 시작 오류를 해결 중이며, 공개 주소 응답을 검증하기 전에는 배포 완료로 보고하지 않는다. Autonomous Warfare 저장소는 수정하지 않았다.
+원본 `78d8383`은 이력에 보존했다. `3e29adf`는 WebKit 버튼 호환성 수정이고 `a832492`는 CI 운영체제 고정이다. 이 코드의 GitHub 규칙·Chromium·WebKit 검사와 정적 빌드는 통과했다. 수동 Actions 배포의 내부 시작 오류 때문에 기본 Pages 게시로 전환했다. **공개 주소의 성공 응답과 배포 후 플레이 검사는 아직 확인 중이다.** 확인 전에는 배포 완료로 보고하지 않는다.

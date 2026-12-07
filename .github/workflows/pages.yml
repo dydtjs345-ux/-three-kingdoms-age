@@ -1,7 +1,8 @@
-name: Validate and deploy static game
+name: Validate static game (Pages from main root)
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -32,31 +33,5 @@ jobs:
         with:
           name: browser-evidence
           path: artifacts/
-  build:
-    if: github.event_name != 'pull_request'
-    needs: test
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Assemble static distribution
-        run: |
-          mkdir -p dist
-          cp index.html style.css favicon.svg .nojekyll dist/
-          cp -r src dist/
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-  deploy:
-    if: github.event_name != 'pull_request'
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+# Hosting uses Settings > Pages > Deploy from a branch > main / (root).
+# GitHub Pages publishes the tracked static app independently of this test job.

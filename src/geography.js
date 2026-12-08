@@ -1,4 +1,4 @@
-import {COAST} from "./map-data.js?v=0.3";
+import { COAST } from "./map-data.js?v=0.3";
 // Approximate settlement locations; political territories remain alternate-history gameplay.
 export const MAP_W = 3200,
   MAP_H = 2688;
@@ -12,6 +12,7 @@ export const project = ([lon, lat]) => [
   (lon - 115.5) * GEO_SCALE_X,
   (47.5 - lat) * GEO_SCALE_Y,
 ];
+const LAND = COAST.map(project);
 export const LOCATIONS = {
   gungnae: [126.18, 41.13],
   hwando: [126.14, 41.19],
@@ -55,7 +56,17 @@ export const CAPITALS = [
   "longcheng",
   "buyeo",
 ];
-export function landContains(x,y){const p=COAST.map(project);let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[i],[c,d]=p[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return inside;}
+export function landContains(x, y) {
+  const p = LAND;
+  let inside = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [a, b] = p[i],
+      [c, d] = p[j];
+    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a)
+      inside = !inside;
+  }
+  return inside;
+}
 export function applyGeography(w) {
   for (const s of w.settlements) {
     const xy = s.geo || LOCATIONS[s.id];
@@ -65,8 +76,38 @@ export function applyGeography(w) {
     s.geo = [...xy];
     s.x = x + o[0] * 2.59;
     s.y = y + o[1] * 2.61;
-    if(!landContains(s.x,s.y)){const origin={x:s.x,y:s.y};outer:for(let radius=8;radius<=192;radius+=8)for(let angle=0;angle<16;angle++){const x=origin.x+Math.cos(angle*Math.PI/8)*radius,y=origin.y+Math.sin(angle*Math.PI/8)*radius;if(landContains(x,y)){s.x=x;s.y=y;s.cartographicOffset={x:x-origin.x,y:y-origin.y};break outer;}}}
-    s.waterAccess=s.coast||RIVERS.some(r=>r.points.map(project).some((p,i,all)=>{if(!i)return false;const a=all[i-1],dx=p[0]-a[0],dy=p[1]-a[1],t=Math.max(0,Math.min(1,((s.x-a[0])*dx+(s.y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(s.x-a[0]-t*dx,s.y-a[1]-t*dy)<64;}));
+    if (!landContains(s.x, s.y)) {
+      const origin = { x: s.x, y: s.y };
+      outer: for (let radius = 8; radius <= 192; radius += 8)
+        for (let angle = 0; angle < 16; angle++) {
+          const x = origin.x + Math.cos((angle * Math.PI) / 8) * radius,
+            y = origin.y + Math.sin((angle * Math.PI) / 8) * radius;
+          if (landContains(x, y)) {
+            s.x = x;
+            s.y = y;
+            s.cartographicOffset = { x: x - origin.x, y: y - origin.y };
+            break outer;
+          }
+        }
+    }
+    s.waterAccess =
+      s.coast ||
+      RIVERS.some((r) =>
+        r.points.map(project).some((p, i, all) => {
+          if (!i) return false;
+          const a = all[i - 1],
+            dx = p[0] - a[0],
+            dy = p[1] - a[1],
+            t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((s.x - a[0]) * dx + (s.y - a[1]) * dy) / (dx * dx + dy * dy),
+              ),
+            );
+          return Math.hypot(s.x - a[0] - t * dx, s.y - a[1] - t * dy) < 64;
+        }),
+      );
     s.mapKind = CAPITALS.includes(s.id)
       ? "capital"
       : s.fort.type === "mountain" && s.fort.level > 0

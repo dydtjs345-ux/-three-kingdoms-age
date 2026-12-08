@@ -25,8 +25,9 @@ import {
   slotCapacity,
 } from "../src/settlements.js";
 import { serialize, deserialize, save, SAVE_KEY } from "../src/save.js";
-import { MAP_W, MAP_H, project,landContains } from "../src/geography.js";
+import { MAP_W, MAP_H, project, landContains } from "../src/geography.js";
 import { groundTiles, ISO } from "../src/graphics/terrain-layout.js";
+import { movementProfile, roadKey } from "../src/movement.js";
 const people = (w) =>
     allUnits(w).reduce((n, u) => n + u.strength + u.wounded, 0),
   ids = (w) => allUnits(w).map((u) => u.id),
@@ -37,6 +38,23 @@ const people = (w) =>
     return w;
   },
   turn = (w) => nextTurn(w, { ai: false });
+test("new world applies terrain, road and troop speeds through the same movement profile", () => {
+  const w = world(),
+    s = w.settlements[0],
+    t = w.settlements[1];
+  const a = { owner: w.player, units: [{ type: "light", strength: 100 }] };
+  w.roads = {};
+  t.terrain = "plain";
+  const plain = movementProfile(w, a, s.id, t.id);
+  t.terrain = "mountain";
+  const mountain = movementProfile(w, a, s.id, t.id);
+  assert.equal(mountain.cost, plain.cost * 1.6);
+  w.roads[roadKey(s.id, t.id)] = { kind: "track", quality: 1 };
+  const road = movementProfile(w, a, s.id, t.id);
+  assert.equal(road.cost, mountain.cost * 0.85);
+  a.units[0].type = "lightCav";
+  assert.equal(movementProfile(w, a, s.id, t.id).speed, road.speed * 1.4);
+});
 test("expanded world has 132 playable holdings, 22 per faction, ten settlement types and 96x48 real tiles", () => {
   const w = world();
   assert.ok(MAP_W >= 1235 * 2 && MAP_H >= 1029 * 2);
@@ -429,4 +447,38 @@ test("old storage is backed up before v3 overwrite and duplicate unit saves are 
     ...w.settlements[0].forces.reserve[0],
   });
   assert.throws(() => deserialize(serialize(w)), /중복/);
+});
+
+test("opposing armies meet on the same edge instead of passing through one another", () => {
+  const w = world();
+  w.wars = { "goguryeo:yan": true };
+  muster(w, "r0", { source: "gungnae", standing: { light: 100 } });
+  muster(w, "v4", { source: "xuantu", standing: { light: 100 } });
+  const [a, b] = w.armies;
+  assert.ok(move(w, "r0", a.id, "xuantu").ok);
+  assert.ok(move(w, "v4", b.id, "gungnae").ok);
+  for (let n = 0; n < 4 && !w.pendingBattle; n++) turn(w);
+  assert.ok(w.pendingBattle);
+  assert.equal(a.location, b.location);
+  assert.ok(w.pendingBattle.sides.flatMap((s) => s.armyIds).includes(a.id));
+  assert.ok(w.pendingBattle.sides.flatMap((s) => s.armyIds).includes(b.id));
+});
+
+test("legacy prepared militia can be explicitly mobilized without consuming manpower twice", () => {
+  const w = world(),
+    s = w.settlements[0];
+  w.wars = { "goguryeo:yan": true };
+  assert.ok(recruit(w, "r0", s.id, "militia").ok);
+  recruitmentTurn(w);
+  recruitmentTurn(w);
+  const before = s.manpower,
+    total = people(w);
+  assert.ok(s.forces.reserve.some((u) => u.type === "militia"));
+  assert.ok(muster(w, "r0", { source: s.id, levies: 100 }).ok);
+  assert.equal(s.manpower, before);
+  assert.equal(people(w), total);
+  assert.equal(
+    s.forces.reserve.some((u) => u.type === "militia"),
+    false,
+  );
 });

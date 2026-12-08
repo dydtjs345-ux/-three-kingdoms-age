@@ -1,4 +1,5 @@
 import { faction } from "./data.js?v=0.3";
+import { OFFICE_TYPES } from "./regions.js?v=0.3";
 export function random(w) {
   let t = (w.rng += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -38,6 +39,7 @@ export function succession(w) {
         }
       for (const s of w.settlements) {
         if (s.administrator === c.id) s.administrator = heir.id;
+        for (const q of s.recruitQueue) if (q.owner === c.id) q.owner = heir.id;
         for (const list of Object.values(s.forces || {}))
           if (Array.isArray(list))
             for (const u of list) if (u.owner === c.id) u.owner = heir.id;
@@ -54,6 +56,13 @@ export function succession(w) {
           for (const u of a.units) u.owner = heir.id;
         }
         if (a.commander === c.id) a.commander = heir.id;
+      }
+      if (
+        (OFFICE_TYPES[c.officeType]?.rank || 0) >
+        (OFFICE_TYPES[heir.officeType]?.rank || 0)
+      ) {
+        heir.officeType = c.officeType;
+        heir.officeId = c.officeId;
       }
       heir.treasury += c.treasury;
       c.treasury = 0;

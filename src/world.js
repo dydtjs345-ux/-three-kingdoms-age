@@ -30,6 +30,12 @@ export function createWorld(player = "r0", seed = 400) {
     offices: [],
     titles: [],
     roads: {},
+    movementRules: {
+      baseSpeed: 450,
+      terrainCost: { plain: 1, forest: 1.2, mountain: 1.6 },
+      roadCost: 0.85,
+      unitSpeed: { foot: 1, mounted: 1.4, heavy: 0.85, gaema: 0.9 },
+    },
     settings: { demography: true },
     demography: { migrationPool: 25000 },
     treaties: {},

@@ -19,6 +19,10 @@ import {
 import { armySprite } from "./graphics/army-placeholders.js?v=0.3";
 import { terrainCache } from "./graphics/terrain-cache.js?v=0.3";
 import { drawDefense } from "./graphics/defenses.js?v=0.3";
+import {
+  drawGroundTile,
+  drawRiverTile,
+} from "./graphics/terrain-painter.js?v=0.3";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",
@@ -89,8 +93,7 @@ function paintTerrain(g, bounds) {
   g.clip();
   if (assets.ready("terrain.grass")) {
     for (const t of tiles) {
-      if (inBounds(t))
-        assets.draw(g, "terrain.grass", t.x - 48, t.y - 24, 96, 48);
+      if (inBounds(t)) drawGroundTile(g, t.x, t.y);
     }
   } else {
     for (let i = 0; i < 14500; i++) {
@@ -103,15 +106,7 @@ function paintTerrain(g, bounds) {
   );
   if (connected) {
     for (const t of rivers) {
-      if (inBounds(t))
-        assets.draw(
-          g,
-          `terrain.river.${t.mask.toString(16).padStart(2, "0")}`,
-          t.x - 48,
-          t.y - 24,
-          96,
-          48,
-        );
+      if (inBounds(t)) drawRiverTile(g, t.mask, t.x, t.y);
     }
   } else {
     for (const river of RIVERS) {
@@ -177,8 +172,8 @@ export function createMapRenderer(
   onSelect,
   onArmy = () => {},
 ) {
-  const g = canvas.getContext("2d", { alpha: false }),
-    overlay = document.createElement("canvas");
+  const g = canvas.getContext("2d", { alpha: false });
+  let overlay = document.createElement("canvas");
   const bg = terrainCache(W, H, paintTerrain);
   const overlayScale = 1024 / W;
   overlay.width = 1024;
@@ -219,11 +214,17 @@ export function createMapRenderer(
       w.settlements
         .map(
           (s) =>
-            `${s.owner}:${mode === "military" ? w.armies.filter((a) => a.location === s.id).reduce((n, a) => n + a.strength, 0) : ""}`,
+            `${s.owner}:${s.managed}:${mode === "military" ? w.armies.filter((a) => a.location === s.id).reduce((n, a) => n + a.strength, 0) : ""}`,
         )
         .join("|");
     if (key === overlayKey) return;
     overlayKey = key;
+    // WebKit can reuse a stale drawImage snapshot of a repainted offscreen
+    // canvas. A fresh source identity also releases the previous backing store.
+    overlay.width = overlay.height = 0;
+    overlay = document.createElement("canvas");
+    overlay.width = 1024;
+    overlay.height = Math.ceil(H * overlayScale);
     const c = overlay.getContext("2d");
     c.setTransform(overlayScale, 0, 0, overlayScale, 0, 0);
     c.clearRect(0, 0, W, H);
@@ -241,12 +242,12 @@ export function createMapRenderer(
       }
       if (mode === "holdings") {
         col =
-          s.owner === w.player
+          s.owner === w.player || s.managed
             ? "#e1ba51"
             : s.liege === w.player
               ? "#64b49b"
               : "#163b38";
-        alpha = s.owner === w.player ? 0.4 : 0.25;
+        alpha = s.owner === w.player || s.managed ? 0.4 : 0.25;
       }
       if (mode === "resources") {
         col = s.natural.includes("iron")
@@ -604,11 +605,15 @@ export function createMapRenderer(
           ? Math.max(58, 22 / scale)
           : capital
             ? 110
-            : s.stage >= 2
-              ? 88
-              : s.site
-                ? 72
-                : 48;
+            : s.stage >= 3
+              ? 104
+              : s.stage >= 2
+                ? 84
+                : s.site
+                  ? 72
+                  : s.stage === 1
+                    ? 64
+                    : 48;
       if (scale > 0.65) drawNature(g, "farm", 0, s.x - 43, s.y + 8, 45, 31);
       if (active && w.reachable.has(s.id)) {
         g.fillStyle = s.faction === active.faction ? "#b0d1a96b" : "#da9a5866";

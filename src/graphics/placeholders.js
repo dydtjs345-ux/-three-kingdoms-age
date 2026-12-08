@@ -79,14 +79,14 @@ export function natureSprite(kind, variant = 0) {
       g.closePath();
       g.fill();
       for (let i = 0; i < 7; i++) {
-        g.strokeStyle = i % 2 ? "#b4b96c" : "#d0c77d";
+        g.strokeStyle = i % 2 ? "#959b6d" : "#b0ac81";
         g.lineWidth = 3;
         g.beginPath();
         g.moveTo(13 + i * 5, 43 - i * 2.7);
         g.lineTo(48 + i * 5, 62 - i * 2.8);
         g.stroke();
       }
-      g.fillStyle = "#d9c487";
+      g.fillStyle = "#a9a17b";
       g.fillRect(12, 40, 4, 3);
       g.fillRect(48, 57, 4, 3);
     }

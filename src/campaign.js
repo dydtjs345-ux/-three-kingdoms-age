@@ -233,6 +233,33 @@ export function nextTurn(w, { ai = true } = {}) {
         (a.order.distance * a.order.remaining) / a.order.total,
       );
     }
+  // Opposing marches on the same graph edge meet instead of swapping past each other.
+  for (let i = 0; i < w.armies.length; i++)
+    for (let j = i + 1; j < w.armies.length; j++) {
+      const a = w.armies[i],
+        b = w.armies[j];
+      if (
+        !a.order ||
+        !b.order ||
+        !atWar(w, ownerFaction(w, a.owner), ownerFaction(w, b.owner))
+      )
+        continue;
+      if (
+        a.order.from === b.order.to &&
+        a.order.to === b.order.from &&
+        a.order.elapsed / a.order.total + b.order.elapsed / b.order.total >= 1
+      ) {
+        const location = a.order.to;
+        a.previousLocation = a.order.from;
+        b.previousLocation = b.order.from;
+        a.location = b.location = location;
+        a.order = b.order = null;
+        a.rallyPoint = b.rallyPoint = null;
+        w.log.unshift(
+          `${settlement(w, location).name} 방면에서 행군 군단 조우`,
+        );
+      }
+    }
   for (const a of w.armies)
     if (a.order && a.order.remaining <= 0) {
       a.previousLocation = a.location;

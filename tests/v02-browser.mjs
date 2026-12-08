@@ -92,6 +92,7 @@ try {
     "military",
   ]) {
     await page.locator(`[data-mode=${mode}]`).click();
+    await page.evaluate(() => new Promise(requestAnimationFrame));
     assert.equal(await state(() => window.__game.map.mode), mode);
     images.add(await page.locator("#map").evaluate((c) => c.toDataURL()));
   }
@@ -199,7 +200,7 @@ try {
   );
   await page.locator(`[data-action=march][data-army="${id}"]`).click();
   await page.waitForTimeout(250);
-  await state(() => window.__game.map.focus("gungnae"));
+  await state(() => window.__game.map.focus("xuantu"));
   const box = await page.locator("#map").boundingBox(),
     point = await state(() => window.__game.map.screenPoint("xuantu"));
   await page.touchscreen.tap(box.x + point.x, box.y + point.y);
@@ -237,7 +238,10 @@ try {
   await page.waitForFunction((t) => window.__game.world.turn > t, turn, {
     timeout: 9000,
   });
-  await page.locator("#spectateBtn").click();
+  // The wartime regression world can open another battle on this exact turn.
+  // Stop the scheduler regardless of that modal; automatic result acceptance
+  // is exercised separately below.
+  await state(() => window.__game.pauseWorld());
   assert.notEqual(
     await state(
       () => window.__game.world.characters.find((c) => c.id === "r1").treasury,

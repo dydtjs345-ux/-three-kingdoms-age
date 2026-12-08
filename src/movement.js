@@ -1,4 +1,5 @@
-// Campaign-only movement rules. Defaults preserve v0.2's 175 map-pixels/month.
+// Campaign-only movement rules. Legacy saves keep neutral terrain/composition
+// modifiers; new worlds explicitly configure provisional terrain/road speeds.
 import { faction, UNITS } from "./data.js?v=0.3";
 import { settlement, ownerFaction } from "./world.js?v=0.3";
 const positive = (v, fallback = 1) =>

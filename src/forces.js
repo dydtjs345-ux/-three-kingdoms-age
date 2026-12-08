@@ -18,11 +18,15 @@ export function forceSummary(w, s, owner) {
       .filter((u) => !owner || u.owner === owner)
       .reduce((n, u) => n + u.strength, 0);
   return {
-    eligible: Math.min(s.manpower, availablePopulation(w, s)),
+    eligible:
+      Math.min(s.manpower, availablePopulation(w, s)) +
+      s.forces.reserve
+        .filter((u) => u.type === "militia" && (!owner || u.owner === owner))
+        .reduce((n, u) => n + u.strength, 0),
     training: s.recruitQueue
       .filter((q) => !owner || q.owner === owner)
       .reduce((n, q) => n + q.count, 0),
-    reserve: count(s.forces.reserve),
+    reserve: count(s.forces.reserve.filter((u) => u.type !== "militia")),
     garrison: count(s.forces.garrison),
     wounded: s.forces.convalescent.reduce((n, u) => n + u.wounded, 0),
     field: w.armies
@@ -93,7 +97,14 @@ export function muster(
     counts.reduce((n, [, v]) => n + v, 0) + levies <= 0
   )
     return fail("동원할 병종별 인원과 징집병 수를 지정하세요.");
-  if (levies > Math.min(s.manpower, availablePopulation(w, s)))
+  const preparedCount = Math.min(
+      levies,
+      s.forces.reserve
+        .filter((u) => u.owner === owner && u.type === "militia")
+        .reduce((n, u) => n + u.strength, 0),
+    ),
+    rawLevies = levies - preparedCount;
+  if (rawLevies > Math.min(s.manpower, availablePopulation(w, s)))
     return fail("징집 가능 인구가 부족합니다.");
   const plan = planTake(s.forces.reserve, owner, standing);
   if (!plan)
@@ -122,11 +133,15 @@ export function muster(
     return fail("집결지는 같은 세력의 연결된 관리 영지여야 합니다.");
   w.nextId++;
   armyObject.units = takeUnits(w, s.forces.reserve, plan);
-  for (let n = levies; n > 0; n -= 100)
+  const prepared = planTake(s.forces.reserve, owner, {
+    militia: preparedCount,
+  });
+  armyObject.units.push(...takeUnits(w, s.forces.reserve, prepared));
+  for (let n = rawLevies; n > 0; n -= 100)
     armyObject.units.push(
       makeUnit(w, "militia", s.id, { owner, strength: Math.min(100, n) }),
     );
-  s.manpower -= levies;
+  s.manpower -= rawLevies;
   w.armies.push(armyObject);
   commander(w, owner).lastMobilization = w.turn;
   w.log.unshift(

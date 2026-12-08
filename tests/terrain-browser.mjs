@@ -50,13 +50,15 @@ try {
       { RIVERS, project } = await import("./src/geography.js?v=0.3"),
       { soldierSprite } = await import("./src/render.js?v=0.3");
     await assets.preload(Object.keys(assets.manifest.assets));
+    const { drawGroundTile, drawRiverTile } = await import(
+      "./src/graphics/terrain-painter.js?v=0.3"
+    );
     const c = document.createElement("canvas");
     c.width = 320;
     c.height = 192;
     const g = c.getContext("2d");
     g.imageSmoothingEnabled = false;
-    for (const t of groundTiles(320, 192))
-      assets.draw(g, "terrain.grass", t.x - 48, t.y - 24, 96, 48);
+    for (const t of groundTiles(320, 192)) drawGroundTile(g, t.x, t.y);
     const pixels = g.getImageData(32, 32, 256, 128).data;
     let holes = 0;
     for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) holes++;
@@ -78,56 +80,60 @@ try {
       { bit: 8, dx: -32, dy: -16, other: 2 },
     ];
     let waterEdges = 0;
-    for (let mask = 1; mask < 16; mask++)
-      for (const d of steps)
-        if (mask & d.bit) {
-          g.clearRect(0, 0, 320, 192);
-          assets.draw(
-            g,
-            "terrain.river." + mask.toString(16).padStart(2, "0"),
-            32,
-            24,
-            64,
-            32,
-          );
-          assets.draw(
-            g,
-            "terrain.river." + d.other.toString(16).padStart(2, "0"),
-            32 + d.dx,
-            24 + d.dy,
-            64,
-            32,
-          );
-          const image = g.getImageData(0, 0, 128, 80).data,
-            seen = new Uint8Array(128 * 80),
-            queue = [40 * 128 + 64];
-          seen[queue[0]] = 1;
-          for (let at = 0; at < queue.length; at++) {
-            const n = queue[at],
-              x = n % 128,
-              y = Math.floor(n / 128);
-            for (const [dx, dy] of [
-              [1, 0],
-              [-1, 0],
-              [0, 1],
-              [0, -1],
+    for (const size of [64, 96])
+      for (let mask = 1; mask < 16; mask++)
+        for (const d of steps)
+          if (mask & d.bit) {
+            const dx = (d.dx * size) / 64,
+              dy = (d.dy * size) / 64;
+            g.clearRect(0, 0, 320, 192);
+            for (const [m, x, y] of [
+              [mask, 128, 80],
+              [d.other, 128 + dx, 80 + dy],
             ]) {
-              const xx = x + dx,
-                yy = y + dy,
-                id = yy * 128 + xx;
-              if (xx < 0 || xx >= 128 || yy < 0 || yy >= 80 || seen[id])
-                continue;
-              const pixel = id * 4;
-              if (image[pixel + 2] > image[pixel] && image[pixel + 3] > 200) {
-                seen[id] = 1;
-                queue.push(id);
+              if (size === 96) drawRiverTile(g, m, x, y, size, size / 2);
+              else
+                assets.draw(
+                  g,
+                  "terrain.river." + m.toString(16).padStart(2, "0"),
+                  x - size / 2,
+                  y - size / 4,
+                  size,
+                  size / 2,
+                );
+            }
+            const image = g.getImageData(0, 0, 320, 192).data,
+              seen = new Uint8Array(320 * 192),
+              queue = [80 * 320 + 128];
+            seen[queue[0]] = 1;
+            for (let at = 0; at < queue.length; at++) {
+              const n = queue[at],
+                x = n % 320,
+                y = Math.floor(n / 320);
+              for (const [sx, sy] of [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+              ]) {
+                const xx = x + sx,
+                  yy = y + sy,
+                  id = yy * 320 + xx;
+                if (xx < 0 || xx >= 320 || yy < 0 || yy >= 192 || seen[id])
+                  continue;
+                const pixel = id * 4;
+                if (image[pixel + 2] > image[pixel] && image[pixel + 3] > 200) {
+                  seen[id] = 1;
+                  queue.push(id);
+                }
               }
             }
+            if (!seen[(80 + dy) * 320 + 128 + dx])
+              throw Error(
+                "PNG river seam disconnect " + size + "/" + mask + "/" + d.bit,
+              );
+            waterEdges++;
           }
-          if (!seen[(40 + d.dy) * 128 + 64 + d.dx])
-            throw Error("PNG river seam disconnect " + mask + "/" + d.bit);
-          waterEdges++;
-        }
     const tactical = soldierSprite("gaema", "goguryeo"),
       factions = ["goguryeo", "baekje", "silla", "gaya", "yan", "tribes"],
       sprites = new Set();
@@ -157,7 +163,7 @@ try {
   assert.deepEqual(terrain.tactical, [40, 40]);
   assert.ok(terrain.depthOrdered);
   assert.ok(terrain.connections > 0);
-  assert.equal(terrain.waterEdges, 32);
+  assert.equal(terrain.waterEdges, 64);
   for (const frame of terrain.sourceFrames)
     assert.deepEqual(frame, { width: 96, height: 96 });
   assert.equal(Object.keys(terrain.stats.failures).length, 0);
@@ -288,7 +294,7 @@ try {
     passed: true,
     checks: [
       "diamond alpha seams",
-      "all 15 river PNG edge masks",
+      "all 15 river PNG edge masks at 64px and 96px",
       "reciprocal geographic rivers",
       "foot-depth sort",
       "6 distinct 96px representatives",

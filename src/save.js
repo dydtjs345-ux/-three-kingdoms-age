@@ -112,13 +112,17 @@ export function deserialize(raw) {
 export function save(w, storage = localStorage) {
   const previous = storage.getItem(SAVE_KEY);
   if (previous) {
+    let old;
     try {
-      const version = JSON.parse(previous).version;
-      if (version < 3 && !storage.getItem(`${SAVE_KEY}-pre-v3`))
-        storage.setItem(`${SAVE_KEY}-pre-v3`, previous);
-      if (version === 1 && !storage.getItem(`${SAVE_KEY}-backup`))
-        storage.setItem(`${SAVE_KEY}-backup`, previous);
-    } catch {}
+      old = JSON.parse(previous);
+    } catch {
+      if (!storage.getItem(`${SAVE_KEY}-unreadable-backup`))
+        storage.setItem(`${SAVE_KEY}-unreadable-backup`, previous);
+    }
+    if (old?.version < 3 && !storage.getItem(`${SAVE_KEY}-pre-v3`))
+      storage.setItem(`${SAVE_KEY}-pre-v3`, previous);
+    if (old?.version === 1 && !storage.getItem(`${SAVE_KEY}-backup`))
+      storage.setItem(`${SAVE_KEY}-backup`, previous);
   }
   storage.setItem(SAVE_KEY, serialize(w));
 }

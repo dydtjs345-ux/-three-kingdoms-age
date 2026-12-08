@@ -90,6 +90,13 @@ const icons = Object.fromEntries(
 const glyph = unitGlyph;
 let mapScene, sceneArmy;
 function replaceWorld(next) {
+  if ($("battleDialog").open) $("battleDialog").close();
+  $("battleBottom").dataset.view = "";
+  paused = false;
+  battleAccumulator = 0;
+  lastFinishedHUD = null;
+  inspected = null;
+  automaticResultId = null;
   world = next;
   mapScene = null;
   map.clearMotion();
@@ -293,7 +300,7 @@ function refresh() {
   $("armyCommand").hidden = !active || nav !== "map";
   if (active)
     $("armyCommand").innerHTML =
-      `<div><b>${activeView?.name} · ${strength(active)}명</b><small>${settlement(world, active.location).name}${active.order ? ` → ${settlement(world, active.order.destination || active.order.to).name} · 남은 ${activeView.eta}턴 (현재 구간 ${active.order.remaining}턴)` : ""}</small></div><button class="primary" data-action="march" data-army="${active.id}">${moving ? "목적지 선택 중" : active.order ? "목적지 변경" : "목적지 지정"}</button>${active.order ? `<button data-action="cancelMarch" data-army="${active.id}">${active.order.elapsed > 0 ? "이후 행군 취소" : "명령 취소"}</button>` : ""}<button data-action="armyManage" data-army="${active.id}">편성</button><button data-action="clearArmy" aria-label="군대 선택 해제">×</button>`;
+      `<div><b>${activeView?.name} · ${strength(active)}명</b><small>${settlement(world, active.location).name}${active.readyTurn > world.turn ? ` · 집결 ${active.readyTurn - world.turn}턴` : ""}${active.order ? ` → ${settlement(world, active.order.destination || active.order.to).name} · 남은 ${activeView.eta}턴 (현재 구간 ${active.order.remaining}턴)` : ""}</small></div><button class="primary" data-action="march" data-army="${active.id}" ${active.readyTurn > world.turn ? "disabled" : ""}>${moving ? "목적지 선택 중" : active.order ? "목적지 변경" : "목적지 지정"}</button>${active.order ? `<button data-action="cancelMarch" data-army="${active.id}">${active.order.elapsed > 0 ? "이후 행군 취소" : "명령 취소"}</button>` : ""}<button data-action="armyManage" data-army="${active.id}">편성</button><button data-action="clearArmy" aria-label="군대 선택 해제">×</button>`;
 
   if (nav === "diplomacy")
     $("settlementHeader").innerHTML =
@@ -813,8 +820,8 @@ document.addEventListener("change", async (e) => {
     refresh();
     handleBattles();
     toast("저장 파일을 가져왔습니다.");
-  } catch {
-    toast("파일을 불러오지 못했습니다.");
+  } catch (error) {
+    toast(`파일 이전 실패: ${error.message}`);
   }
 });
 $("turnBtn").onclick = () => {
@@ -838,8 +845,8 @@ $("loadBtn").onclick = () => {
     refresh();
     handleBattles();
     toast("저장한 캠페인을 불러왔습니다.");
-  } catch {
-    toast("저장을 읽을 수 없습니다.");
+  } catch (error) {
+    toast(`저장 이전 실패: ${error.message}`);
   }
 };
 $("newBtn").onclick = () =>
@@ -1060,8 +1067,11 @@ try {
     refresh();
     handleBattles();
   } else openStart();
-} catch {
+} catch (error) {
   openStart();
+  toast(
+    `기존 저장을 읽지 못했습니다: ${error.message}. 원본 저장을 유지합니다.`,
+  );
 }
 if (new URLSearchParams(location.search).has("test"))
   window.__game = {

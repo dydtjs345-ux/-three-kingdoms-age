@@ -102,17 +102,17 @@ tiles[]:
 
 ## CI와 배포
 
-- [PR #5](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/5), 구현 최종 커밋 `279b1663fb1b1ab49abdbe5cbaccff22aec2af17`. [GitHub CI](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48026735393)에서 Node120개와 Chromium/WebKit의6스위트씩 총12회가 모두 성공했다. 소스37개 모듈의 문법·상대 import 대상 검사도 오류0이었다.
+- [PR #5](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/5), 구현 최종 커밋 `279b1663fb1b1ab49abdbe5cbaccff22aec2af17`. [GitHub CI](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48026735393)에서 Node120개와 Chromium/WebKit의6스위트씩 총12회가 모두 성공했다. 소스37개 모듈의 문법·상대 import 대상 검사도 오류0이었다. 병합 커밋의 [main CI](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48027819027)도 같은 전체 검사에 성공했다.
 - 병합 커밋 `851076838d6fc0e81fdddbd59efe0d9f57aa94eb`은 Pages main/(root)에서 **2026-12-08 09:17:24 UTC `built`**, 배포 오류 없음으로 게시됐다. 공개 HTML HTTP200과 제목 `왕조의 땅 v0.4`를 확인했다.
 - **[실제 플레이 주소](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.4)**에서 모바일 WebKit의 `test:hex`(09:19:13 UTC)와 `test:commands`(09:19:52 UTC)를 실행해 모두 통과했다. 공개 사이트에서 실제3366타일·선택/드래그/핀치·5모드·4슬롯/비용 차감·건설 위치/완료·25명 동원·실제 육각 이동/변경/취소·저장/불러오기·구형 보존 시설·기존 자동전투/결과·무입력 진행을 확인했다. 두 결과 모두 페이지 예외0이다.
 - 원본 공개 검사 JSON은 로컬 `artifacts/v04-public/`에 보존한다. 기존 PNG 파일은 변경하지 않았다. 최종 검증 기록 외 런타임 코드는 위 검증 커밋과 동일하다. 실제 iPhone FPS·총 메모리는 미측정이다.
 
-| 단계                                       | 커밋      |
-| ------------------------------------------ | --------- |
-| 연결 육각 데이터·계층·4슬롯·이전 기반      | `43287bc` |
-| 실제 육각 이동·비용·조우·저장 경로         | `10b7ffd` |
-| 경계·타일 선택·건설 UI·회귀 통합           | `3a27309` |
-| v0.4 캐시/배포 규격·양 엔진 검증·보고      | `3afb15b` |
-| 접근 가능한 변경에서 미점유 점유 해제 회귀 | `279b166` |
+| 단계                                   | 커밋      |
+| -------------------------------------- | --------- |
+| 연결 육각 데이터·계층·4슬롯·이전 기반  | `43287bc` |
+| 실제 육각 이동·비용·조우·저장 경로     | `10b7ffd` |
+| 경계·타일 선택·건설 UI·회귀 통합       | `3a27309` |
+| v0.4 캐시/배포 규격·양 엔진 검증·보고  | `3afb15b` |
+| 미점유 타일 진입·이탈과 점유 해제 회귀 | `279b166` |
 
 변경 전 복구 태그도 원격 저장소에 업로드했다. v4 저장을 구형 코드에서 읽는 역이전은 지원하지 않으며, 복구에는 원본 백업과 복구 태그를 사용한다.

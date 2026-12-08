@@ -128,3 +128,10 @@ Canvas 2D이며 고정 타일 격자의 게임이 아니다. 실제 해안선과
 | 게임 규칙 변경 비교               | 기준 `3b6b942`와 10개 규칙/저장/지리 모듈 diff 없음; v0.1 `78d8383` 이력 유지                                                  |
 
 실기 iPhone Safari 성능·총 메모리는 위 엔진 검사로 대체하지 않는다. 새 원화 팩 제작, 방향별 애니메이션과 효과 이벤트 타임라인은 이번 작업에 포함하지 않았다.
+
+### GitHub CI / 공개 배포 확인
+
+- 구현 커밋: `3ba845a19ea31042dc51836122a4ee5f71923da0`, [PR #2](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/2). [PR CI](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/47968785161)에서 Node 검사와 Chromium/WebKit의 기존 화면·명령·새 리소스 통합 검사가 모두 통과했다.
+- 병합 커밋 `8ff630ff13217cf22579ecebeeb9024d75dbbf35`의 기본 Pages 정적 배포가 2026-12-08 02:15:43 UTC에 `built`가 됐고 오류 메시지는 없었다. 공개 manifest 응답에서 `v02-placeholders-1`과 빈 assets 등록 목록을 확인했다.
+- [공개 게임](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.2-assets-1)에서 모바일 크기 WebKit으로 `test:commands`와 `test:assets`를 실제 실행해 모두 통과했다. 비용 차감/완료·군대 편성·외교·터치 이동·전투 결과·저장/불러오기·무입력 AI 진행과 6분류 PNG 교체·픽셀 프레임·실패 복귀·2048px 헤더 상한·상태/RNG 보존을 확인했다. 두 검사 모두 페이지 예외0, 예제 PNG 로딩 실패0이었다. 의도적으로 요청한 누락 PNG의 HTTP404는 fallback 검증 사례다.
+- `/artifacts/static-subpath/`의 로컬 하위 경로에서도 Chromium/WebKit 리소스 검사가 통과했다. 빌드 단계나 외부 CDN·백엔드 없이 기존 main 루트 GitHub Pages 설정을 유지한다.

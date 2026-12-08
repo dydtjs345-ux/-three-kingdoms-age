@@ -32,6 +32,8 @@ jobs:
           BROWSER=webkit npm run test:commands
           npm run test:assets
           BROWSER=webkit npm run test:assets
+          npm run test:terrain
+          BROWSER=webkit npm run test:terrain
       - uses: actions/upload-artifact@v4
         if: always()
         with:

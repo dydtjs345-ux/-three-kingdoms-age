@@ -1,6 +1,17 @@
 // Campaign commands shared by player UI and AI. No resource/population duplication.
-import { army, settlement, ownerFaction, sameRealm } from "./world.js?v=0.2";
-import { commander, atWar, allied } from "./characters.js?v=0.2";
+import {
+  army,
+  settlement,
+  ownerFaction,
+  sameRealm,
+} from "./world.js?v=0.2-terrain-1";
+import { commander, atWar, allied } from "./characters.js?v=0.2-terrain-1";
+import {
+  movementProfile,
+  makeMarchLeg,
+  normalizeMarch,
+  remainingTurns,
+} from "./movement.js?v=0.2-terrain-1";
 const fail = (error) => ({ ok: false, error });
 export function assignCommander(w, owner, id, characterId) {
   const a = army(w, id),
@@ -67,32 +78,80 @@ export function mergeArmies(w, owner, from, to) {
   w.log.unshift(`${settlement(w, b.location).name}: 군대 합류`);
   return { ok: true, armyId: b.id };
 }
-export function routeTo(w, owner, from, to) {
+export function routeTo(w, owner, from, to, marchingArmy = null) {
   if (!settlement(w, from) || !settlement(w, to) || from === to) return null;
   const f = ownerFaction(w, owner),
-    queue = [[from]],
-    seen = new Set([from]);
-  for (let i = 0; i < queue.length; i++) {
-    const path = queue[i],
-      last = settlement(w, path.at(-1));
-    for (const n of last.neighbors) {
-      if (seen.has(n)) continue;
-      const s = settlement(w, n),
-        tf = ownerFaction(w, s.owner),
-        friendly = sameRealm(w, owner, s.owner) || allied(w, f, tf);
+    queue = [{ id: from, path: [], cost: 0 }],
+    best = new Map([[from, 0]]);
+  while (queue.length) {
+    queue.sort((a, b) => a.cost - b.cost);
+    const current = queue.shift();
+    if (current.cost > best.get(current.id)) continue;
+    if (current.id === to) return current.path;
+    for (const n of settlement(w, current.id).neighbors) {
+      const target = settlement(w, n),
+        tf = ownerFaction(w, target.owner),
+        friendly = sameRealm(w, owner, target.owner) || allied(w, f, tf);
       if (!friendly && !(n === to && atWar(w, f, tf))) continue;
-      const next = [...path, n];
-      if (n === to) return next.slice(1);
-      seen.add(n);
-      queue.push(next);
+      const cost =
+        current.cost +
+        (marchingArmy
+          ? movementProfile(w, marchingArmy, current.id, n).turns
+          : 1);
+      if (cost < (best.get(n) ?? Infinity)) {
+        best.set(n, cost);
+        queue.push({ id: n, path: [...current.path, n], cost });
+      }
     }
   }
   return null;
+}
+export function marchPlan(w, owner, id, to) {
+  const a = army(w, id);
+  if (
+    !a ||
+    a.owner !== owner ||
+    !a.units.some((u) => u.strength > 0) ||
+    w.pendingBattle
+  )
+    return fail("소유한 군단과 유효한 목적지가 필요합니다.");
+  if (a.retreatUntil >= w.turn) return fail("패전 후 재편 중입니다.");
+  let order;
+  const current = a.order && normalizeMarch(w, a);
+  if (current?.elapsed > 0) {
+    const tail = current.to === to ? [] : routeTo(w, owner, current.to, to, a);
+    if (!tail) return fail("현재 구간 이후 통과 가능한 경로가 없습니다.");
+    order = { ...current, destination: to, route: tail };
+    delete order.stopAfterLeg;
+  } else {
+    const path = routeTo(w, owner, a.location, to, a);
+    if (!path)
+      return fail(
+        "통과 가능한 경로가 없습니다. 중간은 같은 세력·동맹 영지, 적 목적지는 선전포고가 필요합니다.",
+      );
+    order = makeMarchLeg(w, a, path[0], path.slice(1), to);
+  }
+  return {
+    ok: true,
+    order,
+    path: [order.to, ...order.route],
+    totalTurns: remainingTurns(w, a, order),
+  };
 }
 export function cancelMarch(w, owner, id) {
   const a = army(w, id);
   if (!a || a.owner !== owner || w.pendingBattle)
     return fail("이동 명령 취소 불가");
+  const current = a.order && normalizeMarch(w, a);
+  if (current?.elapsed > 0) {
+    a.order = {
+      ...current,
+      route: [],
+      destination: current.to,
+      stopAfterLeg: true,
+    };
+    return { ok: true, finishingLeg: true };
+  }
   a.order = null;
   return { ok: true };
 }

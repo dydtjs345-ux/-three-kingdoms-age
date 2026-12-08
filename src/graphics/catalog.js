@@ -66,7 +66,16 @@ for (const type of ["tree.0", "tree.1", "tree.2", "mountain", "farm"])
   add(`terrain.${type}`, "terrain", [96, 80]);
 for (const type of ["ground", "water"])
   add(`terrain.${type}`, "terrain", [64, 32], [0, 0]);
+for (let mask = 1; mask < 16; mask++)
+  add(
+    `terrain.river.${mask.toString(16).padStart(2, "0")}`,
+    "terrain",
+    [64, 32],
+    [0.5, 0.5],
+  );
+add("terrain.grass", "terrain", [64, 32], [0.5, 0.5]);
 for (const f of Object.keys(styles)) {
+  add(`army.${f}`, "units", [96, 96], [0.5, 0.9]);
   for (const k of ["capital", "city", "village", "fort"])
     add(`settlement.${f}.${k}`, "settlements", [96, 80]);
   for (const u of Object.keys(unitLooks))

@@ -1,4 +1,4 @@
-import { faction, UNITS, BUILDINGS } from "./data.js?v=0.2";
+import { UNITS } from "./data.js?v=0.2-terrain-1";
 import {
   random,
   commander,
@@ -8,7 +8,7 @@ import {
   diplomacy,
   allied,
   treaty,
-} from "./characters.js?v=0.2";
+} from "./characters.js?v=0.2-terrain-1";
 import {
   army,
   settlement,
@@ -16,41 +16,27 @@ import {
   strength,
   sameRealm,
   availablePopulation,
-} from "./world.js?v=0.2";
-import { economyTurn, build, fortify, fail, trade } from "./economy.js?v=0.2";
+} from "./world.js?v=0.2-terrain-1";
+import {
+  economyTurn,
+  build,
+  fortify,
+  fail,
+  trade,
+} from "./economy.js?v=0.2-terrain-1";
 import {
   recruit,
   recruitmentTurn,
   hireMercenary,
-} from "./recruitment.js?v=0.2";
-import { routeTo } from "./orders.js?v=0.2";
-import { createBattle } from "./battle.js?v=0.2";
+} from "./recruitment.js?v=0.2-terrain-1";
+import { marchPlan } from "./orders.js?v=0.2-terrain-1";
+import { createBattle } from "./battle.js?v=0.2-terrain-1";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.2-terrain-1";
 export function move(w, owner, armyId, to) {
-  const a = army(w, armyId),
-    path = a && routeTo(w, owner, a.location, to);
-  if (!a || a.owner !== owner || !strength(a) || !path || w.pendingBattle)
-    return fail(
-      "통과 가능한 경로가 없습니다. 중간 거점은 직할·같은 세력·동맹 영지여야 하며 적 목적지는 교전 중이어야 합니다.",
-    );
-  if (a.retreatUntil >= w.turn) return fail("패전 후 재편 중입니다.");
-  a.order = marchLeg(w, a, path[0], path.slice(1), to);
+  const plan = marchPlan(w, owner, armyId, to);
+  if (!plan.ok) return plan;
+  army(w, armyId).order = plan.order;
   return { ok: true };
-}
-function marchLeg(w, a, to, route, destination) {
-  const s = settlement(w, a.location),
-    t = settlement(w, to);
-  return {
-    to,
-    destination,
-    route,
-    remaining: Math.max(
-      1,
-      Math.ceil(
-        Math.hypot(s.x - t.x, s.y - t.y) /
-          (175 * (faction(ownerFaction(w, a.owner)).movement || 1)),
-      ),
-    ),
-  };
 }
 export function capture(w, s, owner) {
   const previous = s.owner;
@@ -275,7 +261,17 @@ export function nextTurn(w, { ai = true } = {}) {
   recruitmentTurn(w);
   succession(w);
   for (const a of w.armies)
-    if (a.order && --a.order.remaining <= 0) {
+    if (a.order) {
+      a.order = normalizeMarch(w, a);
+      a.order.elapsed++;
+      a.order.remaining--;
+      a.order.distanceRemaining = Math.max(
+        0,
+        (a.order.distance * a.order.remaining) / a.order.total,
+      );
+    }
+  for (const a of w.armies)
+    if (a.order && a.order.remaining <= 0) {
       a.previousLocation = a.location;
       a.location = a.order.to;
       a.continueRoute = a.order;
@@ -305,7 +301,13 @@ export function nextTurn(w, { ai = true } = {}) {
             ) ||
             atWar(w, ownerFaction(w, a.owner), ownerFaction(w, target.owner)))
         )
-          a.order = marchLeg(w, a, o.route[0], o.route.slice(1), o.destination);
+          a.order = makeMarchLeg(
+            w,
+            a,
+            o.route[0],
+            o.route.slice(1),
+            o.destination,
+          );
       }
     }
   siegeTurn(w);

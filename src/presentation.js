@@ -1,9 +1,27 @@
 // Read-only boundary: rule-derived values are computed here, never by a renderer.
-import { ownerFaction, strength } from "./world.js?v=0.2";
-import { routeTo } from "./orders.js?v=0.2";
-export function mapView(w, activeArmyId) {
+import { ownerFaction, strength } from "./world.js?v=0.2-terrain-1";
+import { marchPlan } from "./orders.js?v=0.2-terrain-1";
+import { marchPosition, remainingTurns } from "./movement.js?v=0.2-terrain-1";
+export function mapView(
+  w,
+  activeArmyId,
+  { destination = null, choosingDestination = false } = {},
+) {
   const active = w.armies.find((a) => a.id === activeArmyId);
+  const preview =
+    active && destination
+      ? marchPlan(w, w.player, active.id, destination)
+      : null;
   return {
+    turn: w.turn,
+    choosingDestination,
+    preview: preview?.ok
+      ? {
+          armyId: active.id,
+          path: [...preview.path],
+          totalTurns: preview.totalTurns,
+        }
+      : null,
     player: w.player,
     settlements: w.settlements.map((s) => ({
       id: s.id,
@@ -20,18 +38,29 @@ export function mapView(w, activeArmyId) {
     })),
     armies: w.armies.map((a) => ({
       id: a.id,
+      name:
+        a.name ||
+        `${w.characters.find((c) => c.id === a.commander)?.name || "영주"} ${a.id.slice(1)}군`,
+      position: marchPosition(w, a),
+      eta: remainingTurns(w, a),
       owner: a.owner,
       faction: ownerFaction(w, a.owner),
       location: a.location,
       strength: strength(a),
       order: a.order
-        ? { to: a.order.to, route: [...(a.order.route || [])] }
+        ? {
+            to: a.order.to,
+            destination: a.order.destination,
+            remaining: a.order.remaining,
+            total: a.order.total,
+            route: [...(a.order.route || [])],
+          }
         : null,
     })),
     reachable: new Set(
       active
         ? w.settlements
-            .filter((s) => routeTo(w, active.owner, active.location, s.id))
+            .filter((s) => marchPlan(w, active.owner, active.id, s.id).ok)
             .map((s) => s.id)
         : [],
     ),

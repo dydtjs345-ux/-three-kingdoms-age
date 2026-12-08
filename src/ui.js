@@ -6,14 +6,14 @@ import {
   RESOURCE_NAMES,
   RESOURCES,
   PRICE,
-} from "./data.js?v=0.2";
+} from "./data.js?v=0.2-terrain-1";
 import {
   createWorld,
   settlement,
   army,
   ownerFaction,
   strength,
-} from "./world.js?v=0.2";
+} from "./world.js?v=0.2-terrain-1";
 import {
   commander,
   stars,
@@ -21,7 +21,7 @@ import {
   atWar,
   allied,
   treaty,
-} from "./characters.js?v=0.2";
+} from "./characters.js?v=0.2-terrain-1";
 import {
   build,
   demolish,
@@ -29,37 +29,42 @@ import {
   trade,
   incomePreview,
   upkeep,
-} from "./economy.js?v=0.2";
+} from "./economy.js?v=0.2-terrain-1";
 import {
   recruit,
   hireMercenary,
   replenish,
   disband,
-} from "./recruitment.js?v=0.2";
+} from "./recruitment.js?v=0.2-terrain-1";
 import {
   assignCommander,
   detach,
   mergeArmies,
-  routeTo,
   cancelMarch,
-} from "./orders.js?v=0.2";
-import { nextTurn, move, findEngagement } from "./campaign.js?v=0.2";
-import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js?v=0.2";
-import { save, load, serialize, deserialize } from "./save.js?v=0.2";
+  marchPlan,
+} from "./orders.js?v=0.2-terrain-1";
+import { nextTurn, move, findEngagement } from "./campaign.js?v=0.2-terrain-1";
+import {
+  stepBattle,
+  finishBattle,
+  applyBattle,
+  STEP,
+} from "./battle.js?v=0.2-terrain-1";
+import { save, load, serialize, deserialize } from "./save.js?v=0.2-terrain-1";
 import {
   createMapRenderer,
   createBattleRenderer,
-} from "./render.js?v=0.2-assets-1";
-import { mapView, battleView } from "./presentation.js?v=0.2-assets-1";
+} from "./render.js?v=0.2-terrain-1";
+import { mapView, battleView } from "./presentation.js?v=0.2-terrain-1";
 import {
   assets,
   initializeAssets,
   paintUIAssets,
-} from "./resources.js?v=0.2-assets-1";
+} from "./resources.js?v=0.2-terrain-1";
 import {
   buildingGlyphs,
   unitGlyph,
-} from "./graphics/catalog.js?v=0.2-assets-1";
+} from "./graphics/catalog.js?v=0.2-terrain-1";
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),
@@ -89,9 +94,17 @@ const icons = Object.fromEntries(
 );
 const glyph = unitGlyph;
 let mapScene, sceneArmy;
+function replaceWorld(next) {
+  world = next;
+  mapScene = null;
+  map.clearMotion();
+}
 function getMapScene() {
   if (!mapScene || sceneArmy !== selectedArmy) {
-    mapScene = mapView(world, selectedArmy);
+    mapScene = mapView(world, selectedArmy, {
+      destination: pendingDestination,
+      choosingDestination: !!moving,
+    });
     sceneArmy = selectedArmy;
   }
   return mapScene;
@@ -165,6 +178,8 @@ function pickArmy(id) {
   const a = army(world, id);
   if (!a || a.owner !== world.player) return;
   selectedArmy = id;
+  moving = id;
+  pendingDestination = null;
   selected = a.location;
   selectedUnits.clear();
   map.setMode("military");
@@ -178,8 +193,9 @@ const map = createMapRenderer(
     selected = id;
     if (moving) {
       const a = army(world, moving),
-        path = routeTo(world, world.player, a.location, id);
-      if (!path) {
+        plan = marchPlan(world, world.player, a.id, id),
+        path = plan.path;
+      if (!plan.ok) {
         toast(
           "경로가 없습니다. 중간은 같은 세력·동맹 영지, 적 목적지는 선전포고가 필요합니다.",
         );
@@ -189,7 +205,7 @@ const map = createMapRenderer(
       pendingDestination = id;
       modal(
         "행군 명령 확인",
-        `<p class="modal-sub">${settlement(world, a.location).name} → ${path.map((n) => settlement(world, n).name).join(" → ")}<br>거점 단위로 이동하며 적 목적지에서 자동전투·포위가 진행됩니다.</p><button class="primary" data-action="confirmMarch">행군 시작</button>`,
+        `<p class="modal-sub">${settlement(world, a.location).name} → ${path.map((n) => settlement(world, n).name).join(" → ")}<br><b>예상 ${plan.totalTurns}턴 (한 턴 = 1개월)</b>${a.order?.elapsed > 0 ? "<br>진행 중인 구간의 남은 이동을 유지합니다." : ""}<br>적 목적지에서 기존 자동전투·포위가 진행됩니다.</p><button class="primary" data-action="confirmMarch">행군 시작</button>`,
       );
       refresh();
       return;
@@ -251,7 +267,7 @@ function refresh() {
     .forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $("mapNotice").textContent = moving
     ? "이동할 인접 거점을 지도에서 선택하세요"
-    : `${s.name} · 거점 관리 / 군사 지도에서 깃발 선택 / 두 손가락 확대`;
+    : `${s.name} · 거점 관리 / 대표 병사로 군단 선택 / 두 손가락 확대`;
   $("latestLog").textContent = world.log[0];
   $("turnBtn").disabled = !!world.pendingBattle;
   $("spectateBtn").textContent = spectating ? "세계 정지 Ⅱ" : "세계 재생 ▶";
@@ -275,13 +291,14 @@ function refresh() {
     holdings: "금색: 직할 · 초록: 봉신 · 어두움: 타 세력",
     resources: "산지 표시는 건설 권한 · 수입은 권한 미해제",
     terrain: "실제 해안선 · 산맥/하천은 개략 배치",
-    military: "실제 주둔군 · 내 깃발 터치 → 목적지 지정",
+    military: "실제 주둔군 · 군단 병사 터치 → 목적지 지정",
   }[map.mode];
-  const active = army(world, selectedArmy);
+  const active = army(world, selectedArmy),
+    activeView = getMapScene().armies.find((a) => a.id === selectedArmy);
   $("armyCommand").hidden = !active || nav !== "map";
   if (active)
     $("armyCommand").innerHTML =
-      `<div><b>${commander(world, active.commander).name} · ${strength(active)}명</b><small>${settlement(world, active.location).name}${active.order ? ` → ${settlement(world, active.order.destination || active.order.to).name}` : ""}</small></div><button class="primary" data-action="march" data-army="${active.id}">${moving ? "목적지 선택 중" : "목적지 지정"}</button><button data-action="armyManage" data-army="${active.id}">편성</button><button data-action="clearArmy" aria-label="군대 선택 해제">×</button>`;
+      `<div><b>${activeView?.name} · ${strength(active)}명</b><small>${settlement(world, active.location).name}${active.order ? ` → ${settlement(world, active.order.destination || active.order.to).name} · 남은 ${activeView.eta}턴 (현재 구간 ${active.order.remaining}턴)` : ""}</small></div><button class="primary" data-action="march" data-army="${active.id}">${moving ? "목적지 선택 중" : active.order ? "목적지 변경" : "목적지 지정"}</button>${active.order ? `<button data-action="cancelMarch" data-army="${active.id}">${active.order.elapsed > 0 ? "이후 행군 취소" : "명령 취소"}</button>` : ""}<button data-action="armyManage" data-army="${active.id}">편성</button><button data-action="clearArmy" aria-label="군대 선택 해제">×</button>`;
 
   if (nav === "diplomacy")
     $("settlementHeader").innerHTML =
@@ -462,11 +479,13 @@ document.addEventListener("click", (e) => {
       openStart();
       break;
     case "close":
+      pendingDestination = null;
       closeModal();
+      refresh();
       break;
     case "start": {
       const mode = $("rulerMode")?.value || "r";
-      world = createWorld(`${mode}${d.faction}`);
+      replaceWorld(createWorld(`${mode}${d.faction}`));
       selected = world.settlements.find((s) => s.owner === world.player).id;
       tab = "estate";
       moving = null;
@@ -539,6 +558,7 @@ document.addEventListener("click", (e) => {
       break;
     case "march":
       moving = d.army;
+      pendingDestination = null;
       selectedArmy = d.army;
       map.setArmy(d.army);
       map.setMode("military");
@@ -608,7 +628,17 @@ document.addEventListener("click", (e) => {
       break;
     }
     case "cancelMarch":
-      action(cancelMarch(world, owner, d.army), "이동 명령을 취소했습니다.");
+      {
+        const result = cancelMarch(world, owner, d.army);
+        pendingDestination = null;
+        moving = null;
+        action(
+          result,
+          result.finishingLeg
+            ? "현재 구간 도착 후 정지합니다. 이후 행군을 취소했습니다."
+            : "이동 명령을 취소했습니다.",
+        );
+      }
       break;
     case "openDiplomacy":
       setPanel("diplomacy");
@@ -688,7 +718,7 @@ document.addEventListener("change", async (e) => {
   }
   if (e.target.id !== "importFile" || !e.target.files[0]) return;
   try {
-    world = deserialize(await e.target.files[0].text());
+    replaceWorld(deserialize(await e.target.files[0].text()));
     spectating = false;
     resetCommands();
     selected =
@@ -715,7 +745,7 @@ $("loadBtn").onclick = () => {
   try {
     const saved = load();
     if (!saved) return toast("저장된 캠페인이 없습니다.");
-    world = saved;
+    replaceWorld(saved);
     spectating = false;
     resetCommands();
     selected =
@@ -936,7 +966,7 @@ requestAnimationFrame(frame);
 try {
   const saved = load();
   if (saved) {
-    world = saved;
+    replaceWorld(saved);
     selected =
       world.settlements.find((s) => s.owner === world.player)?.id || "gungnae";
     map.focus(selected);
@@ -953,7 +983,7 @@ if (new URLSearchParams(location.search).has("test"))
       return world;
     },
     setWorld(w) {
-      world = w;
+      replaceWorld(w);
       selected =
         w.settlements.find((s) => s.owner === w.player)?.id || "gungnae";
       refresh();

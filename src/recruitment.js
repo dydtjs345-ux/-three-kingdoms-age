@@ -1,12 +1,12 @@
-import { UNITS, faction } from "./data.js?v=0.2";
-import { commander, atWar } from "./characters.js?v=0.2";
+import { UNITS, faction } from "./data.js?v=0.2-terrain-1";
+import { commander, atWar } from "./characters.js?v=0.2-terrain-1";
 import {
   armyAt,
   makeUnit,
   settlement,
   availablePopulation,
-} from "./world.js?v=0.2";
-import { fail } from "./economy.js?v=0.2";
+} from "./world.js?v=0.2-terrain-1";
+import { fail } from "./economy.js?v=0.2-terrain-1";
 export function recruit(w, owner, id, type) {
   const s = settlement(w, id),
     c = commander(w, owner),

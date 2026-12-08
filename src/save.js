@@ -1,3 +1,4 @@
+import { initializeTerritory } from "./territory.js?v=0.3";
 import { applyGeography } from "./geography.js?v=0.3";
 import { normalizeMarch } from "./movement.js?v=0.3";
 import { createWorld, allUnits } from "./world.js?v=0.3";
@@ -6,7 +7,7 @@ export const SAVE_KEY = "age-of-dynasties-v1";
 export const serialize = (w) => JSON.stringify(w);
 export function migrate(w) {
   const oldVersion = w.version;
-  if (oldVersion === 3) return w;
+  if (oldVersion >= 3) return w;
   const base = createWorld(w.player);
   w.treaties ??= {};
   w.regions = base.regions;
@@ -92,16 +93,24 @@ export function migrate(w) {
 export function deserialize(raw) {
   const w = JSON.parse(raw);
   if (
-    ![1, 2, 3].includes(w.version) ||
+    ![1, 2, 3, 4].includes(w.version) ||
     !Array.isArray(w.settlements) ||
     !Number.isFinite(w.rng) ||
     w.settlements.some((s) => !Array.isArray(s.slots) || s.slots.length < 4)
   )
     throw Error("지원하지 않거나 손상된 저장 파일");
   migrate(w);
+  if (w.version < 4) {
+    initializeTerritory(w);
+    w.version = 4;
+    w.hexMigration = {
+      fromVersion: JSON.parse(raw).version,
+      note: "육각 영토로 이전. 기존 추가 시설은 보존 시설로 유지",
+    };
+  }
   for (const s of w.settlements) {
     foundationFields(s);
-    if (s.slots.length > slotCapacity(s))
+    if (s.slots.length > slotCapacity(s) && w.version >= 4)
       throw Error("발전 단계와 건축 슬롯이 맞지 않는 저장 파일");
   }
   const ids = allUnits(w).map((u) => u.id);
@@ -119,6 +128,8 @@ export function save(w, storage = localStorage) {
       if (!storage.getItem(`${SAVE_KEY}-unreadable-backup`))
         storage.setItem(`${SAVE_KEY}-unreadable-backup`, previous);
     }
+    if (old?.version < 4 && !storage.getItem(`${SAVE_KEY}-pre-v4`))
+      storage.setItem(`${SAVE_KEY}-pre-v4`, previous);
     if (old?.version < 3 && !storage.getItem(`${SAVE_KEY}-pre-v3`))
       storage.setItem(`${SAVE_KEY}-pre-v3`, previous);
     if (old?.version === 1 && !storage.getItem(`${SAVE_KEY}-backup`))

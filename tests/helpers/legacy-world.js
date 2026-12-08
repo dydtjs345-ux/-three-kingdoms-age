@@ -2161,6 +2161,9 @@ const seed = {
 };
 export function createWorld(player = "r0", rng = 400) {
   const w = deserialize(JSON.stringify(seed));
+  delete w.tiles;
+  delete w.territory;
+  delete w.countries;
   w.player = player;
   w.rng = rng;
   w.settings.demography = false;

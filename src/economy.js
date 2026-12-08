@@ -1,3 +1,4 @@
+import { estateResources, buildSite } from "./territory.js?v=0.3";
 import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.3";
 import { commander, atWar } from "./characters.js?v=0.3";
 import {
@@ -7,34 +8,48 @@ import {
   canManage,
 } from "./world.js?v=0.3";
 import { militaryUpkeep } from "./forces.js?v=0.3";
-import { slotCapacity } from "./settlements.js?v=0.3";
+import {
+  slotCapacity,
+  estateBuildings,
+  buildingAt,
+  putBuilding,
+} from "./settlements.js?v=0.3";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
-  w.settlements.some((s) => canManage(w, owner, s) && s.natural.includes(r));
-export function build(w, owner, id, slot, type) {
+  w.settlements.some(
+    (s) => canManage(w, owner, s) && estateResources(w, s).includes(r),
+  );
+export function build(w, owner, id, slot, type, requestedTile = null) {
   const s = w.settlements.find((s) => s.id === id),
     c = commander(w, owner),
     b = BUILDINGS[type];
   if (!s || !canManage(w, owner, s) || !b)
     return fail("직할령에서만 건설할 수 있습니다.");
   if (s.queue) return fail("이미 공사 중입니다.");
-  if (!Number.isInteger(slot) || slot < 0 || slot >= slotCapacity(s))
+  if (
+    !Number.isInteger(slot) ||
+    slot < 0 ||
+    (slot >= slotCapacity(s) && !buildingAt(s, slot))
+  )
     return fail("발전 단계의 건축 슬롯 범위를 벗어났습니다.");
-  const prev = s.slots[slot];
+  const prev = buildingAt(s, slot);
+  const site = buildSite(w, s, type, requestedTile || prev?.tileId);
+  if (w.territory && !site)
+    return fail("영지 안에 조건을 충족하는 건설 타일이 없습니다.");
   if (prev && prev.type !== type) return fail("기존 건물을 먼저 철거하세요.");
   const level = (prev?.level || 0) + 1;
   if (level > 5) return fail("최대 5단계입니다.");
   const source =
     prev?.resource ||
-    b.deposits?.find((r) => s.natural.includes(r)) ||
+    b.deposits?.find((r) => estateResources(w, s).includes(r)) ||
     b.deposit;
-  if (b.deposit && !s.natural.includes(source))
+  if (b.deposit && !estateResources(w, s).includes(source))
     return fail(`현지 ${b.deposit} 산지가 필요합니다.`);
   if (b.direct && !directSource(w, owner, b.direct))
     return fail(
       "직접 소유한 영지의 원천 자원이 필요합니다. 수입·봉신 자원은 불가합니다.",
     );
-  if (b.coast && !s.coast)
+  if (b.coast && !(w.territory ? site?.waterAccess : s.coast))
     return fail("해안·가항 하천에만 건설할 수 있습니다.");
   if (
     type === "smelter" &&
@@ -42,7 +57,10 @@ export function build(w, owner, id, slot, type) {
     !["charcoal", "timber"].some((r) => directSource(w, owner, r))
   )
     return fail("제련소 신축에는 직할 철과 목재/연료 원천이 필요합니다.");
-  if (type === "irrigation" && (!(s.coast||s.waterAccess) || s.terrain === "mountain"))
+  if (
+    type === "irrigation" &&
+    (!(s.coast || s.waterAccess) || s.terrain === "mountain")
+  )
     return fail("관개시설은 평야·삼림과 수원이 필요합니다.");
   const gold = Math.round(
     b.cost *
@@ -59,6 +77,7 @@ export function build(w, owner, id, slot, type) {
   c.treasury -= gold;
   for (const [r, n] of Object.entries(materials)) s.stock[r] -= n;
   s.queue = {
+    tileId: site?.id || null,
     kind: "building",
     slot,
     type,
@@ -75,10 +94,10 @@ export function demolish(w, owner, id, slot) {
     !canManage(w, owner, s) ||
     s.queue ||
     slot < 0 ||
-    slot >= slotCapacity(s)
+    (slot >= slotCapacity(s) && !buildingAt(s, slot))
   )
     return fail("공사 중이거나 권한이 없습니다.");
-  s.slots[slot] = null;
+  putBuilding(s, slot, null);
   return { ok: true };
 }
 export function fortify(w, owner, id) {
@@ -128,8 +147,9 @@ export function trade(w, owner, id, resource, amount) {
 export function incomePreview(w, s) {
   const c = commander(w, s.owner),
     f = faction(c.faction),
-    market = s.slots.find((b) => b?.type === "market")?.level || 0,
-    admin = s.slots.find((b) => b?.type === "administration")?.level || 0;
+    market = estateBuildings(s).find((b) => b?.type === "market")?.level || 0,
+    admin =
+      estateBuildings(s).find((b) => b?.type === "administration")?.level || 0;
   return Math.floor(
     (s.population * 0.018 + market * 40 * (f.trade || 1) + admin * 22) *
       (1 + (s.development?.stage || 0) * 0.15),
@@ -138,7 +158,7 @@ export function incomePreview(w, s) {
 export function upkeepBreakdown(w, owner) {
   const result = militaryUpkeep(w, owner);
   for (const s of w.settlements.filter((s) => s.owner === owner))
-    for (const b of s.slots)
+    for (const b of estateBuildings(s))
       if (b) result.buildings += BUILDINGS[b.type].upkeep * b.level;
   result.total = Math.ceil(Object.values(result).reduce((n, v) => n + v, 0));
   return result;
@@ -167,7 +187,7 @@ export function economyTurn(w) {
     const production = {
       grain: Math.floor(35 * seasonal * labor * (f.farm || 1)),
     };
-    for (const b of s.slots) {
+    for (const b of estateBuildings(s)) {
       if (!b) continue;
       const d = BUILDINGS[b.type];
       if (!d.produces) continue;
@@ -205,11 +225,12 @@ export function economyTurn(w) {
         s.fort.level = q.level;
         s.defenses.wallLevel = q.level;
       } else
-        s.slots[q.slot] = {
+        putBuilding(s, q.slot, {
+          tileId: q.tileId || null,
           type: q.type,
           level: q.level,
-          resource: q.resource,
-        };
+          resource: q.resource ?? null,
+        });
       s.queue = null;
       w.log.unshift(`${s.name} 공사 완료`);
     }

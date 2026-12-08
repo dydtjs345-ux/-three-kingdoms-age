@@ -1,3 +1,4 @@
+import { initializeTerritory } from "./territory.js?v=0.3";
 import {
   FACTIONS,
   SETTLEMENTS,
@@ -23,7 +24,7 @@ export function makeUnit(w, type, home, extra = {}) {
 }
 export function createWorld(player = "r0", seed = 400) {
   const w = {
-    version: 3,
+    version: 4,
     mapRevision: 3,
     regions: [],
     dynasties: [],
@@ -389,7 +390,7 @@ export function createWorld(player = "r0", seed = 400) {
         .map((s) => s.id),
     });
   }
-  return applyGeography(w);
+  return initializeTerritory(applyGeography(w));
 }
 export const settlement = (w, id) => w.settlements.find((s) => s.id === id);
 export const army = (w, id) => w.armies.find((a) => a.id === id);

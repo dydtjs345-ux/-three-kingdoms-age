@@ -1,3 +1,4 @@
+import { estateBuildings } from "./settlements.js?v=0.3";
 import { UNITS, faction } from "./data.js?v=0.3";
 import { commander, atWar } from "./characters.js?v=0.3";
 import {
@@ -26,14 +27,16 @@ export function recruit(w, owner, id, type, count = 100) {
   if (!Number.isInteger(count) || count < 25 || count > 500 || count % 25)
     return fail("모집 인원은 25명 단위, 최대500명입니다.");
   const squads = Math.ceil(count / 100);
-  const barracks = s.slots.find((b) => b?.type === "barracks")?.level || 0;
+  const barracks =
+    estateBuildings(s).find((b) => b?.type === "barracks")?.level || 0;
   if (s.recruitQueue.filter((q) => !q.merc).length + squads > barracks)
     return fail("병영의 동시 훈련 한도를 초과했습니다.");
-  if (d.facility && !s.slots.some((b) => b?.type === d.facility))
+  if (d.facility && !estateBuildings(s).some((b) => b?.type === d.facility))
     return fail(
       `${d.facility === "stable" ? "마구간" : "대장간"}이 필요합니다.`,
     );
-  const stable = s.slots.find((b) => b?.type === "stable")?.level || 0;
+  const stable =
+    estateBuildings(s).find((b) => b?.type === "stable")?.level || 0;
   if (
     d.horses &&
     s.recruitQueue.filter((q) => UNITS[q.type].horses).length + squads > stable
@@ -192,7 +195,7 @@ export function replenish(w, owner, armyId, unitId) {
   if (!u || u.merc || u.type === "militia") return fail("상비군만 보충 가능");
   const s = settlement(w, u.home),
     d = UNITS[u.type];
-  if (d.facility && !s.slots.some((b) => b?.type === d.facility))
+  if (d.facility && !estateBuildings(s).some((b) => b?.type === d.facility))
     return fail("보충에 필요한 기존 시설이 없습니다.");
   const n = Math.min(
     100 - u.strength - u.wounded,

@@ -1,20 +1,20 @@
-import { tile } from "./hex.js?v=0.3";
-import { estateResources, buildSite } from "./territory.js?v=0.3";
-import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.3";
-import { commander, atWar } from "./characters.js?v=0.3";
+import { tile } from "./hex.js?v=0.4";
+import { estateResources, buildSite } from "./territory.js?v=0.4";
+import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.4";
+import { commander, atWar } from "./characters.js?v=0.4";
 import {
   armyAt,
   availablePopulation,
   ownerFaction,
   canManage,
-} from "./world.js?v=0.3";
-import { militaryUpkeep } from "./forces.js?v=0.3";
+} from "./world.js?v=0.4";
+import { militaryUpkeep } from "./forces.js?v=0.4";
 import {
   slotCapacity,
   estateBuildings,
   buildingAt,
   putBuilding,
-} from "./settlements.js?v=0.3";
+} from "./settlements.js?v=0.4";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
   w.settlements.some(

@@ -1,5 +1,7 @@
 # 왕조의 땅 v0.3 — 월드맵·영지·병력 기반 개편 보고서
 
+> v0.4의 실제 육각 영토·고정4슬롯·이동 규칙은 [최신 보고서](HEX_TERRITORIES_V04.md)를 기준으로 합니다. 아래 v0.3 수치는 해당 버전 기록입니다.
+
 기준 버전은 `4fa686d`(v0.2 Terrain Pack)이다. 기존 구현과 `78d8383`의 이력을 보존했으며, 변경 전 복구 태그는 `recovery/pre-world-foundation-4fa686d`다. Autonomous Warfare 저장소는 수정하지 않았다. 고급 AI 대신 확장 지도, 인물의 관리 권한, 정착지 성장, 병력의 보유/동원 분리를 구현했다.
 
 [게임 실행](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.3) · [PNG 제작 규격](ASSETS.md) · [기존 해안선 자료](GEOGRAPHY.md)

@@ -255,7 +255,7 @@ try {
       await p.evaluate(() => JSON.stringify(window.__game.world)),
       saved,
     );
-    checks.push("v3 save/load full roundtrip");
+    checks.push("v4 save/load full roundtrip");
     await p.screenshot({
       path: `artifacts/${engine.name()}-foundation-forces.png`,
     });

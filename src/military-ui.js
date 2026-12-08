@@ -1,7 +1,7 @@
-import { UNITS } from "./data.js?v=0.3";
-import { forceSummary, garrisonCapacity } from "./forces.js?v=0.3";
-import { upkeepBreakdown } from "./economy.js?v=0.3";
-import { canManage } from "./world.js?v=0.3";
+import { UNITS } from "./data.js?v=0.4";
+import { forceSummary, garrisonCapacity } from "./forces.js?v=0.4";
+import { upkeepBreakdown } from "./economy.js?v=0.4";
+import { canManage } from "./world.js?v=0.4";
 export function territoryForces(w, s, owner, own) {
   const summary = forceSummary(w, s, owner),
     pay = upkeepBreakdown(w, owner);

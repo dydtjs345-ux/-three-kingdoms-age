@@ -1,5 +1,7 @@
 # 외부 그래픽 리소스 구조와 제작 규격
 
+> v0.4의 실제 육각 영토·고정4슬롯·이동 규칙은 [최신 보고서](HEX_TERRITORIES_V04.md)를 기준으로 합니다. 아래 v0.3 수치는 해당 버전 기록입니다.
+
 게임 규칙·수치·저장 형식을 유지한 렌더링 분리 작업이다. `assets/manifest.json`만 수정하면 외부 PNG/스프라이트 시트를 적용한다. 현재 기본 manifest는 Terrain Pack v0.1과 국가별 전략 군단 PNG를 등록한다. [적용 및 이동 검증 보고서](TERRAIN_ARMIES.md)를 참고한다. `manifest.placeholders.json`의 빈 등록 목록을 사용하면 기존 합성 그래픽으로 복귀한다. 포함된 `*-example.png`는 기존 창작 임시 그래픽을 내보낸 교체 예제이며 완성 아트 팩이 아니다.
 
 

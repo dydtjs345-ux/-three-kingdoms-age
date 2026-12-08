@@ -1,34 +1,34 @@
-import { tileAt, tile } from "./hex.js?v=0.3";
+import { tileAt, tile } from "./hex.js?v=0.4";
 import {
   paintHexOverlay,
   drawHexBorders,
   hexDecorations,
-} from "./graphics/hex-map.js?v=0.3";
-import { style as faction } from "./graphics/catalog.js?v=0.3";
-import { assets } from "./resources.js?v=0.3";
-import { COAST } from "./map-data.js?v=0.3";
+} from "./graphics/hex-map.js?v=0.4";
+import { style as faction } from "./graphics/catalog.js?v=0.4";
+import { assets } from "./resources.js?v=0.4";
+import { COAST } from "./map-data.js?v=0.4";
 import {
   MAP_W as W,
   MAP_H as H,
   project,
   RIVERS,
   CAPITALS,
-} from "./geography.js?v=0.3";
-import { drawNature, drawTown } from "./atlas.js?v=0.3";
+} from "./geography.js?v=0.4";
+import { drawNature, drawTown } from "./atlas.js?v=0.4";
 import {
   groundTiles,
   riverTiles,
   terrainObjects,
   depthSort,
   insideLand,
-} from "./graphics/terrain-layout.js?v=0.3";
-import { armySprite } from "./graphics/army-placeholders.js?v=0.3";
-import { terrainCache } from "./graphics/terrain-cache.js?v=0.3";
-import { drawDefense } from "./graphics/defenses.js?v=0.3";
+} from "./graphics/terrain-layout.js?v=0.4";
+import { armySprite } from "./graphics/army-placeholders.js?v=0.4";
+import { terrainCache } from "./graphics/terrain-cache.js?v=0.4";
+import { drawDefense } from "./graphics/defenses.js?v=0.4";
 import {
   drawGroundTile,
   drawRiverTile,
-} from "./graphics/terrain-painter.js?v=0.3";
+} from "./graphics/terrain-painter.js?v=0.4";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",
@@ -513,7 +513,7 @@ export function createMapRenderer(
       active = w.armies.find((a) => a.id === activeArmy);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.fillStyle = "#438b91";
+    g.fillStyle = "#49696d";
     g.fillRect(0, 0, width, height);
     g.translate(m.ox, m.oy);
     g.scale(scale, scale);

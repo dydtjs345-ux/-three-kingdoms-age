@@ -1,6 +1,6 @@
-import { TERRAIN_NAMES } from "./territory.js?v=0.3";
-import { RESOURCE_NAMES, BUILDINGS } from "./data.js?v=0.3";
-import { estateBuildings } from "./settlements.js?v=0.3";
+import { TERRAIN_NAMES } from "./territory.js?v=0.4";
+import { RESOURCE_NAMES, BUILDINGS } from "./data.js?v=0.4";
+import { estateBuildings } from "./settlements.js?v=0.4";
 export function tilePanel(w, t, managed) {
   if (!t) return "<p>타일을 선택하세요.</p>";
   const s = w.settlements.find((s) => s.id === t.estateId),

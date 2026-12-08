@@ -7,7 +7,7 @@ import {
   tile,
   nearestLand,
   MinHeap,
-} from "./hex.js?v=0.3";
+} from "./hex.js?v=0.4";
 import {
   MAP_W,
   MAP_H,
@@ -15,8 +15,8 @@ import {
   unproject,
   RIVERS,
   project,
-} from "./geography.js?v=0.3";
-import { FACTIONS, BUILDINGS } from "./data.js?v=0.3";
+} from "./geography.js?v=0.4";
+import { FACTIONS, BUILDINGS } from "./data.js?v=0.4";
 const ownerNation = (w, s) =>
   w.characters.find((c) => c.id === s.owner)?.faction || null;
 const noise = (q, r) =>
@@ -243,7 +243,10 @@ export function syncTerritory(w) {
       s.regionId = `region:${f}:3`;
   }
   for (const t of w.tiles) {
-    if (!t.estateId) continue;
+    if (!t.estateId) {
+      t.occupation = { state: t.land ? "unclaimed" : "water", by: null };
+      continue;
+    }
     const s = w.settlements.find((s) => s.id === t.estateId);
     if (!s) continue;
     t.nationId = ownerNation(w, s);

@@ -157,6 +157,28 @@ test("hex paths, remaining cost and tile occupancy survive save/load exactly", (
   assert.equal(hexRemaining(loaded, b), hexRemaining(w, a));
   assert.equal(serialize(loaded), serialize(w));
 });
+test("unclaimed tile occupancy clears after the real army leaves it", () => {
+  const { w, a } = mobilized(),
+    origin = armyTile(w, a),
+    dest = w.tiles
+      .filter((t) => t.land && !t.estateId)
+      .sort(
+        (p, q) =>
+          Math.hypot(p.x - origin.x, p.y - origin.y) -
+          Math.hypot(q.x - origin.x, q.y - origin.y),
+      )
+      .find((t) => hexRoute(w, a, a.tileId, t.id));
+  assert.ok(move(w, "r0", a.id, dest.id).ok);
+  for (let n = 0; n < 40 && a.order; n++) nextTurn(w, { ai: false });
+  assert.equal(a.tileId, dest.id);
+  assert.equal(dest.occupation.state, "occupied");
+  assert.ok(move(w, "r0", a.id, "gungnae").ok);
+  for (let n = 0; n < 5 && a.tileId === dest.id; n++)
+    nextTurn(w, { ai: false });
+  assert.notEqual(a.tileId, dest.id);
+  assert.equal(dest.occupation.state, "unclaimed");
+  assert.equal(dest.occupation.by, null);
+});
 test("tile resources and terrain enforce actual construction placement atomically", () => {
   const w = createWorld(),
     s = w.settlements[0];

@@ -1,13 +1,14 @@
-import { tile } from "./hex.js?v=0.3";
-import { UNITS, faction } from "./data.js?v=0.3";
+import { syncTerritory } from "./territory.js?v=0.4";
+import { tile } from "./hex.js?v=0.4";
+import { UNITS, faction } from "./data.js?v=0.4";
 import {
   random,
   commander,
   relation,
   stars,
   atWar,
-} from "./characters.js?v=0.3";
-import { settlement, army, ownerFaction, strength } from "./world.js?v=0.3";
+} from "./characters.js?v=0.4";
+import { settlement, army, ownerFaction, strength } from "./world.js?v=0.4";
 export const STEP = 0.1,
   MAX_BATTLE_TIME = 150;
 export function createBattle(w, attackers, defenders, location) {
@@ -327,5 +328,6 @@ export function applyBattle(w, b) {
   w.log.unshift(`${settlement(w, b.location).name} 전투: ${winner}`);
   w.lastBattle = structuredClone(b);
   w.pendingBattle = null;
+  syncTerritory(w);
   return true;
 }

@@ -1,7 +1,7 @@
-import { tile } from "./hex.js?v=0.3";
-import { tilePanel } from "./tile-ui.js?v=0.3";
-import { TERRAIN_NAMES, placeName, syncTerritory } from "./territory.js?v=0.3";
-import { estateBuildings, buildingAt } from "./settlements.js?v=0.3";
+import { tile } from "./hex.js?v=0.4";
+import { tilePanel } from "./tile-ui.js?v=0.4";
+import { TERRAIN_NAMES, placeName, syncTerritory } from "./territory.js?v=0.4";
+import { estateBuildings, buildingAt } from "./settlements.js?v=0.4";
 import {
   FACTIONS,
   faction,
@@ -10,14 +10,14 @@ import {
   RESOURCE_NAMES,
   RESOURCES,
   PRICE,
-} from "./data.js?v=0.3";
+} from "./data.js?v=0.4";
 import {
   createWorld,
   settlement,
   army,
   ownerFaction,
   strength,
-} from "./world.js?v=0.3";
+} from "./world.js?v=0.4";
 import {
   commander,
   stars,
@@ -25,7 +25,7 @@ import {
   atWar,
   allied,
   treaty,
-} from "./characters.js?v=0.3";
+} from "./characters.js?v=0.4";
 import {
   build,
   demolish,
@@ -33,37 +33,37 @@ import {
   trade,
   incomePreview,
   upkeep,
-} from "./economy.js?v=0.3";
+} from "./economy.js?v=0.4";
 import {
   recruit,
   hireMercenary,
   replenish,
   disband,
-} from "./recruitment.js?v=0.3";
+} from "./recruitment.js?v=0.4";
 import {
   assignCommander,
   detach,
   mergeArmies,
   cancelMarch,
   marchPlan,
-} from "./orders.js?v=0.3";
-import { nextTurn, move, findEngagement } from "./campaign.js?v=0.3";
-import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js?v=0.3";
-import { save, load, serialize, deserialize } from "./save.js?v=0.3";
-import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.3";
-import { mapView, battleView } from "./presentation.js?v=0.3";
-import { assets, initializeAssets, paintUIAssets } from "./resources.js?v=0.3";
-import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.3";
-import { canManage } from "./world.js?v=0.3";
-import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.3";
-import { territoryForces, musterForm } from "./military-ui.js?v=0.3";
+} from "./orders.js?v=0.4";
+import { nextTurn, move, findEngagement } from "./campaign.js?v=0.4";
+import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js?v=0.4";
+import { save, load, serialize, deserialize } from "./save.js?v=0.4";
+import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.4";
+import { mapView, battleView } from "./presentation.js?v=0.4";
+import { assets, initializeAssets, paintUIAssets } from "./resources.js?v=0.4";
+import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.4";
+import { canManage } from "./world.js?v=0.4";
+import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.4";
+import { territoryForces, musterForm } from "./military-ui.js?v=0.4";
 import {
   promoteSettlement,
   investSettlement,
   DEVELOPMENT,
   SETTLEMENT_TYPES,
   OFFICE_TYPES,
-} from "./settlements.js?v=0.3";
+} from "./settlements.js?v=0.4";
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),

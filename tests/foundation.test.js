@@ -414,7 +414,7 @@ test("development construction gates fuel and irrigation, city growth never crea
   s.terrain = "plain";
   assert.ok(build(w, "l0", s.id, 2, "irrigation").ok);
 });
-test("v3 roundtrip preserves all troop states, office/ownership, routes, demographics and RNG", () => {
+test("v4 roundtrip preserves all troop states, office/ownership, routes, demographics and RNG", () => {
   const w = world();
   muster(w, "r0", { source: "gungnae", standing: { light: 25 }, levies: 25 });
   const raw = serialize(w);

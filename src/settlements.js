@@ -2,8 +2,8 @@ import {
   DEVELOPMENT,
   SETTLEMENT_TYPES,
   OFFICE_TYPES,
-} from "./regions.js?v=0.3";
-import { FACTIONS } from "./data.js?v=0.3";
+} from "./regions.js?v=0.4";
+import { FACTIONS } from "./data.js?v=0.4";
 export { DEVELOPMENT, SETTLEMENT_TYPES, OFFICE_TYPES };
 export const canManage = (w, actor, s) =>
   !!s &&

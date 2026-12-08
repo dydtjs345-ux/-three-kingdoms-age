@@ -1,7 +1,8 @@
+import { reachableHexes } from "./hex-movement.js?v=0.4";
 // Read-only boundary: rule-derived values are computed here, never by a renderer.
-import { ownerFaction, strength } from "./world.js?v=0.3";
-import { marchPlan } from "./orders.js?v=0.3";
-import { marchPosition, remainingTurns } from "./movement.js?v=0.3";
+import { ownerFaction, strength } from "./world.js?v=0.4";
+import { marchPlan } from "./orders.js?v=0.4";
+import { marchPosition, remainingTurns } from "./movement.js?v=0.4";
 export function mapView(
   w,
   activeArmyId,
@@ -14,6 +15,18 @@ export function mapView(
       : null;
   return {
     turn: w.turn,
+    territoryRevision: w.territory?.revision || 0,
+    tiles: w.tiles?.map((t) => ({
+      ...t,
+      natural: [...t.natural],
+      neighbors: [...t.neighbors],
+      occupation: { ...t.occupation },
+      managed: w.settlements.some(
+        (s) =>
+          s.id === t.estateId &&
+          (s.owner === w.player || s.administrator === w.player),
+      ),
+    })),
     choosingDestination,
     preview: preview?.ok
       ? {
@@ -25,6 +38,7 @@ export function mapView(
     player: w.player,
     settlements: w.settlements.map((s) => ({
       id: s.id,
+      centerTileId: s.centerTileId,
       stage: s.development?.stage || 0,
       site: s.defenses?.site,
       fortLevel: s.fort.level,
@@ -43,6 +57,7 @@ export function mapView(
     })),
     armies: w.armies.map((a) => ({
       id: a.id,
+      tileId: a.tileId,
       name:
         a.name ||
         `${w.characters.find((c) => c.id === a.commander)?.name || "영주"} ${a.id.slice(1)}군`,
@@ -63,11 +78,13 @@ export function mapView(
         : null,
     })),
     reachable: new Set(
-      active
-        ? w.settlements
-            .filter((s) => marchPlan(w, active.owner, active.id, s.id).ok)
-            .map((s) => s.id)
-        : [],
+      active && w.territory
+        ? reachableHexes(w, active)
+        : active
+          ? w.settlements
+              .filter((s) => marchPlan(w, active.owner, active.id, s.id).ok)
+              .map((s) => s.id)
+          : [],
     ),
   };
 }

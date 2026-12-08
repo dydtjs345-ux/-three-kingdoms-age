@@ -1,12 +1,15 @@
-import { applyGeography } from "./geography.js?v=0.3";
-import { normalizeMarch } from "./movement.js?v=0.3";
-import { createWorld, allUnits } from "./world.js?v=0.3";
-import { foundationFields, slotCapacity } from "./settlements.js?v=0.3";
+import { nearestLand, tile } from "./hex.js?v=0.4";
+import { migrateHexOrders } from "./hex-movement.js?v=0.4";
+import { initializeTerritory, validateTerritory } from "./territory.js?v=0.4";
+import { applyGeography } from "./geography.js?v=0.4";
+import { normalizeMarch, marchPosition } from "./movement.js?v=0.4";
+import { createWorld, allUnits } from "./world.js?v=0.4";
+import { foundationFields, slotCapacity } from "./settlements.js?v=0.4";
 export const SAVE_KEY = "age-of-dynasties-v1";
 export const serialize = (w) => JSON.stringify(w);
 export function migrate(w) {
   const oldVersion = w.version;
-  if (oldVersion === 3) return w;
+  if (oldVersion >= 3) return w;
   const base = createWorld(w.player);
   w.treaties ??= {};
   w.regions = base.regions;
@@ -92,18 +95,49 @@ export function migrate(w) {
 export function deserialize(raw) {
   const w = JSON.parse(raw);
   if (
-    ![1, 2, 3].includes(w.version) ||
+    ![1, 2, 3, 4].includes(w.version) ||
     !Array.isArray(w.settlements) ||
     !Number.isFinite(w.rng) ||
     w.settlements.some((s) => !Array.isArray(s.slots) || s.slots.length < 4)
   )
     throw Error("지원하지 않거나 손상된 저장 파일");
   migrate(w);
+  if (w.version < 4) {
+    const positions = w.armies
+      .filter((a) => a.order)
+      .map((a) => ({ id: a.id, position: marchPosition(w, a) }));
+    initializeTerritory(w);
+    for (const entry of positions) {
+      const a = w.armies.find((a) => a.id === entry.id),
+        t = nearestLand(w, entry.position.x, entry.position.y);
+      a.tileId = t.id;
+      if (t.estateId) a.location = t.estateId;
+    }
+    if (w.pendingBattle) {
+      const s = w.settlements.find((s) => s.id === w.pendingBattle.location);
+      w.pendingBattle.tileId = s.centerTileId;
+      for (const id of w.pendingBattle.sides.flatMap((s) => s.armyIds)) {
+        const a = w.armies.find((a) => a.id === id);
+        if (a) {
+          a.tileId = s.centerTileId;
+          a.location = s.id;
+        }
+      }
+    }
+
+    w.version = 4;
+    migrateHexOrders(w);
+    w.hexMigration = {
+      fromVersion: JSON.parse(raw).version,
+      note: "육각 영토로 이전. 기존 추가 시설 유지. 이동 중 위치는 가까운 육지 타일로 옮기고 경로/예상 턴 재산정",
+    };
+  }
   for (const s of w.settlements) {
     foundationFields(s);
-    if (s.slots.length > slotCapacity(s))
+    if (s.slots.length > slotCapacity(s) && w.version >= 4)
       throw Error("발전 단계와 건축 슬롯이 맞지 않는 저장 파일");
   }
+  if (w.territory) validateTerritory(w);
   const ids = allUnits(w).map((u) => u.id);
   if (new Set(ids).size !== ids.length)
     throw Error("병력 ID가 중복된 저장 파일");
@@ -119,6 +153,8 @@ export function save(w, storage = localStorage) {
       if (!storage.getItem(`${SAVE_KEY}-unreadable-backup`))
         storage.setItem(`${SAVE_KEY}-unreadable-backup`, previous);
     }
+    if (old?.version < 4 && !storage.getItem(`${SAVE_KEY}-pre-v4`))
+      storage.setItem(`${SAVE_KEY}-pre-v4`, previous);
     if (old?.version < 3 && !storage.getItem(`${SAVE_KEY}-pre-v3`))
       storage.setItem(`${SAVE_KEY}-pre-v3`, previous);
     if (old?.version === 1 && !storage.getItem(`${SAVE_KEY}-backup`))

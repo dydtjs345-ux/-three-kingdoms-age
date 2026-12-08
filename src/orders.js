@@ -1,12 +1,19 @@
+import {
+  hexMarchPlan,
+  hexCancel,
+  hexRoute,
+  destinationTile,
+  armyTile,
+} from "./hex-movement.js?v=0.4";
 // Campaign commands shared by player UI and AI. No resource/population duplication.
-import { army, settlement, ownerFaction, sameRealm } from "./world.js?v=0.3";
-import { commander, atWar, allied } from "./characters.js?v=0.3";
+import { army, settlement, ownerFaction, sameRealm } from "./world.js?v=0.4";
+import { commander, atWar, allied } from "./characters.js?v=0.4";
 import {
   movementProfile,
   makeMarchLeg,
   normalizeMarch,
   remainingTurns,
-} from "./movement.js?v=0.3";
+} from "./movement.js?v=0.4";
 const fail = (error) => ({ ok: false, error });
 export function assignCommander(w, owner, id, characterId) {
   const a = army(w, id),
@@ -43,6 +50,10 @@ export function detach(w, owner, id, unitIds) {
     owner,
     commander: a.commander,
     location: a.location,
+    tileId: a.tileId,
+    source: a.source,
+    createdTurn: a.createdTurn,
+    readyTurn: a.readyTurn,
     order: null,
     units: a.units.filter((u) => ids.has(u.id)),
   };
@@ -63,6 +74,7 @@ export function mergeArmies(w, owner, from, to) {
     a.owner !== owner ||
     b.owner !== owner ||
     a.location !== b.location ||
+    (w.territory && a.tileId !== b.tileId) ||
     a.order ||
     b.order ||
     w.pendingBattle
@@ -74,6 +86,15 @@ export function mergeArmies(w, owner, from, to) {
   return { ok: true, armyId: b.id };
 }
 export function routeTo(w, owner, from, to, marchingArmy = null) {
+  if (w.territory) {
+    const a = marchingArmy || { owner, units: [] };
+    return hexRoute(
+      w,
+      a,
+      destinationTile(w, from)?.id,
+      destinationTile(w, to)?.id,
+    );
+  }
   if (!settlement(w, from) || !settlement(w, to) || from === to) return null;
   const f = ownerFaction(w, owner),
     queue = [{ id: from, path: [], cost: 0 }],
@@ -102,6 +123,7 @@ export function routeTo(w, owner, from, to, marchingArmy = null) {
   return null;
 }
 export function marchPlan(w, owner, id, to) {
+  if (w.territory) return hexMarchPlan(w, owner, id, to);
   const a = army(w, id);
   if (
     !a ||
@@ -136,6 +158,7 @@ export function marchPlan(w, owner, id, to) {
   };
 }
 export function cancelMarch(w, owner, id) {
+  if (w.territory) return hexCancel(w, owner, id);
   const a = army(w, id);
   if (!a || a.owner !== owner || w.pendingBattle)
     return fail("이동 명령 취소 불가");

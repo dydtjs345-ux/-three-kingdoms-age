@@ -1,4 +1,4 @@
-import { assets } from "../resources.js?v=0.3";
+import { assets } from "../resources.js?v=0.4";
 const cache = new Map();
 function placeholder(kind) {
   if (cache.has(kind)) return cache.get(kind);

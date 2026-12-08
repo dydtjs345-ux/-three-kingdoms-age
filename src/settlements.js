@@ -2,15 +2,28 @@ import {
   DEVELOPMENT,
   SETTLEMENT_TYPES,
   OFFICE_TYPES,
-} from "./regions.js?v=0.3";
-import { FACTIONS } from "./data.js?v=0.3";
+} from "./regions.js?v=0.4";
+import { FACTIONS } from "./data.js?v=0.4";
 export { DEVELOPMENT, SETTLEMENT_TYPES, OFFICE_TYPES };
 export const canManage = (w, actor, s) =>
   !!s &&
   (s.owner === actor || s.administrator === actor) &&
   !!w.characters.find((c) => c.id === actor && c.alive);
-export function slotCapacity(s) {
-  return DEVELOPMENT[s.development?.stage || 0].slots;
+export function slotCapacity() {
+  return 4;
+}
+export const estateBuildings = (s) => [
+  ...s.slots,
+  ...(s.legacyBuildings || []),
+];
+export const buildingAt = (s, i) =>
+  i < 4 ? s.slots[i] : s.legacyBuildings?.[i - 4];
+export function putBuilding(s, i, b) {
+  if (i < 4) s.slots[i] = b;
+  else {
+    s.legacyBuildings ??= [];
+    s.legacyBuildings[i - 4] = b;
+  }
 }
 export function foundationFields(s, index = 0) {
   s.administrator ??= s.owner;
@@ -81,12 +94,16 @@ export function promoteSettlement(w, actor, id) {
       s.settlementType,
     )
   )
-    s.settlementType = ["smallVillage", "largeVillage", "town", "city"][
-      s.development.stage
-    ];
+    s.settlementType = [
+      "smallVillage",
+      "largeVillage",
+      "town",
+      "city",
+      "metropolis",
+    ][s.development.stage];
   s.mapKind = s.development.stage >= 2 ? "city" : "village";
   if (s.settlementType === "capital") s.mapKind = "capital";
-  w.log.unshift(`${s.name}: ${next.name} 승격 (성벽은 별도)`);
+  w.log.unshift(`${s.name}: ${next.name} 승격 (일반4슬롯·성벽 별도)`);
   return { ok: true };
 }
 export function investSettlement(w, actor, id) {

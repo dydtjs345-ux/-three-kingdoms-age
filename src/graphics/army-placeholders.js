@@ -1,5 +1,5 @@
 // Temporary original campaign art, independent of the retained 40px battle soldiers.
-import { style, styles } from "./catalog.js?v=0.3";
+import { style, styles } from "./catalog.js?v=0.4";
 const cache = new Map(),
   cloth = {
     goguryeo: "#725553",

@@ -51,9 +51,10 @@ export const REGIONAL_ANCHORS = [
 ];
 export const SETTLEMENT_TYPES = {
   smallVillage: "작은 마을",
-  largeVillage: "큰 마을",
+  largeVillage: "취락",
   town: "소도시",
-  city: "대도시",
+  city: "도시",
+  metropolis: "대도시",
   capital: "수도",
   castle: "성읍",
   mountainFort: "산성",
@@ -63,9 +64,10 @@ export const SETTLEMENT_TYPES = {
 };
 export const DEVELOPMENT = [
   { name: "작은 마을", slots: 4, population: 0, cost: 0 },
-  { name: "큰 마을", slots: 6, population: 1200, cost: 600 },
-  { name: "소도시", slots: 8, population: 3000, cost: 1500 },
-  { name: "대도시", slots: 10, population: 6500, cost: 3500 },
+  { name: "취락", slots: 4, population: 1200, cost: 600 },
+  { name: "소도시", slots: 4, population: 3000, cost: 1500 },
+  { name: "도시", slots: 4, population: 6500, cost: 3500 },
+  { name: "대도시", slots: 4, population: 12000, cost: 7000 },
 ];
 export const OFFICE_TYPES = {
   king: { name: "왕", rank: 4 },

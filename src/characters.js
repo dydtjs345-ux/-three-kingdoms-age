@@ -1,5 +1,5 @@
-import { faction } from "./data.js?v=0.3";
-import { OFFICE_TYPES } from "./regions.js?v=0.3";
+import { faction } from "./data.js?v=0.4";
+import { OFFICE_TYPES } from "./regions.js?v=0.4";
 export function random(w) {
   let t = (w.rng += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);

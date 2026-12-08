@@ -1,6 +1,7 @@
+import { applyGeography } from "../../src/geography.js?v=0.4";
 // Existing regression scenarios explicitly mobilize the previous 24-node forces.
-import { deserialize } from "../../src/save.js?v=0.3";
-import { muster } from "../../src/forces.js?v=0.3";
+import { deserialize } from "../../src/save.js?v=0.4";
+import { muster } from "../../src/forces.js?v=0.4";
 const seed = {
   version: 2,
   treaties: {},
@@ -2161,6 +2162,9 @@ const seed = {
 };
 export function createWorld(player = "r0", rng = 400) {
   const w = deserialize(JSON.stringify(seed));
+  delete w.tiles;
+  delete w.territory;
+  delete w.countries;
   w.player = player;
   w.rng = rng;
   w.settings.demography = false;
@@ -2182,6 +2186,7 @@ export function createWorld(player = "r0", rng = 400) {
     const result = muster(w, s.owner, { source: s.id, standing: counts });
     if (!result.ok) throw Error(result.error);
   }
+  applyGeography(w);
   delete w.migration;
   return w;
 }

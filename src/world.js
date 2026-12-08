@@ -1,14 +1,15 @@
+import { initializeTerritory } from "./territory.js?v=0.4";
 import {
   FACTIONS,
   SETTLEMENTS,
   EDGES,
   RESOURCES,
   UNITS,
-} from "./data.js?v=0.3";
-import { applyGeography } from "./geography.js?v=0.3";
-import { REGIONAL_ANCHORS } from "./regions.js?v=0.3";
-import { foundationFields, canManage } from "./settlements.js?v=0.3";
-import { LOCATIONS, project } from "./geography.js?v=0.3";
+} from "./data.js?v=0.4";
+import { applyGeography } from "./geography.js?v=0.4";
+import { REGIONAL_ANCHORS } from "./regions.js?v=0.4";
+import { foundationFields, canManage } from "./settlements.js?v=0.4";
+import { LOCATIONS, project } from "./geography.js?v=0.4";
 export { canManage };
 export function makeUnit(w, type, home, extra = {}) {
   return {
@@ -23,7 +24,7 @@ export function makeUnit(w, type, home, extra = {}) {
 }
 export function createWorld(player = "r0", seed = 400) {
   const w = {
-    version: 3,
+    version: 4,
     mapRevision: 3,
     regions: [],
     dynasties: [],
@@ -389,7 +390,7 @@ export function createWorld(player = "r0", seed = 400) {
         .map((s) => s.id),
     });
   }
-  return applyGeography(w);
+  return initializeTerritory(applyGeography(w));
 }
 export const settlement = (w, id) => w.settlements.find((s) => s.id === id);
 export const army = (w, id) => w.armies.find((a) => a.id === id);

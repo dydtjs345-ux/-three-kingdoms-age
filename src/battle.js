@@ -1,12 +1,14 @@
-import { UNITS, faction } from "./data.js?v=0.3";
+import { syncTerritory } from "./territory.js?v=0.4";
+import { tile } from "./hex.js?v=0.4";
+import { UNITS, faction } from "./data.js?v=0.4";
 import {
   random,
   commander,
   relation,
   stars,
   atWar,
-} from "./characters.js?v=0.3";
-import { settlement, army, ownerFaction, strength } from "./world.js?v=0.3";
+} from "./characters.js?v=0.4";
+import { settlement, army, ownerFaction, strength } from "./world.js?v=0.4";
 export const STEP = 0.1,
   MAX_BATTLE_TIME = 150;
 export function createBattle(w, attackers, defenders, location) {
@@ -306,6 +308,16 @@ export function applyBattle(w, b) {
           a.retreatUntil = w.turn + 1;
         }
       }
+      if (w.territory && b.winner !== side) {
+        const origin = tile(w, b.tileId || a.tileId),
+          escape = origin.neighbors
+            .map((id) => tile(w, id))
+            .find((t) => t.land && t.nationId === ownerFaction(w, a.owner));
+        a.tileId = escape?.id || a.previousTileId || a.tileId;
+        const home = tile(w, a.tileId)?.estateId;
+        if (home) a.location = home;
+        if (!escape) a.retreatUntil = w.turn + 1;
+      }
       a.order = null;
     }
   }
@@ -316,5 +328,6 @@ export function applyBattle(w, b) {
   w.log.unshift(`${settlement(w, b.location).name} 전투: ${winner}`);
   w.lastBattle = structuredClone(b);
   w.pendingBattle = null;
+  syncTerritory(w);
   return true;
 }

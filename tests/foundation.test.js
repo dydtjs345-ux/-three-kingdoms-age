@@ -313,6 +313,7 @@ test("enemy field arrival fights actual internal garrison through the existing a
   });
   const a = w.armies[0];
   a.location = s.id;
+  a.tileId = s.centerTileId;
   a.previousLocation = "gungnae";
   findEngagement(w);
   assert.ok(w.pendingBattle);
@@ -352,7 +353,7 @@ test("same muster command and pricing work for an AI owner; peace AI never creat
   for (let i = 0; i < 18; i++) nextTurn(w);
   assert.equal(w.armies.length, 0);
 });
-test("village can grow peacefully to a city with 4→6→8→10 slots and independent defenses", () => {
+test("village can grow peacefully to a city with four slots at every stage and independent defenses", () => {
   const w = createWorld("m0"),
     s = w.settlements.find((s) => s.administrator === "m0"),
     c = w.characters.find((c) => c.id === "m0"),
@@ -360,9 +361,9 @@ test("village can grow peacefully to a city with 4→6→8→10 slots and indepe
   c.treasury = 20000;
   s.stock.grain = 5000;
   for (const [population, slots] of [
-    [1200, 6],
-    [3000, 8],
-    [6500, 10],
+    [1200, 4],
+    [3000, 4],
+    [6500, 4],
   ]) {
     s.population = population;
     assert.ok(promoteSettlement(w, "m0", s.id).ok);
@@ -395,7 +396,15 @@ test("development construction gates fuel and irrigation, city growth never crea
   s.natural = ["iron"];
   for (const h of w.settlements)
     if (canManage(w, "l0", h)) h.natural = ["iron"];
+  for (const t of w.tiles)
+    if (
+      w.settlements.some(
+        (h) => canManage(w, "l0", h) && h.tileIds.includes(t.id),
+      )
+    )
+      t.natural = ["iron"];
   assert.equal(build(w, "l0", s.id, 2, "smelter").ok, false);
+  w.tiles.find((t) => t.id === s.centerTileId).natural.push("timber");
   s.natural.push("timber");
   assert.ok(build(w, "l0", s.id, 2, "smelter").ok);
   s.queue = null;
@@ -405,7 +414,7 @@ test("development construction gates fuel and irrigation, city growth never crea
   s.terrain = "plain";
   assert.ok(build(w, "l0", s.id, 2, "irrigation").ok);
 });
-test("v3 roundtrip preserves all troop states, office/ownership, routes, demographics and RNG", () => {
+test("v4 roundtrip preserves all troop states, office/ownership, routes, demographics and RNG", () => {
   const w = world();
   muster(w, "r0", { source: "gungnae", standing: { light: 25 }, levies: 25 });
   const raw = serialize(w);
@@ -416,7 +425,7 @@ test("actual v2 auto-army fixture migrates 7200 men once, retains their IDs and 
     old = JSON.parse(raw),
     w = deserialize(raw),
     troops = old.armies.flatMap((a) => a.units);
-  assert.equal(w.version, 3);
+  assert.equal(w.version, 4);
   assert.equal(w.settlements.length, 132);
   assert.equal(w.armies.length, 0);
   assert.equal(
@@ -434,7 +443,9 @@ test("actual v2 in-flight battle preserves participants, queues and one-time res
     old = JSON.parse(raw),
     w = deserialize(raw),
     participants = old.pendingBattle.sides.flatMap((s) => s.armyIds);
-  assert.deepEqual(w.pendingBattle, old.pendingBattle);
+  const { tileId, ...battleState } = w.pendingBattle;
+  assert.ok(tileId);
+  assert.deepEqual(battleState, old.pendingBattle);
   assert.ok(participants.every((id) => w.armies.some((a) => a.id === id)));
   const before = people(w),
     b = finishBattle(w.pendingBattle),

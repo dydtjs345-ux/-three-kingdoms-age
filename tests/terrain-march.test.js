@@ -226,7 +226,7 @@ test("movement order, route, budget, fractional position and future ETA survive 
   turn(loaded);
   assert.equal(serialize(w), serialize(loaded));
 });
-test("old v2 orders gain additive movement metadata without resetting economy or remaining turns", () => {
+test("old v2 orders preserve economy and original command while converting to hex movement", () => {
   const w = peaceful(),
     a = w.armies[0];
   a.order = {
@@ -238,11 +238,11 @@ test("old v2 orders gain additive movement metadata without resetting economy or
   w.version = 2;
   const money = w.characters[0].treasury,
     copy = deserialize(serialize(w));
-  assert.equal(copy.version, 3);
+  assert.equal(copy.version, 4);
   assert.equal(copy.characters[0].treasury, money);
-  assert.equal(copy.armies[0].order.remaining, 2);
-  assert.ok(copy.armies[0].order.total >= 2);
-  assert.ok(copy.armies[0].order.movementBudget > 0);
+  assert.equal(copy.armies[0].migratedOrder.remaining, 2);
+  assert.equal(copy.armies[0].order.kind, "hex");
+  assert.ok(copy.armies[0].order.remainingCost > 0);
 });
 test("enemy arrival triggers original battle and renderer view cannot change army strength or RNG", () => {
   const w = createWorld(),

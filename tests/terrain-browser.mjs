@@ -34,7 +34,7 @@ try {
   await page.locator('[data-action=start][data-faction="0"]').click();
   await page.evaluate(() => window.__game.pauseWorld());
   await page.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.3");
+    const { assets } = await import("./src/resources.js?v=0.4");
     return (
       assets.ready("terrain.grass") &&
       assets.ready("terrain.tree.0") &&
@@ -43,15 +43,15 @@ try {
     );
   });
   const terrain = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.3"),
+    const { assets } = await import("./src/resources.js?v=0.4"),
       { groundTiles, riverTiles, DIRECTIONS } = await import(
-        "./src/graphics/terrain-layout.js?v=0.3"
+        "./src/graphics/terrain-layout.js?v=0.4"
       ),
-      { RIVERS, project } = await import("./src/geography.js?v=0.3"),
-      { soldierSprite } = await import("./src/render.js?v=0.3");
+      { RIVERS, project } = await import("./src/geography.js?v=0.4"),
+      { soldierSprite } = await import("./src/render.js?v=0.4");
     await assets.preload(Object.keys(assets.manifest.assets));
     const { drawGroundTile, drawRiverTile } = await import(
-      "./src/graphics/terrain-painter.js?v=0.3"
+      "./src/graphics/terrain-painter.js?v=0.4"
     );
     const c = document.createElement("canvas");
     c.width = 320;
@@ -177,7 +177,7 @@ try {
   // A controlled slow friendly leg exercises fractional movement, actual touches and saved retargeting.
   await page.evaluate(async () => {
     const { createWorld } = await import(
-      "./tests/helpers/legacy-world.js?v=0.3"
+      "./tests/helpers/legacy-world.js?v=0.4"
     );
     const w = createWorld();
     w.wars = {};

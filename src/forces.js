@@ -1,5 +1,10 @@
+import {
+  atEstateCenter,
+  hexRoute,
+  destinationTile,
+} from "./hex-movement.js?v=0.4";
 // Real troop records move between containers; map armies exist only after muster.
-import { UNITS, faction } from "./data.js?v=0.3";
+import { UNITS, faction } from "./data.js?v=0.4";
 import {
   army,
   settlement,
@@ -7,8 +12,8 @@ import {
   ownerFaction,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.3";
-import { commander, atWar } from "./characters.js?v=0.3";
+} from "./world.js?v=0.4";
+import { commander, atWar } from "./characters.js?v=0.4";
 const fail = (error) => ({ ok: false, error });
 export const garrisonCapacity = (s) =>
   s.fort.level * 150 + (s.development.stage >= 2 ? 100 : 25);
@@ -118,6 +123,7 @@ export function muster(
     name: name || `${commander(w, owner).name}의 ${s.name}군`,
     location: s.id,
     source: s.id,
+    tileId: s.centerTileId,
     rallyPoint: r.id === s.id ? null : r.id,
     createdTurn: w.turn,
     readyTurn:
@@ -150,6 +156,13 @@ export function muster(
   return { ok: true, armyId: armyObject.id };
 }
 function reachable(w, owner, from, to) {
+  if (w.territory)
+    return !!hexRoute(
+      w,
+      { owner, units: [] },
+      destinationTile(w, from)?.id,
+      destinationTile(w, to)?.id,
+    );
   const seen = new Set([from]),
     queue = [from];
   for (let i = 0; i < queue.length; i++)
@@ -198,7 +211,8 @@ export function canStandDown(w, a) {
   )
     return false;
   const s = settlement(w, a.location);
-  if (!canManage(w, a.owner, s) || s.siege) return false;
+  if (!canManage(w, a.owner, s) || s.siege || !atEstateCenter(w, a))
+    return false;
   if (
     a.units.some(
       (u) =>

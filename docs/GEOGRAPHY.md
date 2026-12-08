@@ -1,5 +1,7 @@
 # 지도 자료와 표현 한계
 
+> v0.4의 실제 육각 영토·고정4슬롯·이동 규칙은 [최신 보고서](HEX_TERRITORIES_V04.md)를 기준으로 합니다. 아래 v0.3 수치는 해당 버전 기록입니다.
+
 본토 해안선은 [Natural Earth 1:50m Land](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-land/)의 공개 도메인 자료를 사용한다. 원본은 [natural-earth-vector의 ne_50m_land.geojson](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_land.geojson)이다. 2026-12-07에 다운로드해 유라시아 본토 폴리곤을 경도 115.5–134.5°, 위도 32.8–47.5°로 클립한 519개 꼭짓점을 `src/map-data.js`에 포함했다. 런타임 외부 지도 API나 다운로드는 없다.
 
 ## v0.3 현재 지도

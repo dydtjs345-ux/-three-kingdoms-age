@@ -172,7 +172,7 @@ test("new v2 roundtrip retains treaties and long march, and v1 loads without res
   legacy.settlements[0].x = 650;
   legacy.settlements[0].y = 230;
   const migrated = deserialize(JSON.stringify(legacy));
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.equal(migrated.armies[0].id, legacy.armies[0].id);
   assert.deepEqual(migrated.armies[0].units, legacy.armies[0].units);
   assert.deepEqual(migrated.settlements[0].stock, legacy.settlements[0].stock);

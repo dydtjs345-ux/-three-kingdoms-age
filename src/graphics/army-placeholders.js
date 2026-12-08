@@ -1,5 +1,5 @@
-import { styles, style } from "./catalog.js?v=0.2-terrain-1";
-import { soldierSprite } from "./unit-placeholders.js?v=0.2-terrain-1";
+import { styles, style } from "./catalog.js?v=0.3";
+import { soldierSprite } from "./unit-placeholders.js?v=0.3";
 const cache = new Map();
 const representatives = {
   goguryeo: "gaema",

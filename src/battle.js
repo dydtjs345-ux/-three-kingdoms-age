@@ -1,12 +1,12 @@
-import { UNITS, faction } from "./data.js?v=0.2-terrain-1";
+import { UNITS, faction } from "./data.js?v=0.3";
 import {
   random,
   commander,
   relation,
   stars,
   atWar,
-} from "./characters.js?v=0.2-terrain-1";
-import { settlement, army, ownerFaction, strength } from "./world.js?v=0.2-terrain-1";
+} from "./characters.js?v=0.3";
+import { settlement, army, ownerFaction, strength } from "./world.js?v=0.3";
 export const STEP = 0.1,
   MAX_BATTLE_TIME = 150;
 export function createBattle(w, attackers, defenders, location) {
@@ -249,8 +249,10 @@ export function applyBattle(w, b) {
   if (!b.finished || w.resolvedBattles.includes(b.id)) return false;
   w.resolvedBattles.push(b.id);
   for (const bu of b.units) {
-    const a = army(w, bu.armyId),
-      u = a?.units.find((u) => u.id === bu.id);
+    const units = bu.armyId.startsWith("garrison:")
+      ? settlement(w, bu.armyId.slice(9)).forces.garrison
+      : army(w, bu.armyId)?.units;
+    const u = units?.find((u) => u.id === bu.id);
     if (!u) continue;
     u.strength = bu.strength;
     u.wounded += bu.battleWounded;
@@ -280,6 +282,15 @@ export function applyBattle(w, b) {
       b.winner === side ? -5 : -10,
     );
     for (const id of b.sides[side].armyIds) {
+      if (id.startsWith("garrison:")) {
+        const s = settlement(w, id.slice(9));
+        s.forces.garrison = s.forces.garrison.filter(
+          (u) => u.strength + u.wounded > 0,
+        );
+        if (b.winner !== side)
+          s.garrisonDefeatedUntil = w.turn + Math.max(3, s.fort.level * 2 + 2);
+        continue;
+      }
       const a = army(w, id);
       a.units = a.units.filter((u) => u.strength + u.wounded > 0);
       if (b.winner !== side) {

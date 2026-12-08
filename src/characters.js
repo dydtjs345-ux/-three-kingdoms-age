@@ -1,4 +1,4 @@
-import { faction } from "./data.js?v=0.2-terrain-1";
+import { faction } from "./data.js?v=0.3";
 export function random(w) {
   let t = (w.rng += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -36,8 +36,23 @@ export function succession(w) {
           for (const q of s.recruitQueue)
             if (q.owner === c.id) q.owner = heir.id;
         }
+      for (const s of w.settlements) {
+        if (s.administrator === c.id) s.administrator = heir.id;
+        for (const list of Object.values(s.forces || {}))
+          if (Array.isArray(list))
+            for (const u of list) if (u.owner === c.id) u.owner = heir.id;
+      }
+      for (const o of w.offices || [])
+        if (o.holder === c.id) o.holder = heir.id;
+      for (const t of w.titles || []) {
+        if (t.holder === c.id) t.holder = heir.id;
+        if (t.administrator === c.id) t.administrator = heir.id;
+      }
       for (const a of w.armies) {
-        if (a.owner === c.id) a.owner = heir.id;
+        if (a.owner === c.id) {
+          a.owner = heir.id;
+          for (const u of a.units) u.owner = heir.id;
+        }
         if (a.commander === c.id) a.commander = heir.id;
       }
       heir.treasury += c.treasury;

@@ -1,7 +1,8 @@
+import { muster, demobilizeArmy } from "../src/forces.js";
+import { createWorld } from "./helpers/legacy-world.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createWorld,
   settlement,
   armyAt,
   makeUnit,
@@ -50,7 +51,10 @@ function openSlot(w, id = "gungnae") {
 }
 function only(w, owner, id) {
   for (const s of w.settlements)
-    if (s.owner === owner && s.id !== id) s.owner = "v0";
+    if (s.owner === owner && s.id !== id) {
+      s.owner = "v0";
+      s.administrator = "v0";
+    }
 }
 function battleFixture() {
   const w = base(),
@@ -144,13 +148,12 @@ for (const [type, months] of [
     assert.ok(recruit(w, "r0", s.id, type).ok);
     for (let i = 1; i < months; i++) {
       turn(w);
-      assert.equal(
-        a.units.filter((u) => u.type === type).length,
-        type === "light" ? 1 : 0,
-      );
+      assert.equal(s.forces.reserve.filter((u) => u.type === type).length, 0);
     }
     turn(w);
-    assert.ok(a.units.some((u) => u.type === type && u.strength === 100));
+    assert.ok(
+      s.forces.reserve.some((u) => u.type === type && u.strength === 100),
+    );
     assert.equal(s.recruitQueue.length, 0);
   });
 test("upkeep includes training from order onward; barracks limits concurrent units", () => {
@@ -198,7 +201,7 @@ test("mercenary pool shared, finite; Baekje discount; expiry returns survivors o
   assert.equal(serialize(w), snapshot);
   recruitmentTurn(w);
   recruitmentTurn(w);
-  const a = armyAt(w, "r1", "hanseong"),
+  const a = { units: settlement(w, "hanseong").forces.reserve },
     u = a.units.find((u) => u.merc);
   assert.equal(u.merc.months, 8);
   u.strength = 72;
@@ -422,24 +425,20 @@ test("copper/gold mining requires local ore; timber charcoal and local textile p
   assert.ok(s.stock.charcoal > before);
   assert.equal(s.production.textile, 5);
 });
-test("militia demobilizes in full peace, no peace upkeep and population returned", () => {
+test("militia has no reserve upkeep and explicit field demobilization restores eligible population", () => {
   const w = base(),
     s = settlement(w, "gungnae");
-  assert.ok(recruit(w, "r0", s.id, "militia").ok);
-  recruitmentTurn(w);
-  recruitmentTurn(w);
-  const a = armyAt(w, "r0", s.id),
-    before = s.manpower;
-  assert.ok(a.units.some((u) => u.type === "militia"));
-  const wartimePay = upkeep(w, "r0");
+  s.population = 7000;
+  s.manpower = 300;
+  const before = s.manpower;
+  const result = muster(w, "r0", { source: s.id, levies: 100 });
+  assert.ok(result.ok);
+  w.turn += 2;
+  const wartime = upkeep(w, "r0");
+  assert.ok(wartime > 0);
+  assert.ok(demobilizeArmy(w, "r0", result.armyId).ok);
+  assert.equal(s.manpower, before);
   w.wars = {};
-  assert.equal(wartimePay - upkeep(w, "r0"), 15);
-  recruitmentTurn(w);
-  assert.equal(
-    a.units.some((u) => u.type === "militia"),
-    false,
-  );
-  assert.equal(s.manpower, before + 100);
   assert.equal(recruit(w, "r0", s.id, "militia").ok, false);
 });
 test("Wa archers share the same finite overseas pool", () => {
@@ -450,7 +449,7 @@ test("Wa archers share the same finite overseas pool", () => {
   recruitmentTurn(w);
   recruitmentTurn(w);
   assert.ok(
-    armyAt(w, "r1", "hanseong").units.some(
+    settlement(w, "hanseong").forces.reserve.some(
       (u) => u.type === "archer" && u.merc,
     ),
   );

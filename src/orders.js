@@ -1,17 +1,12 @@
 // Campaign commands shared by player UI and AI. No resource/population duplication.
-import {
-  army,
-  settlement,
-  ownerFaction,
-  sameRealm,
-} from "./world.js?v=0.2-terrain-1";
-import { commander, atWar, allied } from "./characters.js?v=0.2-terrain-1";
+import { army, settlement, ownerFaction, sameRealm } from "./world.js?v=0.3";
+import { commander, atWar, allied } from "./characters.js?v=0.3";
 import {
   movementProfile,
   makeMarchLeg,
   normalizeMarch,
   remainingTurns,
-} from "./movement.js?v=0.2-terrain-1";
+} from "./movement.js?v=0.3";
 const fail = (error) => ({ ok: false, error });
 export function assignCommander(w, owner, id, characterId) {
   const a = army(w, id),
@@ -115,6 +110,8 @@ export function marchPlan(w, owner, id, to) {
     w.pendingBattle
   )
     return fail("소유한 군단과 유효한 목적지가 필요합니다.");
+  if (a.readyTurn > w.turn)
+    return fail(`집결 중입니다. ${a.readyTurn - w.turn}턴 남음`);
   if (a.retreatUntil >= w.turn) return fail("패전 후 재편 중입니다.");
   let order;
   const current = a.order && normalizeMarch(w, a);

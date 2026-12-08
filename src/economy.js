@@ -1,18 +1,25 @@
-import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.2-terrain-1";
-import { commander, atWar } from "./characters.js?v=0.2-terrain-1";
-import { armyAt, availablePopulation, ownerFaction } from "./world.js?v=0.2-terrain-1";
+import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.3";
+import { commander, atWar } from "./characters.js?v=0.3";
+import {
+  armyAt,
+  availablePopulation,
+  ownerFaction,
+  canManage,
+} from "./world.js?v=0.3";
+import { militaryUpkeep } from "./forces.js?v=0.3";
+import { slotCapacity } from "./settlements.js?v=0.3";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
-  w.settlements.some((s) => s.owner === owner && s.natural.includes(r));
+  w.settlements.some((s) => canManage(w, owner, s) && s.natural.includes(r));
 export function build(w, owner, id, slot, type) {
   const s = w.settlements.find((s) => s.id === id),
     c = commander(w, owner),
     b = BUILDINGS[type];
-  if (!s || s.owner !== owner || !b)
+  if (!s || !canManage(w, owner, s) || !b)
     return fail("직할령에서만 건설할 수 있습니다.");
   if (s.queue) return fail("이미 공사 중입니다.");
-  if (!Number.isInteger(slot) || slot < 0 || slot >= 4)
-    return fail("일반 건물은 정확히 네 칸입니다.");
+  if (!Number.isInteger(slot) || slot < 0 || slot >= slotCapacity(s))
+    return fail("발전 단계의 건축 슬롯 범위를 벗어났습니다.");
   const prev = s.slots[slot];
   if (prev && prev.type !== type) return fail("기존 건물을 먼저 철거하세요.");
   const level = (prev?.level || 0) + 1;
@@ -29,6 +36,14 @@ export function build(w, owner, id, slot, type) {
     );
   if (b.coast && !s.coast)
     return fail("해안·가항 하천에만 건설할 수 있습니다.");
+  if (
+    type === "smelter" &&
+    !prev &&
+    !["charcoal", "timber"].some((r) => directSource(w, owner, r))
+  )
+    return fail("제련소 신축에는 직할 철과 목재/연료 원천이 필요합니다.");
+  if (type === "irrigation" && (!(s.coast||s.waterAccess) || s.terrain === "mountain"))
+    return fail("관개시설은 평야·삼림과 수원이 필요합니다.");
   const gold = Math.round(
     b.cost *
       level *
@@ -55,7 +70,13 @@ export function build(w, owner, id, slot, type) {
 }
 export function demolish(w, owner, id, slot) {
   const s = w.settlements.find((s) => s.id === id);
-  if (!s || s.owner !== owner || s.queue || slot < 0 || slot > 3)
+  if (
+    !s ||
+    !canManage(w, owner, s) ||
+    s.queue ||
+    slot < 0 ||
+    slot >= slotCapacity(s)
+  )
     return fail("공사 중이거나 권한이 없습니다.");
   s.slots[slot] = null;
   return { ok: true };
@@ -63,7 +84,7 @@ export function demolish(w, owner, id, slot) {
 export function fortify(w, owner, id) {
   const s = w.settlements.find((s) => s.id === id),
     c = commander(w, owner);
-  if (!s || s.owner !== owner || s.queue)
+  if (!s || !canManage(w, owner, s) || s.queue)
     return fail("직할령의 공사 대기열이 비어 있어야 합니다.");
   const l = s.fort.level + 1,
     cost = l * 400;
@@ -81,7 +102,7 @@ export function trade(w, owner, id, resource, amount) {
     c = commander(w, owner);
   if (
     !s ||
-    s.owner !== owner ||
+    !canManage(w, owner, s) ||
     !PRICE[resource] ||
     !Number.isInteger(amount) ||
     !amount
@@ -110,28 +131,20 @@ export function incomePreview(w, s) {
     market = s.slots.find((b) => b?.type === "market")?.level || 0,
     admin = s.slots.find((b) => b?.type === "administration")?.level || 0;
   return Math.floor(
-    s.population * 0.018 + market * 40 * (f.trade || 1) + admin * 22,
+    (s.population * 0.018 + market * 40 * (f.trade || 1) + admin * 22) *
+      (1 + (s.development?.stage || 0) * 0.15),
   );
 }
+export function upkeepBreakdown(w, owner) {
+  const result = militaryUpkeep(w, owner);
+  for (const s of w.settlements.filter((s) => s.owner === owner))
+    for (const b of s.slots)
+      if (b) result.buildings += BUILDINGS[b.type].upkeep * b.level;
+  result.total = Math.ceil(Object.values(result).reduce((n, v) => n + v, 0));
+  return result;
+}
 export function upkeep(w, owner) {
-  let total = 0;
-  const c = commander(w, owner),
-    f = faction(c.faction);
-  const wartime = w.characters.some(
-    (other) => other.alive && atWar(w, c.faction, other.faction),
-  );
-  const price = (type, n, merc) =>
-    (((UNITS[type].militia && !wartime ? 0 : UNITS[type].upkeep) * n) / 100) *
-    ((UNITS[type].horses ? f.cavUpkeep : 1) || 1) *
-    (merc ? f.mercUpkeep || 1 : 1);
-  for (const a of w.armies.filter((a) => a.owner === owner))
-    for (const u of a.units)
-      total += price(u.type, u.strength + u.wounded, u.merc);
-  for (const s of w.settlements.filter((s) => s.owner === owner)) {
-    for (const q of s.recruitQueue) total += price(q.type, q.count, q.merc);
-    for (const b of s.slots) if (b) total += BUILDINGS[b.type].upkeep * b.level;
-  }
-  return Math.ceil(total);
+  return upkeepBreakdown(w, owner).total;
 }
 export function economyTurn(w) {
   const seasonal = [0.35, 0.4, 0.7, 1, 1.1, 1.2, 1.1, 1, 2.4, 2, 0.8, 0.4][
@@ -143,7 +156,13 @@ export function economyTurn(w) {
     if (!c.alive) continue;
     const labor = Math.max(
       0.5,
-      1 - ((Math.floor(s.population * 0.1) - s.manpower) / s.population) * 2,
+      1 -
+        (w.armies
+          .flatMap((a) => a.units)
+          .filter((u) => u.home === s.id && u.type === "militia")
+          .reduce((n, u) => n + u.strength + u.wounded, 0) /
+          s.population) *
+          2,
     );
     const production = {
       grain: Math.floor(35 * seasonal * labor * (f.farm || 1)),
@@ -171,11 +190,21 @@ export function economyTurn(w) {
     }
     for (const [r, n] of Object.entries(production)) s.stock[r] += n;
     s.production = production;
-    c.treasury += incomePreview(w, s);
+    const tax = incomePreview(w, s),
+      administrator = commander(w, s.administrator);
+    s.economy.tax = tax;
+    s.economy.food = production.grain || 0;
+    if (administrator && administrator.id !== c.id) {
+      const salary = Math.floor(tax * 0.25);
+      administrator.treasury += salary;
+      c.treasury += tax - salary;
+    } else c.treasury += tax;
     if (s.queue && --s.queue.remaining <= 0) {
       const q = s.queue;
-      if (q.kind === "fort") s.fort.level = q.level;
-      else
+      if (q.kind === "fort") {
+        s.fort.level = q.level;
+        s.defenses.wallLevel = q.level;
+      } else
         s.slots[q.slot] = {
           type: q.type,
           level: q.level,
@@ -213,7 +242,7 @@ export function economyTurn(w) {
         (s.siege ? 1.3 : 1),
     );
     const depot =
-      s.owner === a.owner || ownerFaction(w, s.owner) === c.faction
+      canManage(w, a.owner, s) || ownerFaction(w, s.owner) === c.faction
         ? s
         : w.settlements.find(
             (h) =>
@@ -237,4 +266,31 @@ export function economyTurn(w) {
     }
     a.units = a.units.filter((u) => u.strength + u.wounded > 0);
   }
+  for (const s of w.settlements)
+    for (const list of [s.forces.reserve, s.forces.garrison]) {
+      for (const u of list) {
+        const c = commander(w, u.owner),
+          demand = Math.ceil((u.strength + u.wounded) * 0.025),
+          short = s.stock.grain < demand;
+        s.stock.grain = Math.max(0, s.stock.grain - demand);
+        if (short || c?.arrears >= 2) {
+          const dead = Math.min(u.strength, Math.ceil(u.strength * 0.025));
+          u.strength -= dead;
+          if (!u.merc)
+            settlementHome(w, u.home).population = Math.max(
+              0,
+              settlementHome(w, u.home).population - dead,
+            );
+        }
+        const recovery = Math.min(u.wounded, 8);
+        u.wounded -= recovery;
+        u.strength += recovery;
+      }
+      for (let i = list.length - 1; i >= 0; i--)
+        if (list[i].strength + list[i].wounded <= 0) list.splice(i, 1);
+    }
+}
+
+function settlementHome(w, id) {
+  return w.settlements.find((s) => s.id === id);
 }

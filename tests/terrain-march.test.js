@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "./helpers/legacy-world.js";
 import { move, nextTurn } from "../src/campaign.js";
 import { marchPlan, cancelMarch, routeTo } from "../src/orders.js";
 import {
@@ -35,8 +35,8 @@ test("isometric ground grid roundtrips and each diamond shares opposite edges", 
     assert.deepEqual(cellAt(t.x, t.y), { i: t.i, j: t.j });
     for (const d of DIRECTIONS) {
       const n = cellCenter(t.i + d.di, t.j + d.dj);
-      assert.equal(Math.abs(n.x - t.x), 32);
-      assert.equal(Math.abs(n.y - t.y), 16);
+      assert.equal(Math.abs(n.x - t.x), 48);
+      assert.equal(Math.abs(n.y - t.y), 24);
     }
   }
 });
@@ -88,10 +88,10 @@ test("default campaign speed and faction bonus preserve original leg duration", 
     s = w.settlements[0],
     t = w.settlements.find((s) => s.id === "pyongyang");
   const p = movementProfile(w, a, s.id, t.id);
-  assert.equal(p.speed, 175 * 1.1);
+  assert.equal(p.speed, 450 * 1.1);
   assert.equal(
     p.turns,
-    Math.max(1, Math.ceil(Math.hypot(s.x - t.x, s.y - t.y) / (175 * 1.1))),
+    Math.max(1, Math.ceil(Math.hypot(s.x - t.x, s.y - t.y) / (450 * 1.1))),
   );
 });
 test("terrain, roads and weighted troop composition change a shared profile only when configured", () => {
@@ -235,9 +235,10 @@ test("old v2 orders gain additive movement metadata without resetting economy or
     route: [],
     remaining: 2,
   };
+  w.version = 2;
   const money = w.characters[0].treasury,
     copy = deserialize(serialize(w));
-  assert.equal(copy.version, 2);
+  assert.equal(copy.version, 3);
   assert.equal(copy.characters[0].treasury, money);
   assert.equal(copy.armies[0].order.remaining, 2);
   assert.ok(copy.armies[0].order.total >= 2);

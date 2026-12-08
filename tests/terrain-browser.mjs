@@ -34,22 +34,21 @@ try {
   await page.locator('[data-action=start][data-faction="0"]').click();
   await page.evaluate(() => window.__game.pauseWorld());
   await page.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.2-terrain-1");
+    const { assets } = await import("./src/resources.js?v=0.3");
     return (
       assets.ready("terrain.grass") &&
       assets.ready("terrain.tree.0") &&
-      assets.ready("army.goguryeo") &&
       !assets.stats().loading &&
       !assets.stats().queued
     );
   });
   const terrain = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.2-terrain-1"),
+    const { assets } = await import("./src/resources.js?v=0.3"),
       { groundTiles, riverTiles, DIRECTIONS } = await import(
-        "./src/graphics/terrain-layout.js?v=0.2-terrain-1"
+        "./src/graphics/terrain-layout.js?v=0.3"
       ),
-      { RIVERS, project } = await import("./src/geography.js?v=0.2-terrain-1"),
-      { soldierSprite } = await import("./src/render.js?v=0.2-terrain-1");
+      { RIVERS, project } = await import("./src/geography.js?v=0.3"),
+      { soldierSprite } = await import("./src/render.js?v=0.3");
     await assets.preload(Object.keys(assets.manifest.assets));
     const c = document.createElement("canvas");
     c.width = 320;
@@ -57,7 +56,7 @@ try {
     const g = c.getContext("2d");
     g.imageSmoothingEnabled = false;
     for (const t of groundTiles(320, 192))
-      assets.draw(g, "terrain.grass", t.x - 32, t.y - 16, 64, 32);
+      assets.draw(g, "terrain.grass", t.x - 48, t.y - 24, 96, 48);
     const pixels = g.getImageData(32, 32, 256, 128).data;
     let holes = 0;
     for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) holes++;
@@ -171,7 +170,9 @@ try {
   await page.screenshot({ path: `artifacts/${engine.name()}-terrain-map.png` });
   // A controlled slow friendly leg exercises fractional movement, actual touches and saved retargeting.
   await page.evaluate(async () => {
-    const { createWorld } = await import("./src/world.js?v=0.2-terrain-1");
+    const { createWorld } = await import(
+      "./tests/helpers/legacy-world.js?v=0.3"
+    );
     const w = createWorld();
     w.wars = {};
     w.characters.forEach((c) => (c.treasury = 0));

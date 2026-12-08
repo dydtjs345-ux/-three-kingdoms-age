@@ -42,7 +42,7 @@ try {
   await page.locator('[data-action=start][data-faction="0"]').click();
   await page.evaluate(() => window.__game.pauseWorld());
   await page.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.2-terrain-1");
+    const { assets } = await import("./src/resources.js?v=0.3");
     return (
       assets.ready("ui.menu.map") &&
       assets.ready("terrain.tree.0") &&
@@ -56,23 +56,20 @@ try {
   await page.locator("[data-nav=estate]").click();
   assert.ok(await page.locator('[data-asset="building.farm"] canvas').count());
   const result = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.2-terrain-1"),
+    const { assets } = await import("./src/resources.js?v=0.3"),
       { AssetManager, browserImage } = await import(
-        "./src/graphics/asset-manager.js?v=0.2-terrain-1"
+        "./src/graphics/asset-manager.js?v=0.3"
       ),
-      { createBattleRenderer } = await import(
-        "./src/render.js?v=0.2-terrain-1"
-      ),
-      { battleView, mapView } = await import(
-        "./src/presentation.js?v=0.2-terrain-1"
-      ),
-      { createBattle, stepBattle } = await import(
-        "./src/battle.js?v=0.2-terrain-1"
-      );
+      { createBattleRenderer } = await import("./src/render.js?v=0.3"),
+      { battleView, mapView } = await import("./src/presentation.js?v=0.3"),
+      { createBattle, stepBattle } = await import("./src/battle.js?v=0.3");
     const assert = (condition, message) => {
       if (!condition) throw Error(message);
     };
-    const w = window.__game.world,
+    const { createWorld } = await import(
+      "./tests/helpers/legacy-world.js?v=0.3"
+    );
+    const w = createWorld(),
       b = createBattle(
         w,
         [w.armies[0]],
@@ -197,7 +194,7 @@ try {
   // Replacing terrain rebuilds the cached map, without a new turn or state mutation.
   await page.locator("#panelClose").click();
   const changed = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.2-terrain-1");
+    const { assets } = await import("./src/resources.js?v=0.3");
     const before = JSON.stringify(window.__game.world),
       old = document.querySelector("#map").toDataURL();
     assets.configure({

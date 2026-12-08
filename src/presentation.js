@@ -1,7 +1,7 @@
 // Read-only boundary: rule-derived values are computed here, never by a renderer.
-import { ownerFaction, strength } from "./world.js?v=0.2-terrain-1";
-import { marchPlan } from "./orders.js?v=0.2-terrain-1";
-import { marchPosition, remainingTurns } from "./movement.js?v=0.2-terrain-1";
+import { ownerFaction, strength } from "./world.js?v=0.3";
+import { marchPlan } from "./orders.js?v=0.3";
+import { marchPosition, remainingTurns } from "./movement.js?v=0.3";
 export function mapView(
   w,
   activeArmyId,
@@ -25,6 +25,11 @@ export function mapView(
     player: w.player,
     settlements: w.settlements.map((s) => ({
       id: s.id,
+      stage: s.development?.stage || 0,
+      site: s.defenses?.site,
+      fortLevel: s.fort.level,
+      routes: [...(s.tradeRoutes || [])],
+      managed: s.administrator === w.player,
       name: s.name,
       x: s.x,
       y: s.y,

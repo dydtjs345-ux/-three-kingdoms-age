@@ -59,13 +59,13 @@ try {
   await state(() => window.__game.pauseWorld());
   assert.ok(
     appModules.length >= 10 &&
-      appModules.every((u) =>
-        ["0.2-terrain-1"].includes(u.searchParams.get("v")),
-      ),
+      appModules.every((u) => ["0.3"].includes(u.searchParams.get("v"))),
     "all app modules are versioned against stale v0.1 caches",
   );
   await state(async () => {
-    const { createWorld } = await import("./src/world.js");
+    const { createWorld } = await import(
+      "./tests/helpers/legacy-world.js?v=0.3"
+    );
     const w = createWorld();
     w.wars = {};
     w.characters.find((c) => c.id === "r4").treasury = 0;
@@ -152,15 +152,19 @@ try {
     await state(() => window.__game.world.settlements[2].manpower),
     men - 100,
   );
-  await page.locator("[data-action=recruit][data-type=militia]").click();
+  await page.locator("[data-tab=army]").click();
+  await page.locator("[data-action=openMuster]").click();
+  await page.locator("#musterLevies").fill("100");
+  await page.locator("[data-action=confirmMuster]").click();
   assert.equal(
     await state(() => window.__game.world.settlements[2].manpower),
     men - 200,
   );
   assert.equal(
     await state(() => window.__game.world.settlements[2].recruitQueue.length),
-    2,
+    1,
   );
+  await nav("army");
   await page.locator("[data-tab=army]").click();
   await page.locator("#holdingSelect").selectOption("gungnae");
   const id = await state(
@@ -246,7 +250,9 @@ try {
   });
   // A running world also accepts a finished battle without another player input.
   await state(async () => {
-    const { createWorld } = await import("./src/world.js");
+    const { createWorld } = await import(
+      "./tests/helpers/legacy-world.js?v=0.3"
+    );
     window.__game.setWorld(createWorld());
   });
   await page.locator("#spectateBtn").click();

@@ -29,6 +29,7 @@ export const unitLooks = {
 };
 export const buildingGlyphs = {
   farm: "▧",
+  irrigation: "水",
   pasture: "♧",
   stable: "♞",
   mine: "◆",
@@ -75,6 +76,8 @@ for (let mask = 1; mask < 16; mask++)
   );
 add("terrain.grass", "terrain", [64, 32], [0.5, 0.5]);
 for (const f of Object.keys(styles)) {
+  for (const kind of ["wall", "mountainFort", "fortress", "gate"])
+    add(`defense.${f}.${kind}`, "buildings", [96, 64], [0.5, 0.85]);
   add(`army.${f}`, "units", [96, 96], [0.5, 0.9]);
   for (const k of ["capital", "city", "village", "fort"])
     add(`settlement.${f}.${k}`, "settlements", [96, 80]);

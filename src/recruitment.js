@@ -1,17 +1,18 @@
-import { UNITS, faction } from "./data.js?v=0.2-terrain-1";
-import { commander, atWar } from "./characters.js?v=0.2-terrain-1";
+import { UNITS, faction } from "./data.js?v=0.3";
+import { commander, atWar } from "./characters.js?v=0.3";
 import {
-  armyAt,
+  allUnits,
+  canManage,
   makeUnit,
   settlement,
   availablePopulation,
-} from "./world.js?v=0.2-terrain-1";
-import { fail } from "./economy.js?v=0.2-terrain-1";
-export function recruit(w, owner, id, type) {
+} from "./world.js?v=0.3";
+import { fail } from "./economy.js?v=0.3";
+export function recruit(w, owner, id, type, count = 100) {
   const s = settlement(w, id),
     c = commander(w, owner),
     d = UNITS[type];
-  if (!s || s.owner !== owner || !d)
+  if (!s || !canManage(w, owner, s) || !d)
     return fail("직할령에서만 모집할 수 있습니다.");
   if (
     d.militia &&
@@ -22,8 +23,11 @@ export function recruit(w, owner, id, type) {
     return fail("평화 중에는 향병을 동원하지 않습니다.");
   if (d.tradition && !c.traditions.includes(d.tradition))
     return fail("보유한 군사 전통과 맞지 않습니다.");
+  if (!Number.isInteger(count) || count < 25 || count > 500 || count % 25)
+    return fail("모집 인원은 25명 단위, 최대500명입니다.");
+  const squads = Math.ceil(count / 100);
   const barracks = s.slots.find((b) => b?.type === "barracks")?.level || 0;
-  if (s.recruitQueue.filter((q) => !q.merc).length >= barracks)
+  if (s.recruitQueue.filter((q) => !q.merc).length + squads > barracks)
     return fail("병영의 동시 훈련 한도를 초과했습니다.");
   if (d.facility && !s.slots.some((b) => b?.type === d.facility))
     return fail(
@@ -32,17 +36,19 @@ export function recruit(w, owner, id, type) {
   const stable = s.slots.find((b) => b?.type === "stable")?.level || 0;
   if (
     d.horses &&
-    s.recruitQueue.filter((q) => UNITS[q.type].horses).length >= stable
+    s.recruitQueue.filter((q) => UNITS[q.type].horses).length + squads > stable
   )
     return fail("마구간 훈련 한도 초과");
-  if (s.manpower < 100 || availablePopulation(w, s) < 100)
+  if (s.manpower < count || availablePopulation(w, s) < count)
     return fail("가용 인구 100명이 필요합니다.");
-  const cost = Math.round(d.cost * (faction(c.faction).equipment || 1));
+  const cost = Math.round(
+    (d.cost * (faction(c.faction).equipment || 1) * count) / 100,
+  );
   const resources = {
-    grain: 25,
-    iron: d.iron || 0,
-    horses: d.horses || 0,
-    timber: d.timber || 0,
+    grain: Math.ceil(count * 0.25),
+    iron: Math.ceil(((d.iron || 0) * count) / 100),
+    horses: Math.ceil(((d.horses || 0) * count) / 100),
+    timber: Math.ceil(((d.timber || 0) * count) / 100),
   };
   if (
     c.treasury < cost ||
@@ -50,16 +56,17 @@ export function recruit(w, owner, id, type) {
   )
     return fail("금 또는 모집 물자가 부족합니다.");
   c.treasury -= cost;
-  s.manpower -= 100;
+  s.manpower -= count;
   for (const [r, n] of Object.entries(resources)) s.stock[r] -= n;
-  s.recruitQueue.push({
-    type,
-    count: 100,
-    owner,
-    remaining: d.militia
-      ? Math.max(1, 2 + (faction(c.faction).mobilize || 0))
-      : d.turns,
-  });
+  for (let n = count; n > 0; n -= 100)
+    s.recruitQueue.push({
+      type,
+      count: Math.min(100, n),
+      owner,
+      remaining: d.militia
+        ? Math.max(1, 2 + (faction(c.faction).mobilize || 0))
+        : d.turns,
+    });
   return { ok: true };
 }
 export function hireMercenary(
@@ -74,7 +81,7 @@ export function hireMercenary(
     f = faction(c.faction);
   if (
     !s ||
-    s.owner !== owner ||
+    !canManage(w, owner, s) ||
     !["wa", "regional"].includes(pool) ||
     !(pool === "wa" ? ["sword", "archer"] : ["light", "spear"]).includes(type)
   )
@@ -82,10 +89,7 @@ export function hireMercenary(
   if (pool === "wa" && !["baekje", "gaya"].includes(c.faction))
     return fail("왜 교역망은 백제·가야만 접근합니다.");
   const count =
-    w.armies
-      .filter((a) => a.owner === owner)
-      .flatMap((a) => a.units)
-      .filter((u) => u.merc).length +
+    allUnits(w).filter((u) => u.owner === owner && u.merc).length +
     w.settlements
       .flatMap((s) => s.recruitQueue)
       .filter((q) => q.owner === owner && q.merc).length;
@@ -106,64 +110,79 @@ export function hireMercenary(
   return { ok: true };
 }
 export function recruitmentTurn(w) {
-  const existingContracts = new Set(
-    w.armies
-      .flatMap((a) => a.units)
+  const existing = new Set(
+    allUnits(w)
       .filter((u) => u.merc)
       .map((u) => u.id),
   );
   for (const s of w.settlements) {
     const next = [];
     for (const q of s.recruitQueue) {
-      if (q.owner !== s.owner) {
+      if (!canManage(w, q.owner, s)) {
         if (q.merc) w.mercPools[q.merc.pool] += q.count;
-        else
-          s.manpower = Math.min(
-            availablePopulation(w, s) + q.count,
-            s.manpower + q.count,
-          );
+        else s.manpower += q.count;
         continue;
       }
       if (--q.remaining <= 0) {
-        armyAt(w, q.owner, s.id).units.push(
-          makeUnit(w, q.type, s.id, q.merc ? { merc: q.merc } : {}),
+        s.forces.reserve.push(
+          makeUnit(w, q.type, s.id, {
+            strength: q.count,
+            owner: q.owner,
+            ...(q.merc ? { merc: q.merc } : {}),
+          }),
         );
-        w.log.unshift(`${s.name}: ${UNITS[q.type].name} 100명 도착`);
+        w.log.unshift(
+          `${s.name}: ${UNITS[q.type].name} ${q.count}명 훈련 완료 (미동원)`,
+        );
       } else next.push(q);
     }
     s.recruitQueue = next;
+    for (const u of [...s.forces.convalescent]) {
+      const n = Math.min(u.wounded, 8);
+      u.wounded -= n;
+      s.manpower += n;
+    }
+    s.forces.convalescent = s.forces.convalescent.filter((u) => u.wounded > 0);
   }
-  for (const a of w.armies) {
-    const c = commander(w, a.owner);
-    for (const u of [...a.units])
+  const containers = [
+    ...w.armies.map((a) => a.units),
+    ...w.settlements.flatMap((s) => [s.forces.reserve, s.forces.garrison]),
+  ];
+  for (const list of containers)
+    for (let i = list.length - 1; i >= 0; i--) {
+      const u = list[i],
+        c = commander(w, u.owner);
       if (
-        u.type === "militia" &&
-        !w.characters.some(
-          (other) => other.alive && atWar(w, c.faction, other.faction),
-        )
-      )
-        disband(w, a.owner, a.id, u.id);
-    a.units = a.units.filter((u) => {
-      if (!u.merc || !existingContracts.has(u.id)) return true;
-      if (--u.merc.months <= 0 || c.arrears >= 2) {
+        u.merc &&
+        existing.has(u.id) &&
+        (--u.merc.months <= 0 || c.arrears >= 2)
+      ) {
         w.mercPools[u.merc.pool] += u.strength + u.wounded;
-        w.log.unshift(`${c.name}: 용병 계약 종료`);
-        return false;
+        list.splice(i, 1);
       }
-      return true;
-    });
-  }
+    }
+  w.armies = w.armies.filter((a) =>
+    a.units.some((u) => u.strength + u.wounded > 0),
+  );
 }
 export function disband(w, owner, armyId, unitId) {
   const a = w.armies.find((a) => a.id === armyId && a.owner === owner),
     u = a?.units.find((u) => u.id === unitId);
   if (!u) return fail("부대 없음");
+  if (
+    w.pendingBattle ||
+    a.order ||
+    a.location !== u.home ||
+    !canManage(w, owner, settlement(w, u.home))
+  )
+    return fail("안전한 본거지에서만 복무 해제할 수 있습니다.");
   if (u.merc) w.mercPools[u.merc.pool] += u.strength + u.wounded;
   else {
     const s = settlement(w, u.home);
     s.manpower += u.strength + u.wounded;
   }
   a.units = a.units.filter((x) => x !== u);
+  if (!a.units.length) w.armies = w.armies.filter((x) => x !== a);
   return { ok: true };
 }
 export function replenish(w, owner, armyId, unitId) {
@@ -180,7 +199,7 @@ export function replenish(w, owner, armyId, unitId) {
     s.manpower,
     availablePopulation(w, s),
   );
-  if (a.location !== s.id || s.owner !== owner || n <= 0)
+  if (a.location !== s.id || !canManage(w, owner, s) || n <= 0)
     return fail("본거지에서 가용 인구가 필요합니다.");
   const gold = Math.ceil((d.cost * 0.45 * n) / 100);
   const resources = {

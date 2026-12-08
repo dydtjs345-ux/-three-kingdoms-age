@@ -1,31 +1,122 @@
-import { applyGeography } from "./geography.js?v=0.2-terrain-1";
-import { normalizeMarch } from "./movement.js?v=0.2-terrain-1";
+import { applyGeography } from "./geography.js?v=0.3";
+import { normalizeMarch } from "./movement.js?v=0.3";
+import { createWorld, allUnits } from "./world.js?v=0.3";
+import { foundationFields, slotCapacity } from "./settlements.js?v=0.3";
 export const SAVE_KEY = "age-of-dynasties-v1";
-export function serialize(w) {
-  return JSON.stringify(w);
+export const serialize = (w) => JSON.stringify(w);
+export function migrate(w) {
+  const oldVersion = w.version;
+  if (oldVersion === 3) return w;
+  const base = createWorld(w.player);
+  w.treaties ??= {};
+  w.regions = base.regions;
+  w.dynasties = base.dynasties;
+  w.offices = base.offices;
+  w.titles = base.titles;
+  w.demography ??= { migrationPool: 25000 };
+  w.settings ??= { demography: true };
+  w.roads ??= {};
+  for (const c of base.characters)
+    if (!w.characters.some((o) => o.id === c.id)) w.characters.push(c);
+  for (const c of w.characters) {
+    const template = base.characters.find((t) => t.id === c.id);
+    c.officeType ??= template?.officeType || "administrator";
+    c.officeId ??= `office:${c.id}`;
+    c.dynastyId ??= template?.dynastyId || `house:${c.faction}:administrator`;
+    c.influence ??= 0;
+    c.spouses ??= [];
+  }
+  const oldCount = w.settlements.length;
+  for (const s of w.settlements) foundationFields(s);
+  for (const s of base.settlements)
+    if (!w.settlements.some((o) => o.id === s.id)) {
+      s.forces = { reserve: [], garrison: [], convalescent: [], prisoners: [] };
+      s.manpower = Math.floor(s.population * 0.1);
+      w.settlements.push(s);
+    }
+  for (const s of w.settlements) {
+    const template = base.settlements.find((t) => t.id === s.id);
+    s.geo ??= template?.geo;
+    s.neighbors = [
+      ...new Set([...s.neighbors, ...(template?.neighbors || [])]),
+    ];
+    s.tradeRoutes ??= template?.tradeRoutes || [];
+    for (const n of s.tradeRoutes)
+      w.roads[[s.id, n].sort().join(":")] ??= { kind: "track", quality: 1 };
+  }
+  const involved = new Set(
+      w.pendingBattle?.sides.flatMap((s) => s.armyIds) || [],
+    ),
+    retained = [];
+  let returned = 0;
+  for (const a of w.armies) {
+    for (const u of a.units) u.owner ??= a.owner;
+    if (
+      a.order ||
+      involved.has(a.id) ||
+      a.name ||
+      a.units.some((u) => u.home !== a.location) ||
+      a.retreatUntil >= w.turn
+    ) {
+      a.mobilized = true;
+      a.source ??= a.units[0]?.home || a.location;
+      a.readyTurn ??= w.turn;
+      a.createdTurn ??= w.turn;
+      retained.push(a);
+    } else
+      for (const u of a.units) {
+        w.settlements.find((s) => s.id === u.home).forces.reserve.push(u);
+        returned += u.strength + u.wounded;
+      }
+  }
+  w.armies = retained;
+  applyGeography(w);
+  for (const a of w.armies) if (a.order) a.order = normalizeMarch(w, a);
+  for (const t of w.titles) {
+    const s = w.settlements.find((s) => s.id === t.settlement);
+    t.holder = s.owner;
+    t.administrator = s.administrator;
+  }
+  w.version = 3;
+  w.mapRevision = 3;
+  w.ended = false;
+  w.migration = {
+    fromVersion: oldVersion,
+    returnedTroops: returned,
+    retainedArmies: retained.length,
+    addedSettlements: w.settlements.length - oldCount,
+    note: "이동·명명·전투 중 군단은 유지, 본거지의 초기 정지 군단은 미동원 상비군으로 전환",
+  };
+  return w;
 }
 export function deserialize(raw) {
   const w = JSON.parse(raw);
   if (
-    ![1, 2].includes(w.version) ||
+    ![1, 2, 3].includes(w.version) ||
     !Array.isArray(w.settlements) ||
     !Number.isFinite(w.rng) ||
-    w.settlements.some((s) => s.slots?.length !== 4)
+    w.settlements.some((s) => !Array.isArray(s.slots) || s.slots.length < 4)
   )
-    throw new Error("지원하지 않거나 손상된 저장 파일");
-  if (w.version === 1) {
-    w.version = 2;
-    w.treaties ??= {};
-    applyGeography(w);
+    throw Error("지원하지 않거나 손상된 저장 파일");
+  migrate(w);
+  for (const s of w.settlements) {
+    foundationFields(s);
+    if (s.slots.length > slotCapacity(s))
+      throw Error("발전 단계와 건축 슬롯이 맞지 않는 저장 파일");
   }
-  for (const a of w.armies || []) if (a.order) a.order = normalizeMarch(w, a);
+  const ids = allUnits(w).map((u) => u.id);
+  if (new Set(ids).size !== ids.length)
+    throw Error("병력 ID가 중복된 저장 파일");
   return w;
 }
 export function save(w, storage = localStorage) {
   const previous = storage.getItem(SAVE_KEY);
-  if (previous && !storage.getItem(`${SAVE_KEY}-backup`)) {
+  if (previous) {
     try {
-      if (JSON.parse(previous).version === 1)
+      const version = JSON.parse(previous).version;
+      if (version < 3 && !storage.getItem(`${SAVE_KEY}-pre-v3`))
+        storage.setItem(`${SAVE_KEY}-pre-v3`, previous);
+      if (version === 1 && !storage.getItem(`${SAVE_KEY}-backup`))
         storage.setItem(`${SAVE_KEY}-backup`, previous);
     } catch {}
   }

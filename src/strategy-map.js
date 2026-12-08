@@ -1,14 +1,22 @@
-import { style as faction } from "./graphics/catalog.js?v=0.2-assets-1";
-import { assets } from "./resources.js?v=0.2-assets-1";
-import { COAST } from "./map-data.js?v=0.2";
+import { style as faction } from "./graphics/catalog.js?v=0.2-terrain-1";
+import { assets } from "./resources.js?v=0.2-terrain-1";
+import { COAST } from "./map-data.js?v=0.2-terrain-1";
 import {
   MAP_W as W,
   MAP_H as H,
   project,
   RIVERS,
   CAPITALS,
-} from "./geography.js?v=0.2";
-import { drawNature, drawTown } from "./atlas.js?v=0.2-assets-1";
+} from "./geography.js?v=0.2-terrain-1";
+import { drawNature, drawTown } from "./atlas.js?v=0.2-terrain-1";
+import {
+  groundTiles,
+  riverTiles,
+  terrainObjects,
+  depthSort,
+  insideLand,
+} from "./graphics/terrain-layout.js?v=0.2-terrain-1";
+import { armySprite } from "./graphics/army-placeholders.js?v=0.2-terrain-1";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",
@@ -29,6 +37,9 @@ const colorTerrain = {
   mountain: "#9ba98c",
 };
 const land = COAST.map(project);
+const tiles = groundTiles(W, H),
+  rivers = riverTiles(RIVERS.map((r) => r.points.map(project))),
+  decor = terrainObjects(tiles, land);
 function poly(g, p, fill) {
   g.beginPath();
   p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -80,70 +91,47 @@ function terrain() {
   g.save();
   landPath(g);
   g.clip();
-  // Low-resolution texture layer, then cached quarter-view terrain atlas.
-  assets.tile(g, "terrain.ground", 0, 0, W, H);
-  for (let i = 0; i < 14500; i++) {
-    const x = r() * W,
-      y = r() * H;
-    g.fillStyle = ["#aebf89", "#c8cf9e", "#b6c48c", "#a5b886"][i % 4];
-    g.fillRect(Math.floor(x / 3) * 3, Math.floor(y / 3) * 3, 2 + r() * 5, 2);
-  }
-  for (let i = 0; i < 1400; i++) {
-    const lon = 116 + r() * 18,
-      lat = 33 + r() * 14,
-      p = project([lon, lat]);
-    if (
-      (lon > 127 && lat > 37) ||
-      (lat > 42.5 && lon > 121) ||
-      (lon > 120 && lon < 123 && lat < 41)
-    )
-      drawNature(g, "tree", i % 3, p[0] - 12, p[1] - 25, 24, 23);
-  }
-  const ridges = [
-    [
-      [128.1, 42],
-      [128.4, 41],
-      [128.1, 40.2],
-      [128.2, 39.2],
-      [128.65, 38.2],
-      [128.8, 37.4],
-      [128.6, 36.6],
-      [128.2, 36],
-      [127.7, 35.6],
-    ],
-    [
-      [127.7, 42.4],
-      [127.4, 43],
-      [127.2, 43.8],
-      [126.8, 44.5],
-    ],
-    [
-      [122.2, 41],
-      [121.8, 40.6],
-      [121.5, 40.1],
-    ],
-  ];
-  for (const ridge of ridges)
-    for (let k = 0; k < ridge.length - 1; k++) {
-      const a = project(ridge[k]),
-        b = project(ridge[k + 1]);
-      for (let t = 0; t < 1; t += 0.5) {
-        const x = a[0] + (b[0] - a[0]) * t + (r() - 0.5) * 16,
-          y = a[1] + (b[1] - a[1]) * t;
-        drawNature(g, "mountain", 0, x - 24, y - 40 + (r() - 0.5) * 8, 48, 40);
-      }
+  // Edge-to-edge diamond lattice; rectangular repetition leaves transparent gaps.
+  if (assets.ready("terrain.grass"))
+    for (const t of tiles)
+      assets.draw(g, "terrain.grass", t.x - 32, t.y - 16, 64, 32);
+  else {
+    assets.tile(g, "terrain.ground", 0, 0, W, H);
+    for (let i = 0; i < 14500; i++) {
+      g.fillStyle = ["#aebf89", "#c8cf9e", "#b6c48c", "#a5b886"][i % 4];
+      g.fillRect(
+        Math.floor((r() * W) / 3) * 3,
+        Math.floor((r() * H) / 3) * 3,
+        2 + r() * 5,
+        2,
+      );
     }
-  for (const river of RIVERS) {
-    const pts = river.points.map(project);
-    g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.strokeStyle = "#7dafa0";
-    g.lineWidth = 6;
-    g.stroke();
-    g.strokeStyle = "#80b5b0";
-    g.lineWidth = 3;
-    g.stroke();
   }
+  const connectedRivers = rivers.every((t) =>
+    assets.ready(`terrain.river.${t.mask.toString(16).padStart(2, "0")}`),
+  );
+  if (connectedRivers)
+    for (const t of rivers)
+      assets.draw(
+        g,
+        `terrain.river.${t.mask.toString(16).padStart(2, "0")}`,
+        t.x - 32,
+        t.y - 16,
+        64,
+        32,
+      );
+  else
+    for (const river of RIVERS) {
+      const pts = river.points.map(project);
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.strokeStyle = "#7dafa0";
+      g.lineWidth = 6;
+      g.stroke();
+      g.strokeStyle = "#80b5b0";
+      g.lineWidth = 3;
+      g.stroke();
+    }
   g.restore();
   // Jeju and small offshore islands, geographical embellishments, not graph nodes.
   for (const [lon, lat, s] of [
@@ -331,13 +319,189 @@ export function createMapRenderer(
     }
     c.restore();
   }
-  function render() {
+  let lastTurn = null,
+    lastPositions = new Map(),
+    animations = new Map(),
+    motionFrame = 0,
+    lastMotionDraw = 0,
+    frames = 0,
+    markers = [],
+    objectOrder = [];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function animatedPosition(a, now) {
+    const motion = animations.get(a.id);
+    if (!motion) return a.position;
+    const t = Math.min(1, Math.max(0, (now - motion.start) / 440)),
+      ease = t * t * (3 - 2 * t);
+    if (t === 1) {
+      animations.delete(a.id);
+      return a.position;
+    }
+    return {
+      x: motion.from.x + (a.position.x - motion.from.x) * ease,
+      y: motion.from.y + (a.position.y - motion.from.y) * ease,
+    };
+  }
+  function syncMotion(w) {
+    const now = performance.now();
+    if (
+      lastTurn !== null &&
+      w.turn === lastTurn + 1 &&
+      !reduceMotion &&
+      !document.hidden
+    ) {
+      for (const a of w.armies) {
+        const old = lastPositions.get(a.id);
+        if (
+          old &&
+          Math.hypot(old.x - a.position.x, old.y - a.position.y) > 0.01
+        ) {
+          const prior = animations.get(a.id);
+          let from = old;
+          if (prior) {
+            const t = Math.min(1, (now - prior.start) / 440);
+            from = {
+              x: prior.from.x + (old.x - prior.from.x) * t,
+              y: prior.from.y + (old.y - prior.from.y) * t,
+            };
+          }
+          animations.set(a.id, { from, start: now });
+        }
+      }
+    } else if (lastTurn !== w.turn) animations.clear();
+    lastTurn = w.turn;
+    lastPositions = new Map(w.armies.map((a) => [a.id, { ...a.position }]));
+  }
+  function animate() {
+    if (motionFrame || !animations.size || document.hidden) return;
+    motionFrame = requestAnimationFrame((now) => {
+      motionFrame = 0;
+      if (now - lastMotionDraw >= 1000 / 30) {
+        lastMotionDraw = now;
+        dirty = true;
+        render(now);
+      } else animate();
+    });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      cancelAnimationFrame(motionFrame);
+      motionFrame = 0;
+      animations.clear();
+    } else {
+      dirty = true;
+      render();
+    }
+  });
+  const markerOffsets = new Map();
+  const landLookup = new Map();
+  const landAt = (x, y) => {
+    const key = `${Math.round(x / 8)},${Math.round(y / 8)}`;
+    if (!landLookup.has(key)) {
+      if (landLookup.size > 8192) landLookup.clear();
+      landLookup.set(key, insideLand(x, y, land));
+    }
+    return landLookup.get(key);
+  };
+  function layoutArmies(w, m, now) {
+    const occupied = [],
+      out = [],
+      size = Math.max(42, Math.min(64, m.scale * 76));
+    const armies = w.armies
+      .filter((a) => a.strength > 0)
+      .sort(
+        (a, b) =>
+          (b.id === activeArmy) - (a.id === activeArmy) ||
+          a.id.localeCompare(b.id),
+      );
+    for (const a of armies) {
+      const lockedOffset = animations.has(a.id) && markerOffsets.get(a.id);
+      const p = animatedPosition(a, now),
+        origin = { x: p.x * m.scale + m.ox, y: p.y * m.scale + m.oy };
+      if (
+        origin.x < -110 ||
+        origin.x > width + 110 ||
+        origin.y < -110 ||
+        origin.y > height + 110
+      )
+        continue;
+      let best = null;
+      for (let n = 0; n < (lockedOffset ? 1 : 30); n++) {
+        const ring = Math.ceil(n / 8),
+          angle = (n * Math.PI) / 4,
+          dx = lockedOffset
+            ? lockedOffset.x - 40
+            : n
+              ? Math.cos(angle) * ring * 28
+              : 0,
+          dy = lockedOffset
+            ? lockedOffset.y - 14
+            : n
+              ? Math.sin(angle) * ring * 25
+              : 0,
+          x = origin.x + 40 + dx,
+          y = origin.y + 14 + dy,
+          rect = { x: x - 38, y: y - size * 0.9, w: 76, h: size * 0.9 + 25 };
+        let score = (dx * dx + dy * dy) * 0.03;
+        if (!landAt((x - m.ox) / m.scale, (y - m.oy) / m.scale)) score += 20000;
+        for (const r of occupied)
+          score +=
+            Math.max(
+              0,
+              Math.min(rect.x + rect.w, r.x + r.w) - Math.max(rect.x, r.x),
+            ) *
+            Math.max(
+              0,
+              Math.min(rect.y + rect.h, r.y + r.h) - Math.max(rect.y, r.y),
+            ) *
+            3;
+        if (x < 20 || x > width - 20 || y < 30 || y > height - 28)
+          score += 3000;
+        if (!best || score < best.score) best = { x, y, rect, score };
+      }
+      markerOffsets.set(a.id, { x: best.x - origin.x, y: best.y - origin.y });
+      occupied.push(best.rect);
+      out.push({
+        a,
+        p,
+        origin,
+        x: (best.x - m.ox) / m.scale,
+        y: (best.y - m.oy) / m.scale,
+        sx: best.x,
+        sy: best.y,
+        size,
+      });
+    }
+    return out;
+  }
+  function routeLine(w, a, path, preview = false) {
+    let from = a.position;
+    g.beginPath();
+    g.moveTo(from.x, from.y);
+    for (const id of path) {
+      const t = w.settlements.find((s) => s.id === id);
+      if (t) g.lineTo(t.x, t.y);
+    }
+    const scale = metrics().scale;
+    g.strokeStyle = preview
+      ? "#fff5b4"
+      : a.owner === w.player
+        ? "#ffe59c"
+        : faction(a.faction).light;
+    g.lineWidth = (preview ? 3 : 2) / scale;
+    g.setLineDash([6 / scale, 4 / scale]);
+    g.stroke();
+    g.setLineDash([]);
+  }
+  function render(now = performance.now()) {
     if (!dirty || width <= 0 || height <= 0) return;
     dirty = false;
+    frames++;
     const w = getScene();
     layer(w);
     const m = metrics(),
-      scale = m.scale;
+      scale = m.scale,
+      active = w.armies.find((a) => a.id === activeArmy);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = false;
     g.fillStyle = "#438b91";
@@ -346,36 +510,98 @@ export function createMapRenderer(
     g.scale(scale, scale);
     g.drawImage(bg, 0, 0);
     g.drawImage(overlay, 0, 0);
-    const active = w.armies.find((a) => a.id === activeArmy);
+    for (const a of w.armies.filter((a) => a.order))
+      routeLine(w, a, [a.order.to, ...a.order.route]);
+    if (w.preview && active) routeLine(w, active, w.preview.path, true);
+    markers = layoutArmies(w, m, now);
     armyHits = [];
-    for (const s of w.settlements) {
-      if (
-        s.x * scale + m.ox < -100 ||
-        s.x * scale + m.ox > width + 100 ||
-        s.y * scale + m.oy < -100 ||
-        s.y * scale + m.oy > height + 100
-      )
+    const visible = (x, y) =>
+      x * scale + m.ox >= -110 &&
+      x * scale + m.ox <= width + 110 &&
+      y * scale + m.oy >= -110 &&
+      y * scale + m.oy <= height + 110;
+    const objects = [
+      ...decor
+        .filter(
+          (d) =>
+            visible(d.x, d.y) &&
+            !w.settlements.some((s) => Math.hypot(s.x - d.x, s.y - d.y) < 34),
+        )
+        .map((d) => ({ ...d, type: "decor" })),
+      ...w.settlements
+        .filter((s) => visible(s.x, s.y))
+        .map((s) => ({ ...s, type: "settlement" })),
+      ...markers.map((marker) => ({
+        id: marker.a.id,
+        x: marker.x,
+        y: marker.y,
+        type: "army",
+        marker,
+      })),
+    ];
+    objectOrder = depthSort(objects);
+    for (const o of objectOrder) {
+      if (o.type === "decor") {
+        const height = (80 * 64) / 96;
+        drawNature(
+          g,
+          o.kind,
+          o.variant,
+          o.x - 32,
+          o.y + 16 - height * 0.85,
+          64,
+          height,
+        );
         continue;
-      const f = faction(s.faction),
-        chosen = s.id === selected,
-        capital = CAPITALS.includes(s.id),
-        detail = scale > 0.65,
-        iconSize = Math.max(capital ? 55 : 38, (capital ? 30 : 20) / scale);
-      if (detail) {
-        g.save();
-        poly(g, land);
-        g.clip();
-        drawNature(g, "farm", 0, s.x - 43, s.y + 8, 45, 31);
-        g.restore();
       }
+      if (o.type === "army") {
+        const { a, p, x, y, sx, sy, size, origin } = o.marker,
+          sz = size / scale;
+        if (Math.hypot(sx - origin.x, sy - origin.y) > 35) {
+          g.strokeStyle = faction(a.faction).light;
+          g.lineWidth = 1 / scale;
+          g.beginPath();
+          g.moveTo(p.x, p.y);
+          g.lineTo(x, y);
+          g.stroke();
+        }
+        if (a.id === activeArmy) {
+          g.strokeStyle = "#ffe3a0";
+          g.lineWidth = 2 / scale;
+          g.beginPath();
+          g.ellipse(x, y, sz * 0.43, sz * 0.15, 0, 0, Math.PI * 2);
+          g.stroke();
+        }
+        assets.draw(g, `army.${a.faction}`, x - sz / 2, y - sz * 0.9, sz, sz, {
+          fallback: () => armySprite(a.faction),
+          state: a.order ? "advance" : "idle",
+          time: w.turn,
+        });
+        armyHits.push({
+          id: a.id,
+          owner: a.owner,
+          location: a.location,
+          x: sx,
+          y: sy - size * 0.45,
+          w: size,
+          h: size,
+        });
+        continue;
+      }
+      const s = o,
+        f = faction(s.faction),
+        capital = CAPITALS.includes(s.id),
+        chosen = s.id === selected,
+        iconSize = Math.max(capital ? 55 : 38, (capital ? 30 : 20) / scale);
+      if (scale > 0.65) drawNature(g, "farm", 0, s.x - 43, s.y + 8, 45, 31);
       if (active && w.reachable.has(s.id)) {
         g.fillStyle = s.faction === active.faction ? "#b0d1a96b" : "#da9a5866";
         g.beginPath();
         g.ellipse(s.x, s.y, 22 / scale, 12 / scale, 0, 0, Math.PI * 2);
         g.fill();
       }
-      if (chosen) {
-        g.strokeStyle = "#f9e6a1";
+      if (chosen || s.siege) {
+        g.strokeStyle = chosen ? "#f9e6a1" : "#f6a17b";
         g.lineWidth = 2 / scale;
         g.beginPath();
         g.ellipse(
@@ -398,106 +624,54 @@ export function createMapRenderer(
         iconSize,
         iconSize * 0.84,
       );
+    }
+    // Labels are a separate HUD pass so an object cannot paint over text.
+    for (const s of objects.filter((o) => o.type === "settlement")) {
+      const capital = CAPITALS.includes(s.id),
+        chosen = s.id === selected;
       if (capital || chosen || scale > 0.9) {
-        const fs = Math.max(12, 10 / scale),
-          label = s.name;
+        const fs = 11 / scale;
         g.font = `600 ${fs}px system-ui`;
         g.textAlign = "center";
-        const tw = g.measureText(label).width + 14 / scale;
+        const label = `${capital ? "♛ " : ""}${s.name}`,
+          tw = g.measureText(label).width + 8 / scale,
+          y = s.y + 14 / scale;
         g.fillStyle = chosen ? "#213a32ed" : "#edf0d6ed";
-        g.fillRect(s.x - tw / 2, s.y + iconSize * 0.13, tw, fs + 7 / scale);
+        g.fillRect(s.x - tw / 2, y, tw, 15 / scale);
         g.fillStyle = chosen ? "#ffe6a1" : "#253c34";
-        g.fillText(
-          `${capital ? "♛ " : ""}${label}`,
-          s.x,
-          s.y + iconSize * 0.13 + fs + 1 / scale,
-        );
+        g.fillText(label, s.x, y + 11 / scale);
       }
-      if (mode === "resources") {
-        g.font = `600 ${11 / scale}px system-ui`;
+      if (mode === "resources" || mode === "terrain") {
+        g.font = `600 ${10 / scale}px system-ui`;
         g.fillStyle = "#fcf1c2";
         g.textAlign = "center";
         g.fillText(
-          s.natural.map((r) => resourceGlyph[r]).join(" · "),
+          mode === "resources"
+            ? s.natural.map((r) => resourceGlyph[r]).join(" · ")
+            : { plain: "평야", forest: "삼림", mountain: "산악" }[s.terrain],
           s.x,
-          s.y + iconSize * 0.13 + 27 / scale,
+          s.y + 40 / scale,
         );
       }
-      if (mode === "terrain") {
-        g.font = `${10 / scale}px system-ui`;
-        g.fillStyle = "#f3efd0";
-        g.textAlign = "center";
-        g.fillText(
-          { plain: "평야", forest: "삼림", mountain: "산악" }[s.terrain],
-          s.x,
-          s.y + 30 / scale,
-        );
-      }
-      if (s.siege) {
-        g.strokeStyle = "#f6a17b";
-        g.lineWidth = 2 / scale;
-        g.setLineDash([4 / scale, 3 / scale]);
-        g.beginPath();
-        g.ellipse(s.x, s.y, iconSize * 0.6, iconSize * 0.3, 0, 0, Math.PI * 2);
-        g.stroke();
-        g.setLineDash([]);
-      }
-      const armies = w.armies.filter(
-        (a) => a.location === s.id && a.strength > 0,
+    }
+    for (const { a, x, y } of markers) {
+      g.font = `600 ${10 / scale}px system-ui`;
+      g.textAlign = "center";
+      const name = a.name,
+        tw = Math.max(64 / scale, g.measureText(name).width + 8 / scale);
+      g.fillStyle = a.id === activeArmy ? "#443e27ee" : "#152b2bed";
+      g.fillRect(x - tw / 2, y + 2 / scale, tw, 24 / scale);
+      g.fillStyle = a.id === activeArmy ? "#ffe5a0" : "#f2edcc";
+      g.fillText(name, x, y + 12 / scale);
+      g.font = `${10 / scale}px system-ui`;
+      g.fillStyle = faction(a.faction).light;
+      g.fillText(
+        `${a.strength}명${a.order ? " · " + a.eta + "턴" : ""}`,
+        x,
+        y + 23 / scale,
       );
-      if (mode === "military" || chosen)
-        armies.forEach((a, i) => {
-          const x = s.x + iconSize * 0.5 + ((i % 2) * 20) / scale,
-            y = s.y - iconSize * 0.35 + (Math.floor(i / 2) * 22) / scale;
-          g.fillStyle =
-            a.id === activeArmy ? "#efd48c" : faction(a.faction).color;
-          g.beginPath();
-          g.arc(x, y, 10 / scale, 0, Math.PI * 2);
-          g.fill();
-          g.strokeStyle = "#e5dab2";
-          g.lineWidth = 1 / scale;
-          g.stroke();
-          g.fillStyle = a.id === activeArmy ? "#263b31" : "#fff3cc";
-          g.font = `bold ${10 / scale}px system-ui`;
-          g.textAlign = "center";
-          if (
-            !assets.draw(
-              g,
-              "ui.map.army",
-              x - 8 / scale,
-              y - 8 / scale,
-              16 / scale,
-              16 / scale,
-            )
-          )
-            g.fillText("⚑", x, y + 3 / scale);
-          if (a.owner === w.player)
-            armyHits.push({
-              id: a.id,
-              x: x * scale + m.ox,
-              y: y * scale + m.oy,
-            });
-          if (mode === "military") {
-            g.font = `${9 / scale}px system-ui`;
-            g.fillText(a.strength, x, y + 18 / scale);
-          }
-        });
     }
-    for (const a of w.armies.filter((a) => a.order)) {
-      let from = w.settlements.find((s) => s.id === a.location);
-      g.beginPath();
-      g.moveTo(from.x, from.y);
-      for (const n of [a.order.to, ...(a.order.route || [])]) {
-        const t = w.settlements.find((s) => s.id === n);
-        g.lineTo(t.x, t.y);
-      }
-      g.strokeStyle =
-        a.owner === w.player ? "#ffe59c" : faction(a.faction).light;
-      g.lineWidth = 2 / scale;
-      g.setLineDash([5 / scale, 4 / scale]);
-      g.stroke();
-      g.setLineDash([]);
-    }
+    animate();
   }
   const terrainStamp = () =>
     Object.entries(assets.manifest.assets)
@@ -511,7 +685,12 @@ export function createMapRenderer(
     assetFrame = requestAnimationFrame(() => {
       assetFrame = 0;
       const stamp = terrainStamp();
-      if (stamp !== lastTerrainStamp) {
+      const settled = Object.entries(assets.manifest.assets)
+        .filter(([, e]) => e.group === "terrain")
+        .every(
+          ([id, e]) => assets.ready(id) || assets.failures.has(assets.url(e)),
+        );
+      if (stamp !== lastTerrainStamp && settled) {
         lastTerrainStamp = stamp;
         bg = terrain();
       }
@@ -586,9 +765,26 @@ export function createMapRenderer(
   canvas.addEventListener("pointerup", (e) => {
     const p = point(e);
     if (gesture && !gesture.moved && !gesture.multi) {
-      const hit = armyHits.find((a) => Math.hypot(a.x - p.x, a.y - p.y) < 15);
-      if (hit) {
-        onArmy(hit.id);
+      const scene = getScene(),
+        metric = metrics(),
+        near = scene.settlements.find(
+          (s) =>
+            Math.hypot(
+              s.x * metric.scale + metric.ox - p.x,
+              s.y * metric.scale + metric.oy - p.y,
+            ) < (scene.choosingDestination ? 14 : 7),
+        );
+      const hit = [...armyHits]
+        .reverse()
+        .find(
+          (a) => Math.abs(a.x - p.x) < a.w / 2 && Math.abs(a.y - p.y) < a.h / 2,
+        );
+      if (near) {
+        onSelect(near.id);
+      } else if (hit) {
+        if (scene.choosingDestination || hit.owner !== scene.player)
+          onSelect(hit.location);
+        else onArmy(hit.id);
       } else {
         const m = metrics();
         const s = [...getScene().settlements].sort(
@@ -621,7 +817,16 @@ export function createMapRenderer(
     { passive: false },
   );
   return {
+    clearMotion() {
+      cancelAnimationFrame(motionFrame);
+      motionFrame = 0;
+      animations.clear();
+      lastPositions.clear();
+      markerOffsets.clear();
+      lastTurn = null;
+    },
     update(id = selected) {
+      syncMotion(getScene());
       selected = id;
       dirty = true;
       render();
@@ -663,6 +868,30 @@ export function createMapRenderer(
       pan = { x: -(s.x - W / 2) * fit * zoom, y: -(s.y - H / 2) * fit * zoom };
       dirty = true;
       render();
+    },
+    armyScreenPoint(id) {
+      const hit = armyHits.find((a) => a.id === id);
+      return hit ? { x: hit.x, y: hit.y } : null;
+    },
+    get debug() {
+      return {
+        frames,
+        activeArmy,
+        animations: animations.size,
+        markers: markers.map((m) => ({
+          id: m.a.id,
+          name: m.a.name,
+          strength: m.a.strength,
+          size: m.size,
+        })),
+        objectOrder: objectOrder.map((o) => ({
+          id: o.id,
+          type: o.type,
+          x: o.x,
+          y: o.y,
+        })),
+        riverCells: rivers.length,
+      };
     },
     screenPoint(id) {
       const s = getScene().settlements.find((s) => s.id === id),

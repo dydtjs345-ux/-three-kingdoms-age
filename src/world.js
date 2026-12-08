@@ -4,8 +4,8 @@ import {
   EDGES,
   RESOURCES,
   UNITS,
-} from "./data.js?v=0.2";
-import { applyGeography } from "./geography.js?v=0.2";
+} from "./data.js?v=0.2-terrain-1";
+import { applyGeography } from "./geography.js?v=0.2-terrain-1";
 export function makeUnit(w, type, home, extra = {}) {
   return {
     id: `u${w.nextId++}`,

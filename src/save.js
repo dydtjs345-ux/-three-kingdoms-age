@@ -1,4 +1,5 @@
-import { applyGeography } from "./geography.js?v=0.2";
+import { applyGeography } from "./geography.js?v=0.2-terrain-1";
+import { normalizeMarch } from "./movement.js?v=0.2-terrain-1";
 export const SAVE_KEY = "age-of-dynasties-v1";
 export function serialize(w) {
   return JSON.stringify(w);
@@ -17,6 +18,7 @@ export function deserialize(raw) {
     w.treaties ??= {};
     applyGeography(w);
   }
+  for (const a of w.armies || []) if (a.order) a.order = normalizeMarch(w, a);
   return w;
 }
 export function save(w, storage = localStorage) {

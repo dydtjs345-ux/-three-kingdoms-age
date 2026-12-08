@@ -1,5 +1,214 @@
 {
   "schemaVersion": 1,
-  "revision": "v02-placeholders-1",
-  "assets": {}
+  "revision": "terrain-v01-armies-1",
+  "assets": {
+    "terrain.grass": {
+      "src": "terrain/grass_tile.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.mountain": {
+      "src": "terrain/mountain.png",
+      "frame": {
+        "width": 96,
+        "height": 80
+      },
+      "anchor": [0.5, 1]
+    },
+    "terrain.tree.0": {
+      "src": "terrain/forest.png",
+      "frame": {
+        "width": 96,
+        "height": 80
+      },
+      "anchor": [0.5, 1]
+    },
+    "terrain.tree.1": {
+      "src": "terrain/forest.png",
+      "frame": {
+        "width": 96,
+        "height": 80
+      },
+      "anchor": [0.5, 1]
+    },
+    "terrain.tree.2": {
+      "src": "terrain/forest.png",
+      "frame": {
+        "width": 96,
+        "height": 80
+      },
+      "anchor": [0.5, 1]
+    },
+    "terrain.river.01": {
+      "src": "terrain/river_01.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.02": {
+      "src": "terrain/river_02.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.03": {
+      "src": "terrain/river_03.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.04": {
+      "src": "terrain/river_04.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.05": {
+      "src": "terrain/river_05.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.06": {
+      "src": "terrain/river_06.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.07": {
+      "src": "terrain/river_07.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.08": {
+      "src": "terrain/river_08.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.09": {
+      "src": "terrain/river_09.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.0a": {
+      "src": "terrain/river_0a.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.0b": {
+      "src": "terrain/river_0b.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.0c": {
+      "src": "terrain/river_0c.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.0d": {
+      "src": "terrain/river_0d.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.0e": {
+      "src": "terrain/river_0e.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "terrain.river.0f": {
+      "src": "terrain/river_0f.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "anchor": [0.5, 0.5]
+    },
+    "army.goguryeo": {
+      "src": "units/strategy/goguryeo.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [0.5, 0.9]
+    },
+    "army.baekje": {
+      "src": "units/strategy/baekje.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [0.5, 0.9]
+    },
+    "army.silla": {
+      "src": "units/strategy/silla.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [0.5, 0.9]
+    },
+    "army.gaya": {
+      "src": "units/strategy/gaya.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [0.5, 0.9]
+    },
+    "army.yan": {
+      "src": "units/strategy/yan.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [0.5, 0.9]
+    },
+    "army.tribes": {
+      "src": "units/strategy/tribes.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [0.5, 0.9]
+    }
+  }
 }

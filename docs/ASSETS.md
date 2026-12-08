@@ -1,12 +1,13 @@
 # v0.2 그래픽 리소스 구조와 제작 규격
 
-게임 규칙·수치·저장 형식을 유지한 렌더링 분리 작업이다. `assets/manifest.json`만 수정하면 외부 PNG/스프라이트 시트를 적용한다. 기본 manifest는 비어 있어 v0.2의 기존 합성 그래픽이 그대로 표시된다. 포함된 `*-example.png`는 기존 창작 임시 그래픽을 내보낸 교체 예제이며 완성 아트 팩이 아니다.
+게임 규칙·수치·저장 형식을 유지한 렌더링 분리 작업이다. `assets/manifest.json`만 수정하면 외부 PNG/스프라이트 시트를 적용한다. 현재 기본 manifest는 Terrain Pack v0.1과 국가별 전략 군단 PNG를 등록한다. [적용 및 이동 검증 보고서](TERRAIN_ARMIES.md)를 참고한다. `manifest.placeholders.json`의 빈 등록 목록을 사용하면 기존 합성 그래픽으로 복귀한다. 포함된 `*-example.png`는 기존 창작 임시 그래픽을 내보낸 교체 예제이며 완성 아트 팩이 아니다.
 
 ## 경계와 파일
 
 ```text
 src/world,economy,recruitment,campaign,characters,battle,orders,save,data,geography.js
-    게임 상태 / 검증 / RNG / 10Hz 전투 (기존 코드 유지)
+    게임 상태 / 검증 / RNG / 10Hz 전투 (경제·모집·전투 규칙 유지)
+src/movement.js          공유 이동 비용·예산·구간 진행도 / orders·campaign 연결
                          ↓ 읽기
 src/presentation.js     mapView / battleView: 화면용 복사본, 계산된 병력·소속·이동 가능 거점
                          ↓
@@ -78,7 +79,8 @@ Canvas 2D이며 고정 타일 격자의 게임이 아니다. 실제 해안선과
 
 전체 목록·기준 크기는 `src/graphics/catalog.js`의 `slots`가 기준이다.
 
-- 지형: `terrain.tree.0`, `.1`, `.2`, `terrain.mountain`, `terrain.farm`, `terrain.ground`, `terrain.water`.
+- 지형: `terrain.tree.0`, `.1`, `.2`, `terrain.mountain`, `terrain.farm`, `terrain.ground`, `terrain.water`, `terrain.grass`, `terrain.river.01`–`.0f`. grass와 river는 64×32 마름모 격자로 연결한다.
+- 전략 군단: `army.<국가>`, 96×96, anchor [.5,.9]. 실제 전투의 `unit.<국가>.<병종>` 40×40과 독립된 리소스다.
 - 성읍: `settlement.<국가>.<capital|city|village|fort>`.
 - 병종: `unit.<국가>.<병종>` 또는 `unit.shared.<병종>`. 국가별 ID를 먼저 찾고 등록이 없으면 shared ID를 찾는다. 등록된 국가별 PNG가 실패하면 기존 국가별 합성 아트로 복귀한다.
 - 국가: `goguryeo`, `baekje`, `silla`, `gaya`, `yan`, `tribes`, `wa` (왜 용병).

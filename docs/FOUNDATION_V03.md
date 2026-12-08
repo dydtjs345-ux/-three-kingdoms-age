@@ -163,7 +163,16 @@ Chromium와 WebKit에서 다음5개 브라우저 스위트를 각각 실행한�
 
 Cloud headless WebKit의 한6회 지도 이동 검사에서는50개 오브젝트 표시, 청크12개, 계산상 지형 캐시16,109,568바이트였다. 캐시를 처음 만드는 지도 이동은 약8–210ms가 소요됐다. 같은6회 Chromium 표본은 약0.8–55.8ms였다. 이는 Cloud 부하·테스트 실행 시간을 포함한 표본으로 FPS 측정이 아니다. 최초 리소스 로딩/미방문 청크 생성 시 순간 지연 가능성이 남는다. 실제 iPhone의 지속 FPS·OS 메모리·발열·배터리는 **미측정**이다.
 
-CI 및 GitHub Pages 최종 결과는 배포 검증 후 아래에 기록한다.
+## GitHub CI · 공개 배포 · 중단 복구 결과
+
+- 구현 최종 커밋 `5e965d5dcffd24d9bd3dfd098545eb2aa711bb4b`, [PR #4](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/4). [PR CI](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48000506507)에서 Node103개와 Chromium/WebKit의5종 브라우저 스위트(합계10회)가 통과했다.
+- 병합 커밋 `37e4b88b6dbb4dc684d138f7de2f28c52bc59121`의 [main CI](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48001533396)도 동일하게 성공했다. GitHub Pages는 main/(root)의 기본 정적 배포를 유지한다.
+- Pages가 해당 병합 커밋을 **2026-12-08 06:21:40 UTC `built`**, 오류 메시지 없음으로 게시했다. 공개 HTML HTTP200의 제목 `왕조의 땅 v0.3`, manifest `foundation-v03-1`, 공개 지리 모듈의4800×4032 상수를 확인했다.
+- **[실제 플레이 주소](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.3)**에서 모바일 크기 WebKit으로 `test:foundation`(06:23:08 UTC), `test:commands`(06:23:45), `test:terrain`(06:24:05)을 실행해 모두 통과했다. 공개 사이트의 실제 모집 비용·내부 병력·부분 동원·집결/이동·원격 해산 금지·귀환/해산·마을 투자/승격·구형7200명 이전·저장/불러오기·자동전투/결과·터치/줌·외부PNG 연결을 확인했다. 세 결과 모두 페이지 예외0, 지표 틈0, 확대/원본 하천64조합 통과다. 원본 JSON은 로컬 `artifacts/v03-public/`에 보존한다.
+- 추가48개월 전시 AI 진행 검사: 자동전투11회, 야전군 최대3개, 종료 시3개, 병력 기록159개, 병력 ID 중복0, 음수 병력/부상/인구/가용 인구0. 이는 Node103개와 별도로 실행한 스트레스 검사다.
+- 사용량 제한 후 복구 시 현재 브랜치main, 커밋37e4b88, `git status`/일반·스테이지 diff가 모두 깨끗함을 확인했다. 미커밋 소스나 누락되어 재구현할 변경은 없었다. 기존3개 구현 체크포인트와 복구 태그를 보존했고, 완료된 공개 검사 결과를 확인하여 반복 구현하지 않았다. 이 보고서 갱신을 복구/배포 기록 체크포인트로 커밋한다.
+
+실제 iPhone Safari의 FPS·OS 메모리·발열은 여전히 미측정이다. 위 WebKit 모바일 검사를 실기 측정으로 간주하지 않는다.
 
 ## 변경 파일과 확장 경계
 

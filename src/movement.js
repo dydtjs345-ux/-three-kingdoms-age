@@ -1,3 +1,4 @@
+import { hexPosition, hexRemaining } from "./hex-movement.js?v=0.3";
 // Campaign-only movement rules. Legacy saves keep neutral terrain/composition
 // modifiers; new worlds explicitly configure provisional terrain/road speeds.
 import { faction, UNITS } from "./data.js?v=0.3";
@@ -85,6 +86,7 @@ export function normalizeMarch(w, a) {
   };
 }
 export function marchPosition(w, a) {
+  if (w.territory) return hexPosition(w, a);
   if (!a.order)
     return { x: settlement(w, a.location).x, y: settlement(w, a.location).y };
   const o = normalizeMarch(w, a),
@@ -94,6 +96,7 @@ export function marchPosition(w, a) {
   return { x: s.x + (t.x - s.x) * progress, y: s.y + (t.y - s.y) * progress };
 }
 export function remainingTurns(w, a, order = a.order) {
+  if (w.territory) return hexRemaining(w, a, order);
   if (!order) return 0;
   let turns = order.remaining,
     from = order.to;

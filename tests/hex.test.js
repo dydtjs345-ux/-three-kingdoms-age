@@ -8,6 +8,155 @@ import { deserialize, serialize, save, SAVE_KEY } from "../src/save.js";
 import { estateResources } from "../src/territory.js";
 import { build, economyTurn, upkeep } from "../src/economy.js";
 import { promoteSettlement } from "../src/settlements.js";
+import { muster, demobilizeArmy } from "../src/forces.js";
+import { move, nextTurn, capture, findEngagement } from "../src/campaign.js";
+import { marchPlan, cancelMarch } from "../src/orders.js";
+import {
+  hexRoute,
+  hexRemaining,
+  armyTile,
+  hexEnterCost,
+} from "../src/hex-movement.js";
+import { diplomacy } from "../src/characters.js";
+import { finishBattle, applyBattle } from "../src/battle.js";
+const mobilized = () => {
+  const w = createWorld();
+  w.characters.forEach((c) => (c.treasury = 1e6));
+  const m = muster(w, "r0", { source: "gungnae", standing: { light: 50 } });
+  assert.ok(m.ok);
+  return { w, a: w.armies.find((a) => a.id === m.armyId) };
+};
+const farDestination = (w, a) =>
+  w.tiles
+    .filter((t) => t.land && (!t.nationId || t.nationId === "goguryeo"))
+    .sort(
+      (p, q) =>
+        Math.hypot(q.x - armyTile(w, a).x, q.y - armyTile(w, a).y) -
+        Math.hypot(p.x - armyTile(w, a).x, p.y - armyTile(w, a).y),
+    )
+    .find((t) => {
+      const p = hexRoute(w, a, a.tileId, t.id);
+      return p?.length >= 8;
+    });
+test("real army route follows adjacent land hexes and displayed ETA equals completed turns", () => {
+  const { w, a } = mobilized(),
+    dest = farDestination(w, a),
+    p = marchPlan(w, "r0", a.id, dest.id);
+  assert.ok(p.ok);
+  let from = a.tileId;
+  for (const id of p.path) {
+    assert.ok(tile(w, from).neighbors.includes(id));
+    assert.ok(tile(w, id).land);
+    from = id;
+  }
+  assert.ok(move(w, "r0", a.id, dest.id).ok);
+  let turns = 0;
+  while (a.order && turns < 100) {
+    assert.ok(nextTurn(w, { ai: false }).ok);
+    turns++;
+  }
+  assert.equal(a.tileId, dest.id);
+  assert.equal(turns, p.totalTurns);
+  assert.equal(w.pendingBattle, null);
+});
+test("tile terrain and road costs change real hex movement, not only graphics", () => {
+  const { w, a } = mobilized(),
+    t = tile(w, a.tileId);
+  t.moveCost = 1;
+  t.road = false;
+  assert.equal(hexEnterCost(w, t), 1);
+  t.moveCost = 2.4;
+  assert.equal(hexEnterCost(w, t), 2.4);
+  t.road = true;
+  assert.equal(hexEnterCost(w, t), 1.92);
+});
+test("partial hex edge retargeting retains progress; cancellation finishes only that edge", () => {
+  const { w, a } = mobilized(),
+    dest = farDestination(w, a);
+  assert.ok(move(w, "r0", a.id, dest.id).ok);
+  nextTurn(w, { ai: false });
+  assert.ok(a.order);
+  const o = structuredClone(a.order),
+    home = w.settlements[0].centerTileId;
+  assert.ok(move(w, "r0", a.id, home).ok);
+  if (o.remainingCost < o.segmentCost) {
+    assert.equal(a.order.to, o.to);
+    assert.equal(a.order.remainingCost, o.remainingCost);
+    assert.ok(cancelMarch(w, "r0", a.id).finishingLeg);
+    nextTurn(w, { ai: false });
+    assert.equal(a.tileId, o.to);
+    assert.equal(a.order, null);
+  } else {
+    assert.ok(cancelMarch(w, "r0", a.id).ok);
+    assert.equal(a.order, null);
+  }
+});
+test("neutral countries and water reject a hex order atomically", () => {
+  const { w, a } = mobilized(),
+    neutral = w.tiles.find((t) => t.nationId === "baekje"),
+    water = w.tiles.find((t) => !t.land),
+    before = serialize(a);
+  assert.equal(move(w, "r0", a.id, neutral.id).ok, false);
+  assert.equal(move(w, "r0", a.id, water.id).ok, false);
+  assert.equal(serialize(a), before);
+});
+test("same-estate countryside is not a safe teleporting demobilization point", () => {
+  const { w, a } = mobilized(),
+    home = w.settlements[0],
+    t = home.tileIds.find((id) => id !== home.centerTileId);
+  assert.ok(t);
+  a.tileId = t;
+  a.location = home.id;
+  assert.equal(demobilizeArmy(w, "r0", a.id).ok, false);
+  a.tileId = home.centerTileId;
+  assert.ok(demobilizeArmy(w, "r0", a.id).ok);
+  assert.equal(w.armies.length, 0);
+});
+test("enemy meeting on a hex connects to existing battle and applies losses once", () => {
+  const { w, a } = mobilized();
+  assert.ok(diplomacy(w, "r0", "r4", "war").ok);
+  const bId = muster(w, "r4", {
+      source: "longcheng",
+      standing: { light: 50 },
+    }).armyId,
+    b = w.armies.find((a) => a.id === bId);
+  assert.ok(b);
+  const id = tile(w, a.tileId).neighbors.find((id) => tile(w, id).land);
+  b.tileId = id;
+  b.location = tile(w, id).estateId || a.location;
+  assert.ok(move(w, "r0", a.id, id).ok);
+  nextTurn(w, { ai: false });
+  assert.ok(w.pendingBattle);
+  assert.equal(w.pendingBattle.tileId, id);
+  const battle = w.pendingBattle;
+  finishBattle(battle);
+  assert.ok(applyBattle(w, battle));
+  assert.equal(applyBattle(w, battle), false);
+  const ids = allUnits(w).map((u) => u.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+test("estate capture updates the actual hex country and province hierarchy", () => {
+  const { w } = mobilized(),
+    s = w.settlements.find((s) => s.id === "xuantu");
+  capture(w, s, "r0");
+  assert.ok(s.regionId.startsWith("region:goguryeo:"));
+  for (const id of s.tileIds) {
+    assert.equal(tile(w, id).nationId, "goguryeo");
+    assert.equal(tile(w, id).provinceId, s.regionId);
+  }
+});
+test("hex paths, remaining cost and tile occupancy survive save/load exactly", () => {
+  const { w, a } = mobilized(),
+    dest = farDestination(w, a);
+  move(w, "r0", a.id, dest.id);
+  nextTurn(w, { ai: false });
+  const loaded = deserialize(serialize(w)),
+    b = loaded.armies.find((b) => b.id === a.id);
+  assert.deepEqual(b.order, a.order);
+  assert.equal(b.tileId, a.tileId);
+  assert.equal(hexRemaining(loaded, b), hexRemaining(w, a));
+  assert.equal(serialize(loaded), serialize(w));
+});
 test("real hex grid covers every world point without holes and shares reciprocal neighbors", () => {
   const w = createWorld();
   assert.ok(w.tiles.length > 3000);

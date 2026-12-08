@@ -1,3 +1,4 @@
+import { tile } from "./hex.js?v=0.3";
 import { UNITS, faction } from "./data.js?v=0.3";
 import {
   random,
@@ -305,6 +306,16 @@ export function applyBattle(w, b) {
           a.location = a.previousLocation || a.location;
           a.retreatUntil = w.turn + 1;
         }
+      }
+      if (w.territory && b.winner !== side) {
+        const origin = tile(w, b.tileId || a.tileId),
+          escape = origin.neighbors
+            .map((id) => tile(w, id))
+            .find((t) => t.land && t.nationId === ownerFaction(w, a.owner));
+        a.tileId = escape?.id || a.previousTileId || a.tileId;
+        const home = tile(w, a.tileId)?.estateId;
+        if (home) a.location = home;
+        if (!escape) a.retreatUntil = w.turn + 1;
       }
       a.order = null;
     }

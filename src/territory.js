@@ -232,6 +232,11 @@ export function initializeTerritory(w) {
 }
 export function syncTerritory(w) {
   if (!w.territory) return;
+  for (const s of w.settlements) {
+    const f = ownerNation(w, s);
+    if (w.regions.find((p) => p.id === s.regionId)?.faction !== f)
+      s.regionId = `region:${f}:3`;
+  }
   for (const t of w.tiles) {
     if (!t.estateId) continue;
     const s = w.settlements.find((s) => s.id === t.estateId);
@@ -264,11 +269,7 @@ export function syncTerritory(w) {
   }
   for (const a of w.armies) {
     const t = tile(w, a.tileId);
-    if (
-      t &&
-      t.nationId &&
-      t.nationId !== w.characters.find((c) => c.id === a.owner)?.faction
-    )
+    if (t && t.nationId !== w.characters.find((c) => c.id === a.owner)?.faction)
       t.occupation = { state: "occupied", by: a.owner };
   }
   for (const p of w.regions) {

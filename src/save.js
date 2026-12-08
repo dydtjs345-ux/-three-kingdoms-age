@@ -1,3 +1,4 @@
+import { migrateHexOrders } from "./hex-movement.js?v=0.3";
 import { initializeTerritory } from "./territory.js?v=0.3";
 import { applyGeography } from "./geography.js?v=0.3";
 import { normalizeMarch } from "./movement.js?v=0.3";
@@ -103,6 +104,7 @@ export function deserialize(raw) {
   if (w.version < 4) {
     initializeTerritory(w);
     w.version = 4;
+    migrateHexOrders(w);
     w.hexMigration = {
       fromVersion: JSON.parse(raw).version,
       note: "육각 영토로 이전. 기존 추가 시설은 보존 시설로 유지",

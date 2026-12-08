@@ -1,3 +1,4 @@
+import { atEstateCenter } from "./hex-movement.js?v=0.3";
 import { estateBuildings } from "./settlements.js?v=0.3";
 import { UNITS, faction } from "./data.js?v=0.3";
 import { commander, atWar } from "./characters.js?v=0.3";
@@ -176,6 +177,7 @@ export function disband(w, owner, armyId, unitId) {
     w.pendingBattle ||
     a.order ||
     a.location !== u.home ||
+    !atEstateCenter(w, a, u.home) ||
     !canManage(w, owner, settlement(w, u.home))
   )
     return fail("안전한 본거지에서만 복무 해제할 수 있습니다.");
@@ -202,7 +204,12 @@ export function replenish(w, owner, armyId, unitId) {
     s.manpower,
     availablePopulation(w, s),
   );
-  if (a.location !== s.id || !canManage(w, owner, s) || n <= 0)
+  if (
+    !atEstateCenter(w, a, s.id) ||
+    a.location !== s.id ||
+    !canManage(w, owner, s) ||
+    n <= 0
+  )
     return fail("본거지에서 가용 인구가 필요합니다.");
   const gold = Math.ceil((d.cost * 0.45 * n) / 100);
   const resources = {

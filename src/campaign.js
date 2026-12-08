@@ -1,3 +1,6 @@
+import { tile } from "./hex.js?v=0.3";
+import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.3";
+import { syncTerritory } from "./territory.js?v=0.3";
 import { UNITS } from "./data.js?v=0.3";
 import {
   random,
@@ -59,8 +62,10 @@ export function capture(w, s, owner) {
   s.unrest = 25;
   w.log.unshift(`${commander(w, owner).name}: ${s.name} 점령`);
   relation(w, previous, owner, -15);
+  syncTerritory(w);
 }
 export function findEngagement(w) {
+  if (w.territory) return findHexEngagement(w);
   if (w.pendingBattle) return w.pendingBattle;
   for (const s of w.settlements) {
     const all = w.armies.filter(
@@ -110,7 +115,10 @@ function siegeTurn(w) {
   for (const s of w.settlements.filter((s) => s.siege)) {
     const besiegers = w.armies.filter(
       (a) =>
-        a.location === s.id && a.owner === s.siege.owner && strength(a) > 0,
+        a.location === s.id &&
+        atEstateCenter(w, a, s.id) &&
+        a.owner === s.siege.owner &&
+        strength(a) > 0,
     );
     if (!besiegers.length) {
       s.siege = null;
@@ -120,7 +128,7 @@ function siegeTurn(w) {
       cost = Math.ceil(n * 0.15);
     const supply =
       settlement(w, besiegers[0].units.find((u) => !u.merc)?.home) || s;
-    if (supply.owner !== s.siege.owner || supply.stock.grain < cost) {
+    if (!canManage(w, s.siege.owner, supply) || supply.stock.grain < cost) {
       w.log.unshift(`${s.name} 포위군 보급 부족`);
       continue;
     }
@@ -215,7 +223,9 @@ export function nextTurn(w, { ai = true } = {}) {
   for (const a of w.armies)
     if (
       a.rallyPoint &&
-      a.rallyPoint !== a.location &&
+      (!w.territory
+        ? a.rallyPoint !== a.location
+        : !atEstateCenter(w, a, a.rallyPoint)) &&
       !a.order &&
       !(a.readyTurn > w.turn)
     ) {
@@ -223,91 +233,96 @@ export function nextTurn(w, { ai = true } = {}) {
       if (p.ok) a.order = p.order;
     }
   settlementsTurn(w);
-  for (const a of w.armies)
-    if (a.order) {
-      a.order = normalizeMarch(w, a);
-      a.order.elapsed++;
-      a.order.remaining--;
-      a.order.distanceRemaining = Math.max(
-        0,
-        (a.order.distance * a.order.remaining) / a.order.total,
-      );
-    }
-  // Opposing marches on the same graph edge meet instead of swapping past each other.
-  for (let i = 0; i < w.armies.length; i++)
-    for (let j = i + 1; j < w.armies.length; j++) {
-      const a = w.armies[i],
-        b = w.armies[j];
-      if (
-        !a.order ||
-        !b.order ||
-        !atWar(w, ownerFaction(w, a.owner), ownerFaction(w, b.owner))
-      )
-        continue;
-      if (
-        a.order.from === b.order.to &&
-        a.order.to === b.order.from &&
-        a.order.elapsed / a.order.total + b.order.elapsed / b.order.total >= 1
-      ) {
-        const location = a.order.to;
-        a.previousLocation = a.order.from;
-        b.previousLocation = b.order.from;
-        a.location = b.location = location;
-        a.order = b.order = null;
-        a.rallyPoint = b.rallyPoint = null;
-        w.log.unshift(
-          `${settlement(w, location).name} 방면에서 행군 군단 조우`,
+  if (w.territory) {
+    advanceHexArmies(w, findEngagement);
+  } else {
+    for (const a of w.armies)
+      if (a.order) {
+        a.order = normalizeMarch(w, a);
+        a.order.elapsed++;
+        a.order.remaining--;
+        a.order.distanceRemaining = Math.max(
+          0,
+          (a.order.distance * a.order.remaining) / a.order.total,
         );
       }
-    }
-  for (const a of w.armies)
-    if (a.order && a.order.remaining <= 0) {
-      a.previousLocation = a.location;
-      a.location = a.order.to;
-      a.continueRoute = a.order;
-      a.order = null;
-    }
-  for (const a of w.armies)
-    if (a.continueRoute) {
-      const o = a.continueRoute;
-      delete a.continueRoute;
-      if (
-        o.route?.length &&
-        (sameRealm(w, a.owner, settlement(w, a.location).owner) ||
-          allied(
-            w,
-            ownerFaction(w, a.owner),
-            ownerFaction(w, settlement(w, a.location).owner),
-          ))
-      ) {
-        const target = settlement(w, o.route[0]);
+    // Opposing marches on the same graph edge meet instead of swapping past each other.
+    for (let i = 0; i < w.armies.length; i++)
+      for (let j = i + 1; j < w.armies.length; j++) {
+        const a = w.armies[i],
+          b = w.armies[j];
         if (
-          target &&
-          (sameRealm(w, a.owner, target.owner) ||
+          !a.order ||
+          !b.order ||
+          !atWar(w, ownerFaction(w, a.owner), ownerFaction(w, b.owner))
+        )
+          continue;
+        if (
+          a.order.from === b.order.to &&
+          a.order.to === b.order.from &&
+          a.order.elapsed / a.order.total + b.order.elapsed / b.order.total >= 1
+        ) {
+          const location = a.order.to;
+          a.previousLocation = a.order.from;
+          b.previousLocation = b.order.from;
+          a.location = b.location = location;
+          a.order = b.order = null;
+          a.rallyPoint = b.rallyPoint = null;
+          w.log.unshift(
+            `${settlement(w, location).name} 방면에서 행군 군단 조우`,
+          );
+        }
+      }
+    for (const a of w.armies)
+      if (a.order && a.order.remaining <= 0) {
+        a.previousLocation = a.location;
+        a.location = a.order.to;
+        a.continueRoute = a.order;
+        a.order = null;
+      }
+    for (const a of w.armies)
+      if (a.continueRoute) {
+        const o = a.continueRoute;
+        delete a.continueRoute;
+        if (
+          o.route?.length &&
+          (sameRealm(w, a.owner, settlement(w, a.location).owner) ||
             allied(
               w,
               ownerFaction(w, a.owner),
-              ownerFaction(w, target.owner),
-            ) ||
-            atWar(w, ownerFaction(w, a.owner), ownerFaction(w, target.owner)))
-        )
-          a.order = makeMarchLeg(
-            w,
-            a,
-            o.route[0],
-            o.route.slice(1),
-            o.destination,
-          );
+              ownerFaction(w, settlement(w, a.location).owner),
+            ))
+        ) {
+          const target = settlement(w, o.route[0]);
+          if (
+            target &&
+            (sameRealm(w, a.owner, target.owner) ||
+              allied(
+                w,
+                ownerFaction(w, a.owner),
+                ownerFaction(w, target.owner),
+              ) ||
+              atWar(w, ownerFaction(w, a.owner), ownerFaction(w, target.owner)))
+          )
+            a.order = makeMarchLeg(
+              w,
+              a,
+              o.route[0],
+              o.route.slice(1),
+              o.destination,
+            );
+        }
       }
-    }
-  for (const a of w.armies)
-    if (a.rallyPoint === a.location) a.rallyPoint = null;
+    for (const a of w.armies)
+      if (a.rallyPoint === a.location) a.rallyPoint = null;
+  }
   siegeTurn(w);
   findEngagement(w);
   for (const s of w.settlements) {
     s.unrest = Math.max(0, s.unrest - 1);
     s.manpower = Math.min(s.manpower, availablePopulation(w, s));
   }
+  syncTerritory(w);
   w.log = w.log.slice(0, 80);
   const holdings = w.settlements.filter(
     (s) => ownerFaction(w, s.owner) === ownerFaction(w, w.player),
@@ -319,4 +334,55 @@ export function nextTurn(w, { ai = true } = {}) {
     );
   }
   return { ok: true };
+}
+
+function findHexEngagement(w) {
+  if (w.pendingBattle) return w.pendingBattle;
+  for (const a of w.armies.filter(
+    (a) => strength(a) > 0 && !(a.retreatUntil >= w.turn),
+  )) {
+    const t = tile(w, a.tileId);
+    if (!t) continue;
+    const s = settlement(w, t.estateId) || settlement(w, a.location),
+      af = ownerFaction(w, a.owner);
+    const present = w.armies.filter(
+        (b) =>
+          b.tileId === t.id && strength(b) > 0 && !(b.retreatUntil >= w.turn),
+      ),
+      attackers = present.filter((b) => ownerFaction(w, b.owner) === af),
+      defenders = present.filter((b) => atWar(w, af, ownerFaction(w, b.owner)));
+    const hostileCenter =
+      t.id === s.centerTileId && atWar(w, af, ownerFaction(w, s.owner));
+    if (
+      hostileCenter &&
+      s.forces.garrison.some((u) => u.strength > 0) &&
+      !(s.garrisonDefeatedUntil > w.turn)
+    )
+      defenders.push({
+        id: `garrison:${s.id}`,
+        owner: s.owner,
+        commander: s.administrator || s.owner,
+        location: s.id,
+        units: s.forces.garrison,
+      });
+    if (defenders.length) {
+      w.pendingBattle = createBattle(w, attackers, defenders, s.id);
+      w.pendingBattle.tileId = t.id;
+      w.pendingBattle.terrain = ["forest", "mountain"].includes(t.terrain)
+        ? t.terrain
+        : "plain";
+      return w.pendingBattle;
+    }
+    if (hostileCenter) {
+      if (s.fort.level) {
+        if (!s.siege)
+          s.siege = {
+            owner: a.owner,
+            progress: 0,
+            required: s.fort.level * 2 + 1,
+          };
+      } else capture(w, s, a.owner);
+    }
+  }
+  return null;
 }

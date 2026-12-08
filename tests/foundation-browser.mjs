@@ -185,9 +185,12 @@ try {
     );
     for (
       let i = 0;
-      i < 8 &&
+      i < 50 &&
       (await p.evaluate(
-        () => window.__game.world.armies[0].location !== "pyongyang",
+        () =>
+          window.__game.world.armies[0].tileId !==
+          window.__game.world.settlements.find((s) => s.id === "pyongyang")
+            .centerTileId,
       ));
       i++
     )
@@ -206,9 +209,11 @@ try {
     await p.locator("#panelClose").click();
     for (
       let i = 0;
-      i < 8 &&
+      i < 50 &&
       (await p.evaluate(
-        () => window.__game.world.armies[0].location !== "gungnae",
+        () =>
+          window.__game.world.armies[0].tileId !==
+          window.__game.world.settlements[0].centerTileId,
       ));
       i++
     )
@@ -296,7 +301,7 @@ try {
           window.__game.world.settlements.find((s) => s.id === id).slots.length,
         data.id,
       ),
-      6,
+      4,
     );
     assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
     assert.equal(
@@ -320,7 +325,7 @@ try {
     await p
       .locator("#importFile")
       .setInputFiles("tests/fixtures/v02-auto-armies.json");
-    assert.equal(await p.evaluate(() => window.__game.world.version), 3);
+    assert.equal(await p.evaluate(() => window.__game.world.version), 4);
     assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
     assert.equal(
       await p.evaluate(() => window.__game.world.migration.returnedTroops),

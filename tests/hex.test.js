@@ -157,6 +157,34 @@ test("hex paths, remaining cost and tile occupancy survive save/load exactly", (
   assert.equal(hexRemaining(loaded, b), hexRemaining(w, a));
   assert.equal(serialize(loaded), serialize(w));
 });
+test("tile resources and terrain enforce actual construction placement atomically", () => {
+  const w = createWorld(),
+    s = w.settlements[0];
+  s.slots[2] = null;
+  for (const id of s.tileIds) tile(w, id).natural = [];
+  const money = w.characters[0].treasury,
+    raw = serialize(w);
+  assert.equal(build(w, "r0", s.id, 2, "mine").ok, false);
+  assert.equal(serialize(w), raw);
+  const t = tile(w, s.centerTileId);
+  t.natural = ["iron"];
+  t.terrain = "mountain";
+  t.buildable = false;
+  assert.equal(build(w, "r0", s.id, 2, "farm", t.id).ok, false);
+  assert.equal(w.characters[0].treasury, money);
+  assert.ok(build(w, "r0", s.id, 2, "mine", t.id).ok);
+  assert.equal(s.queue.tileId, t.id);
+  assert.ok(w.characters[0].treasury < money);
+});
+test("corrupt duplicated hex IDs and broken neighbor links are rejected on load", () => {
+  const w = createWorld(),
+    a = JSON.parse(serialize(w));
+  a.tiles[1].id = a.tiles[0].id;
+  assert.throws(() => deserialize(JSON.stringify(a)), /타일 ID 중복/);
+  const b = JSON.parse(serialize(w));
+  b.tiles[0].neighbors = ["hex:999:999"];
+  assert.throws(() => deserialize(JSON.stringify(b)), /인접/);
+});
 test("real hex grid covers every world point without holes and shares reciprocal neighbors", () => {
   const w = createWorld();
   assert.ok(w.tiles.length > 3000);

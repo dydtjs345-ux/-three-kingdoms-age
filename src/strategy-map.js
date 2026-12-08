@@ -1,3 +1,9 @@
+import { tileAt, tile } from "./hex.js?v=0.3";
+import {
+  paintHexOverlay,
+  drawHexBorders,
+  hexDecorations,
+} from "./graphics/hex-map.js?v=0.3";
 import { style as faction } from "./graphics/catalog.js?v=0.3";
 import { assets } from "./resources.js?v=0.3";
 import { COAST } from "./map-data.js?v=0.3";
@@ -171,6 +177,7 @@ export function createMapRenderer(
   getScene,
   onSelect,
   onArmy = () => {},
+  onTile = () => {},
 ) {
   const g = canvas.getContext("2d", { alpha: false });
   let overlay = document.createElement("canvas");
@@ -184,6 +191,8 @@ export function createMapRenderer(
     zoom = 1,
     pan = { x: 0, y: 0 },
     selected = null,
+    selectedTile = null,
+    hexStats = null,
     mode = "political",
     activeArmy = null,
     dirty = true,
@@ -202,6 +211,25 @@ export function createMapRenderer(
     };
   };
   function layer(w) {
+    if (w.tiles) {
+      const key = [
+        mode,
+        w.player,
+        w.territoryRevision,
+        w.armies.map((a) => a.tileId + ":" + a.strength).join("|"),
+      ].join(":");
+      if (key === overlayKey) return;
+      overlayKey = key;
+      overlay.width = overlay.height = 0;
+      overlay = document.createElement("canvas");
+      overlay.width = 1024;
+      overlay.height = Math.ceil(H * overlayScale);
+      const c = overlay.getContext("2d");
+      c.scale(overlayScale, overlayScale);
+      paintHexOverlay(c, w, mode);
+      return;
+    }
+
     const geom = w.settlements.map((s) => `${s.x},${s.y}`).join("|");
     if (geom !== geometryKey) {
       cells = provinceCells(w.settlements);
@@ -459,7 +487,8 @@ export function createMapRenderer(
     g.beginPath();
     g.moveTo(from.x, from.y);
     for (const id of path) {
-      const t = w.settlements.find((s) => s.id === id);
+      const t =
+        w.settlements.find((s) => s.id === id) || (w.tiles && tile(w, id));
       if (t) g.lineTo(t.x, t.y);
     }
     const scale = metrics().scale;
@@ -490,6 +519,8 @@ export function createMapRenderer(
     g.scale(scale, scale);
     bg.draw(g, m, width, height);
     g.drawImage(overlay, 0, 0, W, H);
+    if (w.tiles)
+      hexStats = drawHexBorders(g, w, m, width, height, selectedTile);
     for (const a of w.armies.filter((a) => a.order))
       routeLine(w, a, [a.order.to, ...a.order.route]);
     if (w.preview && active) routeLine(w, active, w.preview.path, true);
@@ -511,7 +542,9 @@ export function createMapRenderer(
             const key = [s.id, id].sort().join(":");
             if (seen.has(key)) continue;
             seen.add(key);
-            const t = w.settlements.find((s) => s.id === id);
+            const t =
+              w.settlements.find((s) => s.id === id) ||
+              (w.tiles && tile(w, id));
             if (!t) continue;
             g.beginPath();
             g.moveTo(s.x, s.y);
@@ -521,7 +554,7 @@ export function createMapRenderer(
       g.setLineDash([]);
     }
     const objects = [
-      ...decor
+      ...(w.tiles ? hexDecorations(w) : decor)
         .filter(
           (d) =>
             visible(d.x, d.y) &&
@@ -601,10 +634,10 @@ export function createMapRenderer(
         f = faction(s.faction),
         capital = CAPITALS.includes(s.id),
         chosen = s.id === selected,
-        iconSize = chosen
-          ? Math.max(58, 22 / scale)
-          : capital
-            ? 110
+        baseSize = capital
+          ? 110
+          : s.stage >= 4
+            ? 128
             : s.stage >= 3
               ? 104
               : s.stage >= 2
@@ -613,9 +646,13 @@ export function createMapRenderer(
                   ? 72
                   : s.stage === 1
                     ? 64
-                    : 48;
+                    : 48,
+        iconSize = chosen ? Math.max(baseSize, 22 / scale) : baseSize;
       if (scale > 0.65) drawNature(g, "farm", 0, s.x - 43, s.y + 8, 45, 31);
-      if (active && w.reachable.has(s.id)) {
+      if (
+        active &&
+        (w.reachable.has(s.id) || w.reachable.has(s.centerTileId))
+      ) {
         g.fillStyle = s.faction === active.faction ? "#b0d1a96b" : "#da9a5866";
         g.beginPath();
         g.ellipse(s.x, s.y, 22 / scale, 12 / scale, 0, 0, Math.PI * 2);
@@ -793,7 +830,9 @@ export function createMapRenderer(
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
   canvas.addEventListener("pointerdown", (e) => {
-    canvas.setPointerCapture(e.pointerId);
+    try {
+      canvas.setPointerCapture(e.pointerId);
+    } catch {}
     const p = point(e);
     pointers.set(e.pointerId, p);
     if (pointers.size === 1)
@@ -848,7 +887,21 @@ export function createMapRenderer(
         .find(
           (a) => Math.abs(a.x - p.x) < a.w / 2 && Math.abs(a.y - p.y) < a.h / 2,
         );
-      if (near) {
+      if (scene.tiles) {
+        if (hit && !scene.choosingDestination && hit.owner === scene.player)
+          onArmy(hit.id);
+        else {
+          const chosen = tileAt(
+            scene,
+            (p.x - metric.ox) / metric.scale,
+            (p.y - metric.oy) / metric.scale,
+          );
+          if (chosen) {
+            selectedTile = chosen.id;
+            onTile(chosen.id);
+          }
+        }
+      } else if (near) {
         onSelect(near.id);
       } else if (hit) {
         if (scene.choosingDestination || hit.owner !== scene.player)
@@ -886,6 +939,24 @@ export function createMapRenderer(
     { passive: false },
   );
   return {
+    setTile(id) {
+      selectedTile = id;
+      dirty = true;
+      render();
+    },
+    tileScreenPoint(id) {
+      const t = tile(getScene(), id);
+      if (!t) return null;
+      const m = metrics();
+      return { x: t.x * m.scale + m.ox, y: t.y * m.scale + m.oy };
+    },
+    tileAtScreen(x, y) {
+      const m = metrics();
+      return (
+        tileAt(getScene(), (x - m.ox) / m.scale, (y - m.oy) / m.scale)?.id ||
+        null
+      );
+    },
     clearMotion() {
       cancelAnimationFrame(motionFrame);
       motionFrame = 0;
@@ -930,7 +1001,9 @@ export function createMapRenderer(
       render();
     },
     focus(id) {
-      const s = getScene().settlements.find((s) => s.id === id);
+      const s =
+        getScene().settlements.find((s) => s.id === id) ||
+        (getScene().tiles && tile(getScene(), id));
       if (!s) return;
       zoom = width < 1000 ? 12 : 7.5;
       const fit = Math.min(width / W, height / H);
@@ -944,6 +1017,8 @@ export function createMapRenderer(
     },
     get debug() {
       return {
+        hex: hexStats,
+        selectedTile,
         frames,
         activeArmy,
         animations: animations.size,

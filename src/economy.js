@@ -1,3 +1,4 @@
+import { tile } from "./hex.js?v=0.3";
 import { estateResources, buildSite } from "./territory.js?v=0.3";
 import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.3";
 import { commander, atWar } from "./characters.js?v=0.3";
@@ -33,7 +34,9 @@ export function build(w, owner, id, slot, type, requestedTile = null) {
   )
     return fail("발전 단계의 건축 슬롯 범위를 벗어났습니다.");
   const prev = buildingAt(s, slot);
-  const site = buildSite(w, s, type, requestedTile || prev?.tileId);
+  const site =
+    buildSite(w, s, type, prev?.tileId || requestedTile) ||
+    (prev && w.territory ? tile(w, prev.tileId || s.centerTileId) : null);
   if (w.territory && !site)
     return fail("영지 안에 조건을 충족하는 건설 타일이 없습니다.");
   if (prev && prev.type !== type) return fail("기존 건물을 먼저 철거하세요.");

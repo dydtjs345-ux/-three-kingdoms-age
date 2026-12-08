@@ -56,6 +56,7 @@ export const TERRAIN_COST = {
   water: null,
 };
 export function initializeTerritory(w) {
+  w.mapRevision = 4;
   w.tiles = [];
   w.territory = { version: 1, size: HEX_SIZE, revision: 0 };
   for (let q = -1; q <= Math.ceil(MAP_W / (1.5 * HEX_SIZE)); q++)
@@ -222,6 +223,10 @@ export function initializeTerritory(w) {
     }
     s.natural = [...new Set(own.flatMap((t) => t.natural))];
     s.waterAccess = own.some((t) => t.waterAccess);
+    for (const b of [...s.slots, ...s.legacyBuildings].filter(Boolean))
+      if (!b.tileId) b.tileId = buildSite(w, s, b.type)?.id || s.centerTileId;
+    if (s.queue?.kind === "building" && !s.queue.tileId)
+      s.queue.tileId = buildSite(w, s, s.queue.type)?.id || s.centerTileId;
   }
   for (const a of w.armies) {
     const s = w.settlements.find((s) => s.id === a.location);
@@ -243,7 +248,12 @@ export function syncTerritory(w) {
     if (!s) continue;
     t.nationId = ownerNation(w, s);
     t.provinceId = s.regionId;
-    t.development = s.development.stage;
+    t.development =
+      s.development.stage +
+      [...s.slots, ...(s.legacyBuildings || [])]
+        .filter((b) => b?.tileId === t.id)
+        .reduce((n, b) => n + b.level, 0) /
+        10;
     t.occupation = { state: "owned", by: s.owner };
   }
   for (const s of w.settlements) {
@@ -320,3 +330,32 @@ export const placeName = (w, id) =>
   (tile(w, id)
     ? `${w.settlements.find((s) => s.id === tile(w, id).estateId)?.name || "미점유"} (${tile(w, id).q},${tile(w, id).r})`
     : "알 수 없는 위치");
+export function validateTerritory(w) {
+  const ids = new Set(w.tiles.map((t) => t.id));
+  if (ids.size !== w.tiles.length) throw Error("육각 타일 ID 중복");
+  for (const t of w.tiles) {
+    const p = hexCenter(t.q, t.r);
+    if (
+      !Number.isInteger(t.q) ||
+      !Number.isInteger(t.r) ||
+      t.id !== hexId(t.q, t.r) ||
+      Math.abs(t.x - p.x) > 0.001 ||
+      Math.abs(t.y - p.y) > 0.001 ||
+      !Array.isArray(t.neighbors) ||
+      new Set(t.neighbors).size !== t.neighbors.length
+    )
+      throw Error("손상된 육각 좌표");
+    for (const id of t.neighbors)
+      if (!tile(w, id)?.neighbors.includes(t.id))
+        throw Error("손상된 육각 인접 관계");
+    if (t.land && (!(t.moveCost > 0) || !Number.isFinite(t.moveCost)))
+      throw Error("손상된 타일 이동 비용");
+  }
+  for (const s of w.settlements)
+    if (
+      !s.tileIds?.length ||
+      tile(w, s.centerTileId)?.estateId !== s.id ||
+      s.tileIds.some((id) => tile(w, id)?.estateId !== s.id)
+    )
+      throw Error("손상된 영지 육각 소속");
+}

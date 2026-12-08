@@ -158,7 +158,13 @@ test("hex paths, remaining cost and tile occupancy survive save/load exactly", (
   assert.equal(serialize(loaded), serialize(w));
 });
 test("unclaimed tile occupancy clears after the real army leaves it", () => {
-  const { w, a } = mobilized(),
+  const w = createWorld("r4");
+  w.characters.forEach((c) => (c.treasury = 1e6));
+  const id = muster(w, "r4", {
+    source: "longcheng",
+    standing: { light: 50 },
+  }).armyId;
+  const a = w.armies.find((a) => a.id === id),
     origin = armyTile(w, a),
     dest = w.tiles
       .filter((t) => t.land && !t.estateId)
@@ -168,11 +174,11 @@ test("unclaimed tile occupancy clears after the real army leaves it", () => {
           Math.hypot(q.x - origin.x, q.y - origin.y),
       )
       .find((t) => hexRoute(w, a, a.tileId, t.id));
-  assert.ok(move(w, "r0", a.id, dest.id).ok);
+  assert.ok(move(w, "r4", a.id, dest.id).ok);
   for (let n = 0; n < 40 && a.order; n++) nextTurn(w, { ai: false });
   assert.equal(a.tileId, dest.id);
   assert.equal(dest.occupation.state, "occupied");
-  assert.ok(move(w, "r0", a.id, "gungnae").ok);
+  assert.ok(move(w, "r4", a.id, "longcheng").ok);
   for (let n = 0; n < 5 && a.tileId === dest.id; n++)
     nextTurn(w, { ai: false });
   assert.notEqual(a.tileId, dest.id);

@@ -1,5 +1,5 @@
-import { FACTIONS, faction, RESOURCE_NAMES } from "./data.js?v=0.2";
-import { ownerFaction, strength } from "./world.js?v=0.2";
+import { style as faction } from "./graphics/catalog.js?v=0.2-assets-1";
+import { assets } from "./resources.js?v=0.2-assets-1";
 import { COAST } from "./map-data.js?v=0.2";
 import {
   MAP_W as W,
@@ -8,8 +8,7 @@ import {
   RIVERS,
   CAPITALS,
 } from "./geography.js?v=0.2";
-import { natureSprite, townSprite } from "./atlas.js?v=0.2";
-import { routeTo } from "./orders.js?v=0.2";
+import { drawNature, drawTown } from "./atlas.js?v=0.2-assets-1";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",
@@ -54,6 +53,8 @@ function terrain() {
     r = rnd(4002);
   g.fillStyle = "#438b91";
   g.fillRect(0, 0, W, H);
+  g.imageSmoothingEnabled = false;
+  assets.tile(g, "terrain.water", 0, 0, W, H);
   for (let i = 0; i < 1300; i++) {
     const x = r() * W,
       y = r() * H;
@@ -80,6 +81,7 @@ function terrain() {
   landPath(g);
   g.clip();
   // Low-resolution texture layer, then cached quarter-view terrain atlas.
+  assets.tile(g, "terrain.ground", 0, 0, W, H);
   for (let i = 0; i < 14500; i++) {
     const x = r() * W,
       y = r() * H;
@@ -95,7 +97,7 @@ function terrain() {
       (lat > 42.5 && lon > 121) ||
       (lon > 120 && lon < 123 && lat < 41)
     )
-      g.drawImage(natureSprite("tree", i % 3), p[0] - 12, p[1] - 25, 24, 23);
+      drawNature(g, "tree", i % 3, p[0] - 12, p[1] - 25, 24, 23);
   }
   const ridges = [
     [
@@ -128,13 +130,7 @@ function terrain() {
       for (let t = 0; t < 1; t += 0.5) {
         const x = a[0] + (b[0] - a[0]) * t + (r() - 0.5) * 16,
           y = a[1] + (b[1] - a[1]) * t;
-        g.drawImage(
-          natureSprite("mountain"),
-          x - 24,
-          y - 40 + (r() - 0.5) * 8,
-          48,
-          40,
-        );
+        drawNature(g, "mountain", 0, x - 24, y - 40 + (r() - 0.5) * 8, 48, 40);
       }
     }
   for (const river of RIVERS) {
@@ -212,13 +208,13 @@ export function provinceCells(nodes) {
 }
 export function createMapRenderer(
   canvas,
-  getWorld,
+  getScene,
   onSelect,
   onArmy = () => {},
 ) {
   const g = canvas.getContext("2d", { alpha: false }),
-    bg = terrain(),
     overlay = document.createElement("canvas");
+  let bg = terrain();
   overlay.width = W;
   overlay.height = H;
   let width = 1,
@@ -257,7 +253,7 @@ export function createMapRenderer(
       w.settlements
         .map(
           (s) =>
-            `${s.owner}:${mode === "military" ? w.armies.filter((a) => a.location === s.id).reduce((n, a) => n + strength(a), 0) : ""}`,
+            `${s.owner}:${mode === "military" ? w.armies.filter((a) => a.location === s.id).reduce((n, a) => n + a.strength, 0) : ""}`,
         )
         .join("|");
     if (key === overlayKey) return;
@@ -269,7 +265,7 @@ export function createMapRenderer(
     c.clip();
     cells.forEach(({ id, points }) => {
       const s = w.settlements.find((s) => s.id === id),
-        f = faction(ownerFaction(w, s.owner));
+        f = faction(s.faction);
       let col = f.color,
         alpha = 0.27;
       if (mode === "terrain") {
@@ -280,7 +276,7 @@ export function createMapRenderer(
         col =
           s.owner === w.player
             ? "#e1ba51"
-            : w.characters.find((c) => c.id === s.owner).liege === w.player
+            : s.liege === w.player
               ? "#64b49b"
               : "#163b38";
         alpha = s.owner === w.player ? 0.4 : 0.25;
@@ -298,7 +294,7 @@ export function createMapRenderer(
       if (mode === "military") {
         const n = w.armies
           .filter((a) => a.location === s.id)
-          .reduce((n, a) => n + strength(a), 0);
+          .reduce((n, a) => n + a.strength, 0);
         col = n > 400 ? "#a95339" : "#6d8d6a";
         alpha = 0.22;
       }
@@ -319,8 +315,7 @@ export function createMapRenderer(
             Math.abs((m[0] - t.x) ** 2 + (m[1] - t.y) ** 2 - ds) < 0.1,
         );
         if (!other || s.id > other.id) continue;
-        const national =
-          ownerFaction(w, s.owner) !== ownerFaction(w, other.owner);
+        const national = s.faction !== other.faction;
         c.beginPath();
         c.moveTo(...a);
         c.lineTo(...b);
@@ -339,7 +334,7 @@ export function createMapRenderer(
   function render() {
     if (!dirty || width <= 0 || height <= 0) return;
     dirty = false;
-    const w = getWorld();
+    const w = getScene();
     layer(w);
     const m = metrics(),
       scale = m.scale;
@@ -361,7 +356,7 @@ export function createMapRenderer(
         s.y * scale + m.oy > height + 100
       )
         continue;
-      const f = faction(ownerFaction(w, s.owner)),
+      const f = faction(s.faction),
         chosen = s.id === selected,
         capital = CAPITALS.includes(s.id),
         detail = scale > 0.65,
@@ -370,14 +365,11 @@ export function createMapRenderer(
         g.save();
         poly(g, land);
         g.clip();
-        g.drawImage(natureSprite("farm"), s.x - 43, s.y + 8, 45, 31);
+        drawNature(g, "farm", 0, s.x - 43, s.y + 8, 45, 31);
         g.restore();
       }
-      if (active && routeTo(w, active.owner, active.location, s.id)) {
-        g.fillStyle =
-          ownerFaction(w, s.owner) === ownerFaction(w, active.owner)
-            ? "#b0d1a96b"
-            : "#da9a5866";
+      if (active && w.reachable.has(s.id)) {
+        g.fillStyle = s.faction === active.faction ? "#b0d1a96b" : "#da9a5866";
         g.beginPath();
         g.ellipse(s.x, s.y, 22 / scale, 12 / scale, 0, 0, Math.PI * 2);
         g.fill();
@@ -397,8 +389,10 @@ export function createMapRenderer(
         );
         g.stroke();
       }
-      g.drawImage(
-        townSprite(s.mapKind || "village", f),
+      drawTown(
+        g,
+        s.mapKind || "village",
+        f,
         s.x - iconSize / 2,
         s.y - iconSize * 0.77,
         iconSize,
@@ -449,16 +443,14 @@ export function createMapRenderer(
         g.setLineDash([]);
       }
       const armies = w.armies.filter(
-        (a) => a.location === s.id && strength(a) > 0,
+        (a) => a.location === s.id && a.strength > 0,
       );
       if (mode === "military" || chosen)
         armies.forEach((a, i) => {
           const x = s.x + iconSize * 0.5 + ((i % 2) * 20) / scale,
             y = s.y - iconSize * 0.35 + (Math.floor(i / 2) * 22) / scale;
           g.fillStyle =
-            a.id === activeArmy
-              ? "#efd48c"
-              : faction(ownerFaction(w, a.owner)).color;
+            a.id === activeArmy ? "#efd48c" : faction(a.faction).color;
           g.beginPath();
           g.arc(x, y, 10 / scale, 0, Math.PI * 2);
           g.fill();
@@ -468,7 +460,17 @@ export function createMapRenderer(
           g.fillStyle = a.id === activeArmy ? "#263b31" : "#fff3cc";
           g.font = `bold ${10 / scale}px system-ui`;
           g.textAlign = "center";
-          g.fillText("⚑", x, y + 3 / scale);
+          if (
+            !assets.draw(
+              g,
+              "ui.map.army",
+              x - 8 / scale,
+              y - 8 / scale,
+              16 / scale,
+              16 / scale,
+            )
+          )
+            g.fillText("⚑", x, y + 3 / scale);
           if (a.owner === w.player)
             armyHits.push({
               id: a.id,
@@ -477,7 +479,7 @@ export function createMapRenderer(
             });
           if (mode === "military") {
             g.font = `${9 / scale}px system-ui`;
-            g.fillText(strength(a), x, y + 18 / scale);
+            g.fillText(a.strength, x, y + 18 / scale);
           }
         });
     }
@@ -490,15 +492,33 @@ export function createMapRenderer(
         g.lineTo(t.x, t.y);
       }
       g.strokeStyle =
-        a.owner === w.player
-          ? "#ffe59c"
-          : faction(ownerFaction(w, a.owner)).light;
+        a.owner === w.player ? "#ffe59c" : faction(a.faction).light;
       g.lineWidth = 2 / scale;
       g.setLineDash([5 / scale, 4 / scale]);
       g.stroke();
       g.setLineDash([]);
     }
   }
+  const terrainStamp = () =>
+    Object.entries(assets.manifest.assets)
+      .filter(([, e]) => e.group === "terrain")
+      .map(([id, e]) => `${id}:${assets.url(e)}:${assets.ready(id)}`)
+      .join("|");
+  let assetFrame = 0,
+    lastTerrainStamp = terrainStamp();
+  assets.onChange(() => {
+    if (assetFrame) return;
+    assetFrame = requestAnimationFrame(() => {
+      assetFrame = 0;
+      const stamp = terrainStamp();
+      if (stamp !== lastTerrainStamp) {
+        lastTerrainStamp = stamp;
+        bg = terrain();
+      }
+      dirty = true;
+      render();
+    });
+  });
   function resize() {
     const r = canvas.getBoundingClientRect();
     width = r.width;
@@ -571,7 +591,7 @@ export function createMapRenderer(
         onArmy(hit.id);
       } else {
         const m = metrics();
-        const s = [...getWorld().settlements].sort(
+        const s = [...getScene().settlements].sort(
           (a, b) =>
             Math.hypot(a.x * m.scale + m.ox - p.x, a.y * m.scale + m.oy - p.y) -
             Math.hypot(b.x * m.scale + m.ox - p.x, b.y * m.scale + m.oy - p.y),
@@ -636,7 +656,7 @@ export function createMapRenderer(
       render();
     },
     focus(id) {
-      const s = getWorld().settlements.find((s) => s.id === id);
+      const s = getScene().settlements.find((s) => s.id === id);
       if (!s) return;
       zoom = width < 1000 ? 2.5 : 1.6;
       const fit = Math.min(width / W, height / H);
@@ -645,7 +665,7 @@ export function createMapRenderer(
       render();
     },
     screenPoint(id) {
-      const s = getWorld().settlements.find((s) => s.id === id),
+      const s = getScene().settlements.find((s) => s.id === id),
         m = metrics();
       return { x: s.x * m.scale + m.ox, y: s.y * m.scale + m.oy };
     },

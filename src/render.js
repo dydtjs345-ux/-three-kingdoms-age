@@ -4,123 +4,15 @@ function seeded(seed) {
     return seed / 4294967296;
   };
 }
-import { faction, UNITS } from "./data.js?v=0.2";
-import { drawTree as tree } from "./atlas.js?v=0.2";
-export { createMapRenderer } from "./strategy-map.js?v=0.2";
-function polygon(ctx, points, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-  ctx.closePath();
-  ctx.fill();
-}
-// All cosmetic soldier sprites are composed once per faction + role and reused.
-const spriteCache = new Map();
-export function soldierSprite(type, factionId) {
-  const key = type + factionId;
-  if (spriteCache.has(key)) return spriteCache.get(key);
-  const d = UNITS[type],
-    f = faction(factionId) || { color: "#858a80", light: "#e6d9bb" },
-    canvas = document.createElement("canvas");
-  canvas.width = 40;
-  canvas.height = 40;
-  const c = canvas.getContext("2d");
-  const horse = !!d.horses,
-    heavy = d.defense > 28;
-  let x = 19,
-    y = horse ? 10 : 17;
-  c.fillStyle = "#304d3c33";
-  c.fillRect(7, 34, 27, 3);
-  if (horse) {
-    c.fillStyle = type === "gaema" ? "#626e69" : "#8c6b4d";
-    c.fillRect(8, 21, 24, 9);
-    c.fillRect(28, 16, 6, 12);
-    c.fillRect(29, 13, 3, 5);
-    c.fillStyle = "#494e42";
-    for (const leg of [10, 14, 26, 30]) c.fillRect(leg, 29, 3, 7);
-    c.fillStyle = "#4b4539";
-    c.fillRect(5, 22, 5, 4);
-    if (type === "gaema") {
-      c.fillStyle = "#8c9890";
-      for (let i = 0; i < 5; i++) c.fillRect(9 + i * 4, 23, 2, 7);
-    }
-    c.fillStyle = f.color;
-    c.fillRect(15, 21, 11, 8);
-  }
-  c.fillStyle = "#424e40";
-  c.fillRect(x - 5, y + 9, 4, horse ? 9 : 10);
-  c.fillRect(x + 2, y + 9, 4, horse ? 9 : 10);
-  c.fillStyle = heavy ? "#697a70" : f.color;
-  c.fillRect(x - (heavy ? 7 : 5), y - 1, heavy ? 14 : 11, 13);
-  c.fillStyle = f.color;
-  c.fillRect(x - 4, y, 8, 7);
-  c.fillStyle = f.light;
-  c.fillRect(x - 3, y + 1, 2, 8);
-  c.fillStyle = "#deb98b";
-  c.fillRect(x - 3, y - 7, 7, 6);
-  c.fillStyle = heavy ? "#61746d" : f.color;
-  c.fillRect(x - 4, y - 10, 8, 4);
-  c.fillRect(x - 5, y - 7, 2, 5);
-  c.fillStyle = f.light;
-  c.fillRect(x - 1, y - 12, 2, 4);
-  c.fillStyle = "#293e33";
-  c.fillRect(x + 2, y - 5, 1, 1);
-  if (d.role.includes("Spear") || d.role === "spear" || type === "gaema") {
-    c.fillStyle = "#826745";
-    c.fillRect(32, 3, 1, 28);
-    polygon(
-      c,
-      [
-        [32, 0],
-        [29, 7],
-        [34, 7],
-      ],
-      "#ccd5c4",
-    );
-  } else if (d.range) {
-    c.strokeStyle = "#bda273";
-    c.lineWidth = 2;
-    c.beginPath();
-    c.arc(x + 10, y + 2, 8, -1.3, 1.3);
-    c.stroke();
-    c.strokeStyle = "#ece0ac";
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(x + 12, y - 6);
-    c.lineTo(x + 12, y + 10);
-    c.stroke();
-  } else {
-    c.fillStyle = "#c7d4c6";
-    c.fillRect(x + 9, y - 4, 2, 13);
-    c.fillStyle = "#c8ad67";
-    c.fillRect(x + 7, y + 6, 6, 2);
-    c.fillStyle = f.color;
-    c.fillRect(x - 10, y + 2, 7, 10);
-    c.fillStyle = f.light;
-    c.fillRect(x - 8, y + 5, 3, 4);
-  }
-  if (type === "hwarang") {
-    c.fillStyle = "#f0da90";
-    c.fillRect(11, 14, 3, 15);
-    c.fillStyle = "#c3d0c0";
-    c.fillRect(8, 18, 2, 12);
-  }
-  if (type === "forest") {
-    c.fillStyle = "#8c7953";
-    c.fillRect(10, 15, 4, 10);
-    c.fillRect(24, 16, 3, 9);
-  }
-  if (type === "eliteBow") {
-    c.fillStyle = "#d2c28f";
-    c.fillRect(11, 11, 3, 6);
-  }
-  if (type === "sword") {
-    c.fillStyle = "#e2d5a5";
-    c.fillRect(9, 24, 3, 4);
-  }
-  spriteCache.set(key, canvas);
-  return canvas;
-}
+import { style as faction } from "./graphics/catalog.js?v=0.2-assets-1";
+import { assets } from "./resources.js?v=0.2-assets-1";
+import {
+  soldierSprite,
+  soldierSpriteCount,
+} from "./graphics/unit-placeholders.js?v=0.2-assets-1";
+export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.2-assets-1";
+import { drawTree as tree } from "./atlas.js?v=0.2-assets-1";
+export { createMapRenderer } from "./strategy-map.js?v=0.2-assets-1";
 export function createBattleRenderer(canvas) {
   const c = canvas.getContext("2d", { alpha: false });
   let width = 1,
@@ -145,11 +37,22 @@ export function createBattleRenderer(canvas) {
   function draw(b) {
     if (width <= 0 || height <= 0 || canvas.width === 0 || canvas.height === 0)
       return;
-    const drawKey = `${b.id}:${b.time}:${selected}:${width}:${height}`;
+    const drawKey = `${b.id}:${b.time}:${selected}:${width}:${height}:${assets.revision}`;
     if (drawKey === lastDrawKey) return;
     lastDrawKey = drawKey;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const nextBgKey = `${b.terrain}:${width}:${height}:${dpr}`;
+    const terrainAssets = [
+      "terrain.ground",
+      "terrain.tree.0",
+      "terrain.tree.1",
+      "terrain.tree.2",
+    ]
+      .map((id) => {
+        const e = assets.resolve(id);
+        return e ? assets.url(e) + assets.ready(id) : "";
+      })
+      .join("|");
+    const nextBgKey = `${b.terrain}:${width}:${height}:${dpr}:${terrainAssets}`;
     if (bgKey !== nextBgKey) {
       bg.width = canvas.width;
       bg.height = canvas.height;
@@ -157,6 +60,8 @@ export function createBattleRenderer(canvas) {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.fillStyle = b.terrain === "forest" ? "#b2c58f" : "#bdcb92";
       g.fillRect(0, 0, width, height);
+      g.imageSmoothingEnabled = false;
+      assets.tile(g, "terrain.ground", 0, 0, width, height);
       for (const p of decor) {
         g.fillStyle = p.n > 0.5 ? "#b0c184" : "#cad49c";
         g.fillRect(
@@ -200,7 +105,16 @@ export function createBattleRenderer(canvas) {
         c.save();
         c.translate(px, py);
         if (u.side === 1) c.scale(-1, 1);
-        c.drawImage(sprite, -size / 2, -size * 0.8, size, size);
+        c.imageSmoothingEnabled = false;
+        assets.draw(
+          c,
+          `unit.${u.merc?.pool === "wa" ? "wa" : b.sides[u.side].faction}.${u.type}`,
+          -size / 2,
+          -size * 0.8,
+          size,
+          size,
+          { state: u.state, time: b.time, fallback: sprite },
+        );
         c.restore();
       }
       c.globalAlpha = 1;
@@ -215,14 +129,31 @@ export function createBattleRenderer(canvas) {
           const progress = (b.time % 1.2) / 1.2,
             tx = x + ((t.x / 160) * width - x) * progress,
             ty = y + ((t.y / 100) * height - y) * progress;
-          c.strokeStyle = "#f8eed3";
-          c.beginPath();
-          c.moveTo(tx, ty);
-          c.lineTo(tx + (u.side ? -5 : 5), ty - 1);
-          c.stroke();
+          if (
+            !assets.draw(c, "effect.projectile", tx - 8, ty - 4, 16, 8, {
+              time: b.time,
+              state: "fire",
+            })
+          ) {
+            c.strokeStyle = "#f8eed3";
+            c.beginPath();
+            c.moveTo(tx, ty);
+            c.lineTo(tx + (u.side ? -5 : 5), ty - 1);
+            c.stroke();
+          }
         }
       }
-      if (u.id === selected) {
+      if (["charge", "rout"].includes(u.state))
+        assets.draw(c, `effect.${u.state}`, x - 23, y - 15, 46, 30, {
+          time: b.time,
+          state: u.state,
+        });
+      if (
+        u.id === selected &&
+        !assets.draw(c, "effect.selection", x - 23, y - 15, 46, 30, {
+          time: b.time,
+        })
+      ) {
         c.strokeStyle = "#fff8dc";
         c.lineWidth = 2;
         c.beginPath();
@@ -247,7 +178,7 @@ export function createBattleRenderer(canvas) {
       }
     },
     get spriteCount() {
-      return spriteCache.size;
+      return soldierSpriteCount();
     },
   };
 }

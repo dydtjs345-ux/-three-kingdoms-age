@@ -42,11 +42,15 @@ Autonomous Warfare와 별도 저장소이며 해당 프로젝트는 수정하지
 - AI와 플레이어는 같은 건설·모집·교역·이동·외교 검증을 사용한다. AI는 재정·위협·병력 구성·성격·관계로 판단한다.
 - 전투는 부대당 ≤100명 엔티티, 시드 RNG, 10Hz 고정 시뮬레이션, 최대 150초. 보병·궁병·기병·예비대·사격·돌격·재편·패주·추격과 지형/대기병 효과를 유지한다.
 
+## 외부 PNG 및 스프라이트
+
+v0.2 규칙을 유지하며 화면 복사본 → 렌더러 → 리소스 관리자 구조로 분리했다. `assets/manifest.json`에 PNG를 등록하면 지형·성읍·건물·국가별 병종·효과·UI 이미지를 게임 로직 수정 없이 교체한다. 기본은 기존 합성 그래픽이며 누락/실패 시에도 이를 사용한다. **[제작 규격·교체 예제·Safari 메모리 가이드](docs/ASSETS.md)**를 참고한다.
+
 ## 저장 호환
 
 저장 스키마는 2이며 v0.1의 기존 localStorage 키를 유지한다. v1 저장은 인구·소유권·국고·창고·군대·모집·인물·관계·날짜·RNG를 초기화하지 않고 이전한다. 좌표만 새 지도에 맞추고 조약 필드를 추가한다. 첫 v2 저장 전 기존 v1 원본을 `age-of-dynasties-v1-backup`에 보관한다.
 
-모듈/CSS 경로에는 `v=0.2`를 붙여 Safari의 이전 앱 캐시와 새 모듈이 섞이지 않게 했다. 다른 브라우저/사이트 주소의 저장은 공유되지 않으므로 필요한 경우 설정에서 파일을 내보내고 가져온다.
+게임 규칙/CSS 경로에는 `v=0.2`, 새 화면·리소스 모듈에는 `v=0.2-assets-1`을 붙여 Safari의 이전 앱 캐시와 새 모듈이 섞이지 않게 했다. 다른 브라우저/사이트 주소의 저장은 공유되지 않으므로 필요한 경우 설정에서 파일을 내보내고 가져온다.
 
 ## 미구현·한계
 
@@ -65,12 +69,14 @@ Node 24와 Python 3을 권장한다. 게임 자체는 npm 런타임 의존성이
 ```sh
 npm ci
 npm start                         # http://localhost:3000
-npm test                          # 기존 34 + 추가 12 = 46개 규칙 검사
+npm test                          # 기존 46 + 리소스 14 = 60개 검사
 npx playwright install --with-deps chromium webkit
 npm run test:browser               # 세 화면 회귀
 npm run test:commands              # 실제 v0.2 UI 명령과 비용/결과
 BROWSER=webkit npm run test:browser
 BROWSER=webkit npm run test:commands
+npm run test:assets               # 실제 PNG/시트 교체·프레임 픽셀·실패 복귀
+BROWSER=webkit npm run test:assets
 ```
 
 [상세 검증 보고서](docs/V02.md). `tests/simulation.test.js`의 기존 검사 34개를 삭제하지 않았고, 외교 사례만 실제 6개월 휴전 규칙에 맞춰 확장했다. 원본 결과와 스크린샷은 `artifacts/`에 생성하며 Git에서 제외한다.
@@ -79,4 +85,4 @@ BROWSER=webkit npm run test:commands
 
 기존 `world/economy/recruitment/characters/campaign/battle/save` 모듈을 유지한다. `orders.js`에 군대 명령, `geography.js`/`map-data.js`에 위치·해안선, `atlas.js`/`strategy-map.js`에 지도 표시를 분리했다. 화면은 캐시 지형·영토 레이어, 시야 밖 컬링, DPR ≤1.5, 부대당 장식 병사 ≤6/전투 총 ≤480을 사용한다. 병사별 DOM이나 정치 AI는 없다.
 
-GitHub Pages는 **Deploy from a branch → main → /(root)** 이다. `index.html`, `style.css`, `favicon.svg`, `.nojekyll`, `src/`만으로 작동하고 모든 경로는 상대 경로다. `.github/workflows/pages.yml`은 검증 전용이며 실제 게시와 별도다. 원래 v0.1 배포 기록은 [배포 보고서](docs/DEPLOYMENT_STATUS.md)에 남아 있다.
+GitHub Pages는 **Deploy from a branch → main → /(root)** 이다. `index.html`, `style.css`, `favicon.svg`, `.nojekyll`, `src/`, `assets/`만으로 작동하고 모든 경로는 상대 경로다. `.github/workflows/pages.yml`은 검증 전용이며 실제 게시와 별도다. 원래 v0.1 배포 기록은 [배포 보고서](docs/DEPLOYMENT_STATUS.md)에 남아 있다.

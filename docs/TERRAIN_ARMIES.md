@@ -37,7 +37,7 @@ world.movementRules = {
 world.roads = { "gungnae:pyongyang": true }; // 두 거점 ID를 정렬한 키
 ```
 
-구간 턴은 `ceil(지도 거리 × 도착 지형 비용 × 도로 비용 / 유효 속도)`이며 최소1이다. 각 구간에 속도/비용을 확정하고, 다음 구간은 그때의 실제 편성과 규칙으로 계산한다. 예상 턴은 현 상태 기준이며 편성·전쟁·통행 조건 변화에 따라 달라질 수 있다.
+구간 턴은 `ceil(지도 거리 × 도착 지형 비용 × 도로 비용 / 유효 속도)`이며 최소1이다. 각 구간에 속도/비용을 확정하고, 다음 구간은 그때의 실제 편성과 규칙으로 계산한다. 예상 턴은 현 상태의 도착 이동 시간이며 전투·포위 시간은 포함하지 않는다. 편성·전쟁·통행 조건 변화에 따라 달라질 수 있고, 적 거점 전투로 후속 행군이 중단되면 결과 반영 후 다시 명령한다.
 
 저장되는 `army.order`에는 `from`, `to`, `destination`, `route`, `remaining`, `total`, `elapsed`, `movementBudget`, `distance`, `distanceRemaining`, `cost`가 있다. 군단의 논리 `location`은 현재 구간 출발 거점을 유지하고 도착 때 갱신한다. 지도 좌표는 저장된 구간 진행 비율로 계산한다. 기존 v1/v2 저장은 남은 턴·자원·인구·소유권·RNG를 유지하면서 누락된 구간 메타데이터만 보완한다.
 
@@ -68,4 +68,11 @@ world.roads = { "gungnae:pyongyang": true }; // 두 거점 ID를 정렬한 키
 | 외부 이미지 캐시               | 전체24소스 413,696바이트, 실패0, DPR1.5                                                                                                                     |
 | 규칙 코드 비교                 | world/data/economy/recruitment/battle/characters/geography 7모듈은 캐시 버전 문자열 외 변경 없음                                                            |
 
-실제 iPhone Safari의 장시간 성능을 측정한 결과는 아니다. CI/공개 Pages 배포 확인은 완료 후 추가한다.
+실제 iPhone Safari의 장시간 성능을 측정한 결과는 아니다.
+
+### GitHub CI / 공개 배포
+
+- [PR #3](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/3), 최종 구현 `2a96e8c52e89c1c6299dc3502db874ac74bfbab7`. [CI #10](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/47989334512)에서 Node75개와 Chromium/WebKit의 화면·명령·리소스·지형/군단 통합 검사 전체가 성공했다.
+- 병합 `d59a9e6de0aa89e1745dd119fee9976049e3a25b`의 기본 Pages 정적 배포가 2026-12-08 04:53:37 UTC에 `built`가 됐고 오류 메시지는 없었다. 공개 manifest는 HTTP200, revision `terrain-v01-armies-1`, 등록26개, 전략 군단 프레임96×96이었다.
+- [공개 게임](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.2-terrain-1)에서 모바일 크기 WebKit으로 `test:terrain` 및 `test:commands`를 실제 실행해 둘 다 통과했다. 타일 틈0·강32개 픽셀 연결·지도90개 방향 연결·정렬/줌·대표96px/전투40px·군단 터치·ETA·이동 연출 종료·진행 저장·변경·취소와 기존 건설/모집 비용·편성·외교·터치 이동·전투 결과·저장/불러오기·무입력 AI 진행을 확인했다. 두 검사 모두 페이지 예외0, 팩 로딩 실패0이었다.
+- 기존 main 루트 GitHub Pages 설정, v0.1 커밋 `78d8383`의 이력과 v0.2 기반을 유지했다. Autonomous Warfare 저장소는 수정하지 않았다.

@@ -393,6 +393,7 @@ export function createMapRenderer(
       render();
     }
   });
+  const markerOffsets = new Map();
   const landLookup = new Map();
   const landAt = (x, y) => {
     const key = `${Math.round(x / 8)},${Math.round(y / 8)}`;
@@ -414,6 +415,7 @@ export function createMapRenderer(
           a.id.localeCompare(b.id),
       );
     for (const a of armies) {
+      const lockedOffset = animations.has(a.id) && markerOffsets.get(a.id);
       const p = animatedPosition(a, now),
         origin = { x: p.x * m.scale + m.ox, y: p.y * m.scale + m.oy };
       if (
@@ -424,13 +426,21 @@ export function createMapRenderer(
       )
         continue;
       let best = null;
-      for (let n = 0; n < 30; n++) {
+      for (let n = 0; n < (lockedOffset ? 1 : 30); n++) {
         const ring = Math.ceil(n / 8),
           angle = (n * Math.PI) / 4,
-          dx = n ? Math.cos(angle) * ring * 28 : 0,
-          dy = n ? Math.sin(angle) * ring * 25 : 0,
-          x = origin.x + 25 + dx,
-          y = origin.y - 6 + dy,
+          dx = lockedOffset
+            ? lockedOffset.x - 40
+            : n
+              ? Math.cos(angle) * ring * 28
+              : 0,
+          dy = lockedOffset
+            ? lockedOffset.y - 14
+            : n
+              ? Math.sin(angle) * ring * 25
+              : 0,
+          x = origin.x + 40 + dx,
+          y = origin.y + 14 + dy,
           rect = { x: x - 38, y: y - size * 0.9, w: 76, h: size * 0.9 + 25 };
         let score = (dx * dx + dy * dy) * 0.03;
         if (!landAt((x - m.ox) / m.scale, (y - m.oy) / m.scale)) score += 20000;
@@ -449,6 +459,7 @@ export function createMapRenderer(
           score += 3000;
         if (!best || score < best.score) best = { x, y, rect, score };
       }
+      markerOffsets.set(a.id, { x: best.x - origin.x, y: best.y - origin.y });
       occupied.push(best.rect);
       out.push({
         a,
@@ -522,8 +533,8 @@ export function createMapRenderer(
         .map((s) => ({ ...s, type: "settlement" })),
       ...markers.map((marker) => ({
         id: marker.a.id,
-        x: marker.p.x,
-        y: marker.p.y,
+        x: marker.x,
+        y: marker.y,
         type: "army",
         marker,
       })),
@@ -811,6 +822,7 @@ export function createMapRenderer(
       motionFrame = 0;
       animations.clear();
       lastPositions.clear();
+      markerOffsets.clear();
       lastTurn = null;
     },
     update(id = selected) {

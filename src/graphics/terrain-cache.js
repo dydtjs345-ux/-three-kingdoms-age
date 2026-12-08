@@ -1,4 +1,4 @@
-// Viewport chunks avoid two 3200x2688 backing stores on mobile Safari.
+// Viewport chunks avoid two 4800x4032 backing stores on mobile Safari.
 export function terrainCache(width, height, paint) {
   const overview = document.createElement("canvas"),
     chunkSize = 512,

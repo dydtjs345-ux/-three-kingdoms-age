@@ -69,6 +69,16 @@ test("expanded world has 132 playable holdings, 22 per faction, ten settlement t
     w.settlements.filter((s) => s.history.kind === "fictional").length,
     72,
   );
+  for (const s of w.settlements) {
+    assert.ok(landContains(s.x, s.y));
+    if (s.history.kind === "fictional")
+      assert.ok(
+        w.settlements.every(
+          (t) => t === s || Math.hypot(s.x - t.x, s.y - t.y) >= 69.99,
+        ),
+        s.id + " must have touch space",
+      );
+  }
 });
 test("all records have separated authority, region, development, force, defense and trade data; graph is connected", () => {
   const w = world();

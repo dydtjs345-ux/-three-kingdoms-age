@@ -781,7 +781,7 @@ export function createMapRenderer(
   function zoomAt(factor, x = width / 2, y = height / 2) {
     const m = metrics(),
       old = zoom;
-    zoom = Math.max(0.7, Math.min(20, zoom * factor));
+    zoom = Math.max(0.7, Math.min(30, zoom * factor));
     const r = zoom / old;
     pan.x = (x - width / 2) * (1 - r) + pan.x * r;
     pan.y = (y - height / 2) * (1 - r) + pan.y * r;
@@ -932,7 +932,7 @@ export function createMapRenderer(
     focus(id) {
       const s = getScene().settlements.find((s) => s.id === id);
       if (!s) return;
-      zoom = width < 1000 ? 8 : 5;
+      zoom = width < 1000 ? 12 : 7.5;
       const fit = Math.min(width / W, height / H);
       pan = { x: -(s.x - W / 2) * fit * zoom, y: -(s.y - H / 2) * fit * zoom };
       dirty = true;

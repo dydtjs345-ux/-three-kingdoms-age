@@ -96,7 +96,7 @@ try {
     assert.ok(perf.debug.terrainCache.bytes <= 17 * 1024 * 1024);
     assert.ok(perf.debug.terrainCache.chunks <= 12);
     assert.ok(perf.debug.visibleObjects < 400);
-    assert.deepEqual(perf.debug.mapSize, [3200, 2688]);
+    assert.deepEqual(perf.debug.mapSize, [4800, 4032]);
     assert.deepEqual(perf.debug.tileSize, [96, 48]);
     checks.push("viewport chunks bounded and offscreen objects culled");
     await nav(p, "army");

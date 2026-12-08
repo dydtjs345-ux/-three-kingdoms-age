@@ -1,7 +1,7 @@
 import { COAST } from "./map-data.js?v=0.3";
 // Approximate settlement locations; political territories remain alternate-history gameplay.
-export const MAP_W = 3200,
-  MAP_H = 2688;
+export const MAP_W = 4800,
+  MAP_H = 4032;
 export const GEO_SCALE_X = MAP_W / 19,
   GEO_SCALE_Y = MAP_H / 14.7;
 export const unproject = ([x, y]) => [
@@ -74,8 +74,9 @@ export function applyGeography(w) {
     const [x, y] = project(xy),
       o = OFFSET[s.id] || [0, 0];
     s.geo = [...xy];
-    s.x = x + o[0] * 2.59;
-    s.y = y + o[1] * 2.61;
+    s.x = x + o[0] * (MAP_W / 1235);
+    s.y = y + o[1] * (MAP_H / 1029);
+    delete s.cartographicOffset;
     if (!landContains(s.x, s.y)) {
       const origin = { x: s.x, y: s.y };
       outer: for (let radius = 8; radius <= 192; radius += 8)
@@ -90,6 +91,44 @@ export function applyGeography(w) {
           }
         }
     }
+  }
+  // Preserve historical cores and geographic source coordinates. New sites use
+  // deterministic cartographic spacing, rather than stacking fictional hamlets
+  // on top of nearby reference towns. No campaign RNG is consumed.
+  const placed = w.settlements.filter(
+    (s) => !s.history || s.history.kind === "historical-core",
+  );
+  for (const kind of ["geographic-reference", "fictional"])
+    for (const s of w.settlements.filter((s) => s.history?.kind === kind)) {
+      const origin = { x: s.x, y: s.y },
+        gap = kind === "fictional" ? 70 : 58;
+      const clear = (x, y) =>
+        placed.every((t) => Math.hypot(t.x - x, t.y - y) >= gap);
+      if (!clear(s.x, s.y)) {
+        search: for (let radius = 12; radius <= 360; radius += 12)
+          for (let angle = 0; angle < 32; angle++) {
+            const x = origin.x + Math.cos((angle * Math.PI) / 16) * radius,
+              y = origin.y + Math.sin((angle * Math.PI) / 16) * radius;
+            if (
+              x < 24 ||
+              x > MAP_W - 24 ||
+              y < 24 ||
+              y > MAP_H - 24 ||
+              !clear(x, y) ||
+              !landContains(x, y)
+            )
+              continue;
+            s.x = x;
+            s.y = y;
+            break search;
+          }
+      }
+      const raw = project(s.geo);
+      if (Math.hypot(s.x - raw[0], s.y - raw[1]) > 0.01)
+        s.cartographicOffset = { x: s.x - raw[0], y: s.y - raw[1] };
+      placed.push(s);
+    }
+  for (const s of w.settlements) {
     s.waterAccess =
       s.coast ||
       RIVERS.some((r) =>

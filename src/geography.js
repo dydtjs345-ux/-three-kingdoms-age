@@ -1,7 +1,18 @@
+import { COAST } from "./map-data.js?v=0.3";
 // Approximate settlement locations; political territories remain alternate-history gameplay.
-export const MAP_W = 1235,
-  MAP_H = 1029;
-export const project = ([lon, lat]) => [(lon - 115.5) * 65, (47.5 - lat) * 70];
+export const MAP_W = 4800,
+  MAP_H = 4032;
+export const GEO_SCALE_X = MAP_W / 19,
+  GEO_SCALE_Y = MAP_H / 14.7;
+export const unproject = ([x, y]) => [
+  115.5 + x / GEO_SCALE_X,
+  47.5 - y / GEO_SCALE_Y,
+];
+export const project = ([lon, lat]) => [
+  (lon - 115.5) * GEO_SCALE_X,
+  (47.5 - lat) * GEO_SCALE_Y,
+];
+const LAND = COAST.map(project);
 export const LOCATIONS = {
   gungnae: [126.18, 41.13],
   hwando: [126.14, 41.19],
@@ -45,14 +56,97 @@ export const CAPITALS = [
   "longcheng",
   "buyeo",
 ];
+export function landContains(x, y) {
+  const p = LAND;
+  let inside = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [a, b] = p[i],
+      [c, d] = p[j];
+    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a)
+      inside = !inside;
+  }
+  return inside;
+}
 export function applyGeography(w) {
   for (const s of w.settlements) {
-    const xy = LOCATIONS[s.id];
+    const xy = s.geo || LOCATIONS[s.id];
     if (!xy) continue;
     const [x, y] = project(xy),
       o = OFFSET[s.id] || [0, 0];
-    s.x = x + o[0];
-    s.y = y + o[1];
+    s.geo = [...xy];
+    s.x = x + o[0] * (MAP_W / 1235);
+    s.y = y + o[1] * (MAP_H / 1029);
+    delete s.cartographicOffset;
+    if (!landContains(s.x, s.y)) {
+      const origin = { x: s.x, y: s.y };
+      outer: for (let radius = 8; radius <= 192; radius += 8)
+        for (let angle = 0; angle < 16; angle++) {
+          const x = origin.x + Math.cos((angle * Math.PI) / 8) * radius,
+            y = origin.y + Math.sin((angle * Math.PI) / 8) * radius;
+          if (landContains(x, y)) {
+            s.x = x;
+            s.y = y;
+            s.cartographicOffset = { x: x - origin.x, y: y - origin.y };
+            break outer;
+          }
+        }
+    }
+  }
+  // Preserve historical cores and geographic source coordinates. New sites use
+  // deterministic cartographic spacing, rather than stacking fictional hamlets
+  // on top of nearby reference towns. No campaign RNG is consumed.
+  const placed = w.settlements.filter(
+    (s) => !s.history || s.history.kind === "historical-core",
+  );
+  for (const kind of ["geographic-reference", "fictional"])
+    for (const s of w.settlements.filter((s) => s.history?.kind === kind)) {
+      const origin = { x: s.x, y: s.y },
+        gap = kind === "fictional" ? 70 : 58;
+      const clear = (x, y) =>
+        placed.every((t) => Math.hypot(t.x - x, t.y - y) >= gap);
+      if (!clear(s.x, s.y)) {
+        search: for (let radius = 12; radius <= 360; radius += 12)
+          for (let angle = 0; angle < 32; angle++) {
+            const x = origin.x + Math.cos((angle * Math.PI) / 16) * radius,
+              y = origin.y + Math.sin((angle * Math.PI) / 16) * radius;
+            if (
+              x < 24 ||
+              x > MAP_W - 24 ||
+              y < 24 ||
+              y > MAP_H - 24 ||
+              !clear(x, y) ||
+              !landContains(x, y)
+            )
+              continue;
+            s.x = x;
+            s.y = y;
+            break search;
+          }
+      }
+      const raw = project(s.geo);
+      if (Math.hypot(s.x - raw[0], s.y - raw[1]) > 0.01)
+        s.cartographicOffset = { x: s.x - raw[0], y: s.y - raw[1] };
+      placed.push(s);
+    }
+  for (const s of w.settlements) {
+    s.waterAccess =
+      s.coast ||
+      RIVERS.some((r) =>
+        r.points.map(project).some((p, i, all) => {
+          if (!i) return false;
+          const a = all[i - 1],
+            dx = p[0] - a[0],
+            dy = p[1] - a[1],
+            t = Math.max(
+              0,
+              Math.min(
+                1,
+                ((s.x - a[0]) * dx + (s.y - a[1]) * dy) / (dx * dx + dy * dy),
+              ),
+            );
+          return Math.hypot(s.x - a[0] - t * dx, s.y - a[1] - t * dy) < 64;
+        }),
+      );
     s.mapKind = CAPITALS.includes(s.id)
       ? "capital"
       : s.fort.type === "mountain" && s.fort.level > 0
@@ -125,3 +219,60 @@ export const RIVERS = [
     ],
   },
 ];
+
+RIVERS.push(
+  {
+    name: "금강",
+    points: [
+      [127.6, 36.1],
+      [127.2, 36.4],
+      [126.9, 36.1],
+      [126.7, 36],
+    ],
+  },
+  {
+    name: "섬진강",
+    points: [
+      [127.4, 35.6],
+      [127.2, 35.3],
+      [127.7, 35.05],
+    ],
+  },
+  {
+    name: "영산강",
+    points: [
+      [126.95, 35.4],
+      [126.75, 35.1],
+      [126.5, 34.8],
+    ],
+  },
+  {
+    name: "송화강",
+    points: [
+      [128.1, 42.4],
+      [127.2, 43.2],
+      [126.5, 43.8],
+      [125.4, 45.1],
+      [126.6, 45.7],
+      [129, 46.6],
+    ],
+  },
+  {
+    name: "혼하",
+    points: [
+      [125, 42.1],
+      [123.9, 41.9],
+      [123.4, 41.7],
+      [122.5, 41],
+    ],
+  },
+  {
+    name: "청천강",
+    points: [
+      [126.9, 40.5],
+      [126.3, 40.1],
+      [125.6, 39.6],
+      [125.2, 39.5],
+    ],
+  },
+);

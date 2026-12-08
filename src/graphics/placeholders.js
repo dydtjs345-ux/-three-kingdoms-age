@@ -79,14 +79,14 @@ export function natureSprite(kind, variant = 0) {
       g.closePath();
       g.fill();
       for (let i = 0; i < 7; i++) {
-        g.strokeStyle = i % 2 ? "#b4b96c" : "#d0c77d";
+        g.strokeStyle = i % 2 ? "#959b6d" : "#b0ac81";
         g.lineWidth = 3;
         g.beginPath();
         g.moveTo(13 + i * 5, 43 - i * 2.7);
         g.lineTo(48 + i * 5, 62 - i * 2.8);
         g.stroke();
       }
-      g.fillStyle = "#d9c487";
+      g.fillStyle = "#a9a17b";
       g.fillRect(12, 40, 4, 3);
       g.fillRect(48, 57, 4, 3);
     }
@@ -113,9 +113,9 @@ export function townSprite(kind, f) {
       tribes: "#73724c",
     }[f.id];
     const house = (x, y, n = 1) => {
-      g.fillStyle = "#dccba0";
+      g.fillStyle = "#b1b19b";
       g.fillRect(x, y, 18 * n, 15 * n);
-      g.fillStyle = "#a28c67";
+      g.fillStyle = "#81866e";
       g.fillRect(x + 12 * n, y + 3 * n, 6 * n, 12 * n);
       g.fillStyle = "#695b43";
       g.fillRect(x + 7 * n, y + 8 * n, 4 * n, 7 * n);
@@ -129,7 +129,7 @@ export function townSprite(kind, f) {
       g.lineTo(x + 24 * n, y + 2 * n);
       g.closePath();
       g.fill();
-      g.fillStyle = "#a4aa8d";
+      g.fillStyle = "#8a9480";
       g.fillRect(x + 2 * n, y - 7 * n, 14 * n, 2 * n);
       g.fillStyle = f.light;
       g.fillRect(x + 2 * n, y + 3 * n, 2 * n, 7 * n);
@@ -144,10 +144,10 @@ export function townSprite(kind, f) {
       house(13, 44, 0.8);
       house(65, 44, 0.7);
       house(38, 40, kind === "capital" ? 1.4 : 1);
-      if (kind !== "village") {
+      if (kind === "fort") {
         g.fillStyle = "#9b9f82";
         g.fillRect(6, 61, 83, 8);
-        g.fillStyle = "#d6d1b0";
+        g.fillStyle = "#a4a996";
         for (let i = 0; i < 12; i++) g.fillRect(6 + i * 7, 57, 4, 7);
         g.fillStyle = "#4f5c4c";
         g.fillRect(43, 60, 10, 10);
@@ -157,7 +157,7 @@ export function townSprite(kind, f) {
         house(28, 26, 1);
         house(53, 26, 1);
         house(36, 16, 1.3);
-        g.fillStyle = "#dbb35f";
+        g.fillStyle = "#a59d76";
         g.fillRect(44, 1, 7, 3);
       }
     }

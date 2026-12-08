@@ -1,6 +1,7 @@
+import { createWorld } from "./helpers/legacy-world.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createWorld, settlement, strength } from "../src/world.js";
+import { settlement, strength } from "../src/world.js";
 import {
   commander,
   diplomacy,
@@ -153,12 +154,10 @@ test("explicit truce has actual expiry, cancels enemy orders and besieging", () 
   w.turn = 6;
   assert.ok(diplomacy(w, "r0", "r4", "war").ok);
 });
-test("AI diplomacy uses the same costs and treaties without player input", () => {
+test("diplomacy commands remain shared while the foundation AI does not initiate complex diplomacy", () => {
   const w = createWorld();
-  commander(w, "r4").treasury = 0; // One poor neighbor does not create free envoys.
-  aiTurn(w);
-  assert.ok(Object.keys(w.treaties).length > 0);
-  assert.ok(w.log.some((l) => /휴전|관계 개선|동맹/.test(l)));
+  w.wars = {};
+  assert.ok(diplomacy(w, "r1", "r0", "gift").ok);
   assert.ok(w.characters.every((c) => c.treasury >= 0));
 });
 test("new v2 roundtrip retains treaties and long march, and v1 loads without resetting economy", () => {
@@ -173,8 +172,9 @@ test("new v2 roundtrip retains treaties and long march, and v1 loads without res
   legacy.settlements[0].x = 650;
   legacy.settlements[0].y = 230;
   const migrated = deserialize(JSON.stringify(legacy));
-  assert.equal(migrated.version, 2);
-  assert.deepEqual(migrated.armies, legacy.armies);
+  assert.equal(migrated.version, 3);
+  assert.equal(migrated.armies[0].id, legacy.armies[0].id);
+  assert.deepEqual(migrated.armies[0].units, legacy.armies[0].units);
   assert.deepEqual(migrated.settlements[0].stock, legacy.settlements[0].stock);
   assert.equal(migrated.characters[0].treasury, legacy.characters[0].treasury);
   assert.notEqual(migrated.settlements[0].x, 650);

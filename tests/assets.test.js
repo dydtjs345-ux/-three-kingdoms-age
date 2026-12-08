@@ -8,7 +8,7 @@ import {
 } from "../src/graphics/asset-schema.js";
 import { AssetManager } from "../src/graphics/asset-manager.js";
 import { mapView, battleView } from "../src/presentation.js";
-import { createWorld } from "../src/world.js";
+import { createWorld } from "./helpers/legacy-world.js";
 import { createBattle, stepBattle } from "../src/battle.js";
 const entry = (src = "units/demo.png") => ({
   src,

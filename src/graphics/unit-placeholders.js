@@ -1,4 +1,4 @@
-import { style, unitLooks } from "./catalog.js?v=0.2-terrain-1";
+import { style, unitLooks } from "./catalog.js?v=0.3";
 function polygon(ctx, points, color) {
   ctx.fillStyle = color;
   ctx.beginPath();

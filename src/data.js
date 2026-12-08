@@ -282,6 +282,14 @@ export const BUILDINGS = {
   administration: { name: "관청", cost: 300, turns: 3, upkeep: 7 },
 };
 // Hand-placed named nodes, intentionally approximate circa 400 alternate history.
+BUILDINGS.irrigation = {
+  name: "관개 수로",
+  cost: 260,
+  turns: 2,
+  upkeep: 5,
+  produces: "grain",
+  amount: 45,
+};
 export const SETTLEMENTS = [
   [
     "gungnae",

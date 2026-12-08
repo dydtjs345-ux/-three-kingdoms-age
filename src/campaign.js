@@ -1,4 +1,4 @@
-import { UNITS } from "./data.js?v=0.2-terrain-1";
+import { UNITS } from "./data.js?v=0.3";
 import {
   random,
   commander,
@@ -8,7 +8,7 @@ import {
   diplomacy,
   allied,
   treaty,
-} from "./characters.js?v=0.2-terrain-1";
+} from "./characters.js?v=0.3";
 import {
   army,
   settlement,
@@ -16,31 +16,45 @@ import {
   strength,
   sameRealm,
   availablePopulation,
-} from "./world.js?v=0.2-terrain-1";
-import {
-  economyTurn,
-  build,
-  fortify,
-  fail,
-  trade,
-} from "./economy.js?v=0.2-terrain-1";
+  canManage,
+} from "./world.js?v=0.3";
+import { economyTurn, build, fortify, fail, trade } from "./economy.js?v=0.3";
 import {
   recruit,
   recruitmentTurn,
   hireMercenary,
-} from "./recruitment.js?v=0.2-terrain-1";
-import { marchPlan } from "./orders.js?v=0.2-terrain-1";
-import { createBattle } from "./battle.js?v=0.2-terrain-1";
-import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.2-terrain-1";
+} from "./recruitment.js?v=0.3";
+import { marchPlan } from "./orders.js?v=0.3";
+import { createBattle } from "./battle.js?v=0.3";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.3";
+import { muster, demobilizeArmy } from "./forces.js?v=0.3";
+import { settlementsTurn } from "./settlements.js?v=0.3";
 export function move(w, owner, armyId, to) {
   const plan = marchPlan(w, owner, armyId, to);
   if (!plan.ok) return plan;
   army(w, armyId).order = plan.order;
+  army(w, armyId).rallyPoint = null;
   return { ok: true };
 }
 export function capture(w, s, owner) {
   const previous = s.owner;
   s.owner = owner;
+  s.administrator = owner;
+  for (const key of ["reserve", "garrison"]) {
+    const kept = [];
+    for (const u of s.forces[key]) {
+      if (u.owner !== owner) {
+        u.captive = true;
+        s.forces.prisoners.push(u);
+      } else kept.push(u);
+    }
+    s.forces[key] = kept;
+  }
+  const title = w.titles?.find((t) => t.settlement === s.id);
+  if (title) {
+    title.holder = owner;
+    title.administrator = owner;
+  }
   s.siege = null;
   s.unrest = 25;
   w.log.unshift(`${commander(w, owner).name}: ${s.name} 점령`);
@@ -62,6 +76,19 @@ export function findEngagement(w) {
     const af = ownerFaction(w, attacker.owner),
       attackers = all.filter((a) => ownerFaction(w, a.owner) === af),
       defenders = all.filter((a) => atWar(w, af, ownerFaction(w, a.owner)));
+    if (
+      s.forces.garrison.some((u) => u.strength > 0) &&
+      !(s.garrisonDefeatedUntil > w.turn) &&
+      atWar(w, af, ownerFaction(w, s.owner))
+    ) {
+      defenders.push({
+        id: `garrison:${s.id}`,
+        owner: s.owner,
+        commander: s.administrator || s.owner,
+        location: s.id,
+        units: s.forces.garrison,
+      });
+    }
     if (defenders.length) {
       w.pendingBattle = createBattle(w, attackers, defenders, s.id);
       return w.pendingBattle;
@@ -102,6 +129,7 @@ function siegeTurn(w) {
     if (s.siege.progress >= s.siege.required) capture(w, s, s.siege.owner);
   }
 }
+// Deliberately small AI: shared commands, no personality/political/long-horizon planner.
 export function aiTurn(w) {
   for (const c of w.characters.filter(
     (c) =>
@@ -109,142 +137,66 @@ export function aiTurn(w) {
       c.id !== w.player &&
       w.settlements.some((s) => s.owner === c.id),
   )) {
-    const own = w.settlements.filter((s) => s.owner === c.id);
-    if (w.turn % 4 === 0 && c.treasury > 1000) {
-      const peers = w.characters.filter(
-        (o) =>
-          o.alive &&
-          !o.liege &&
-          o.faction !== c.faction &&
-          w.settlements.some((s) => s.owner === o.id),
-      );
-      const other = peers[Math.floor(random(w) * peers.length)];
-      if (other) {
-        const rel = w.relations[`${other.id}>${c.id}`] || 0;
-        const power = w.armies
-            .filter((a) => a.owner === c.id)
-            .reduce((n, a) => n + strength(a), 0),
-          enemy = w.armies
-            .filter((a) => a.owner === other.id)
-            .reduce((n, a) => n + strength(a), 0);
-        if (
-          atWar(w, c.faction, other.faction) &&
-          (c.personality === "신중" || power < enemy * 0.8)
-        )
-          diplomacy(w, c.id, other.id, rel < 0 ? "gift" : "truce");
-        else if (
-          !atWar(w, c.faction, other.faction) &&
-          !allied(w, c.faction, other.faction) &&
-          c.personality === "대담" &&
-          power > enemy * 1.35 &&
-          rel < 10 &&
-          !(treaty(w, c.faction, other.faction)?.until > w.turn)
-        )
-          diplomacy(w, c.id, other.id, "war");
-        else if (
-          !atWar(w, c.faction, other.faction) &&
-          !allied(w, c.faction, other.faction)
-        )
-          diplomacy(w, c.id, other.id, rel < 20 ? "gift" : "alliance");
+    const own = w.settlements.filter(
+        (s) => s.owner === c.id && s.administrator !== w.player,
+      ),
+      war = w.characters.some((o) => o.alive && atWar(w, c.faction, o.faction));
+    if (w.turn % 3 === 0) {
+      const s = own.find((s) => !s.siege);
+      if (s) {
+        const n = s.forces.reserve
+          .filter((u) => u.owner === c.id)
+          .reduce((n, u) => n + u.strength, 0);
+        if (n < 300 && c.treasury > 1200) recruit(w, c.id, s.id, "light");
+        if (!s.queue && c.treasury > 2400) {
+          const empty = s.slots.findIndex((b) => !b);
+          if (empty >= 0)
+            build(
+              w,
+              c.id,
+              s.id,
+              empty,
+              s.stock.grain < 400 ? "farm" : "market",
+            );
+        }
       }
     }
-
-    for (const s of own) {
-      const a = w.armies.find(
-          (a) => a.owner === c.id && a.location === s.id && strength(a) > 0,
-        ),
-        threat = s.neighbors.some(
-          (n) => !sameRealm(w, settlement(w, n).owner, c.id),
-        );
-      const needs = s.stock.grain < 250;
-      if (needs && c.treasury > 600) trade(w, c.id, s.id, "grain", 200);
-      if (
-        c.treasury > 1800 &&
-        s.manpower >= 100 &&
-        (!a || strength(a) < (threat ? 500 : 300))
-      ) {
-        const unique = Object.keys(UNITS).find(
-          (t) => UNITS[t].tradition === c.traditions[0],
-        );
-        const candidates = [
-          unique,
-          s.natural.includes("horses") ? "lightCav" : "spear",
-          "archer",
-          "light",
-        ].filter(Boolean);
-        for (const t of candidates) if (recruit(w, c.id, s.id, t).ok) break;
-      }
-      if (!s.queue && c.treasury > 2500) {
-        const empty = s.slots.findIndex((b) => !b);
-        if (empty >= 0) {
-          const candidates = needs
-            ? ["farm"]
-            : s.natural.includes("iron")
-              ? ["mine", "market"]
-              : s.natural.includes("horses")
-                ? ["pasture", "market"]
-                : ["lumber", "market"];
-          for (const b of candidates)
-            if (build(w, c.id, s.id, empty, b).ok) break;
-        } else if (threat && s.fort.level < 2) fortify(w, c.id, s.id);
+    const fields = w.armies.filter((a) => a.owner === c.id);
+    if (!war) {
+      for (const a of fields)
+        if (w.turn - a.createdTurn >= 3) demobilizeArmy(w, c.id, a.id);
+      continue;
+    }
+    if (
+      !fields.length &&
+      w.turn - (c.lastMobilization ?? -10) >= 6 &&
+      c.treasury > 1200
+    ) {
+      const home = own.find(
+        (s) =>
+          s.neighbors.some((n) =>
+            atWar(w, c.faction, ownerFaction(w, settlement(w, n).owner)),
+          ) &&
+          s.forces.reserve
+            .filter((u) => u.owner === c.id)
+            .reduce((n, u) => n + u.strength, 0) >= 100,
+      );
+      if (home) {
+        const counts = {};
+        for (const u of home.forces.reserve.filter((u) => u.owner === c.id))
+          counts[u.type] = (counts[u.type] || 0) + u.strength;
+        muster(w, c.id, { source: home.id, standing: counts });
       }
     }
     for (const a of w.armies.filter(
-      (a) => a.owner === c.id && strength(a) >= 200 && !a.order,
+      (a) => a.owner === c.id && !a.order && !(a.readyTurn > w.turn),
     )) {
       const s = settlement(w, a.location);
-      if (s.siege?.owner === c.id) continue;
-      const targets = s.neighbors
+      if (s.siege) continue;
+      const t = s.neighbors
         .map((n) => settlement(w, n))
-        .filter(
-          (t) =>
-            !sameRealm(w, c.id, t.owner) &&
-            atWar(w, c.faction, ownerFaction(w, t.owner)),
-        );
-      targets.sort((x, y) => {
-        const power = (t) =>
-          w.armies
-            .filter((z) => z.location === t.id && !sameRealm(w, z.owner, c.id))
-            .reduce((n, z) => n + strength(z), 0) +
-          t.fort.level * 65;
-        return power(x) - power(y);
-      });
-      const t = targets[0],
-        def = t
-          ? w.armies
-              .filter(
-                (z) => z.location === t.id && !sameRealm(w, z.owner, c.id),
-              )
-              .reduce((n, z) => n + strength(z), 0)
-          : Infinity;
-      if (
-        t &&
-        strength(a) > def * (c.personality === "대담" ? 0.85 : 1.2) &&
-        random(w) < 0.6
-      )
-        move(w, c.id, a.id, t.id);
-      // Consolidate reserves toward a border if no local target.
-      if (!t && random(w) < 0.2) {
-        const friendly = s.neighbors
-          .map((n) => settlement(w, n))
-          .find(
-            (t) =>
-              t.owner === c.id &&
-              t.neighbors.some(
-                (n) => !sameRealm(w, settlement(w, n).owner, c.id),
-              ),
-          );
-        if (friendly) move(w, c.id, a.id, friendly.id);
-      }
-    }
-    // An actual rebellion hook: low directional liege relation + unrest can break allegiance.
-    if (
-      c.liege &&
-      (w.relations[`${c.id}>${c.liege}`] || 0) < -60 &&
-      own.some((s) => s.unrest > 50)
-    ) {
-      c.liege = null;
-      w.log.unshift(`${c.name}: 봉신 계약 파기 (독립 영주)`);
+        .find((t) => atWar(w, c.faction, ownerFaction(w, t.owner)));
+      if (t) move(w, c.id, a.id, t.id);
     }
   }
 }
@@ -261,6 +213,17 @@ export function nextTurn(w, { ai = true } = {}) {
   recruitmentTurn(w);
   succession(w);
   for (const a of w.armies)
+    if (
+      a.rallyPoint &&
+      a.rallyPoint !== a.location &&
+      !a.order &&
+      !(a.readyTurn > w.turn)
+    ) {
+      const p = marchPlan(w, a.owner, a.id, a.rallyPoint);
+      if (p.ok) a.order = p.order;
+    }
+  settlementsTurn(w);
+  for (const a of w.armies)
     if (a.order) {
       a.order = normalizeMarch(w, a);
       a.order.elapsed++;
@@ -269,6 +232,33 @@ export function nextTurn(w, { ai = true } = {}) {
         0,
         (a.order.distance * a.order.remaining) / a.order.total,
       );
+    }
+  // Opposing marches on the same graph edge meet instead of swapping past each other.
+  for (let i = 0; i < w.armies.length; i++)
+    for (let j = i + 1; j < w.armies.length; j++) {
+      const a = w.armies[i],
+        b = w.armies[j];
+      if (
+        !a.order ||
+        !b.order ||
+        !atWar(w, ownerFaction(w, a.owner), ownerFaction(w, b.owner))
+      )
+        continue;
+      if (
+        a.order.from === b.order.to &&
+        a.order.to === b.order.from &&
+        a.order.elapsed / a.order.total + b.order.elapsed / b.order.total >= 1
+      ) {
+        const location = a.order.to;
+        a.previousLocation = a.order.from;
+        b.previousLocation = b.order.from;
+        a.location = b.location = location;
+        a.order = b.order = null;
+        a.rallyPoint = b.rallyPoint = null;
+        w.log.unshift(
+          `${settlement(w, location).name} 방면에서 행군 군단 조우`,
+        );
+      }
     }
   for (const a of w.armies)
     if (a.order && a.order.remaining <= 0) {
@@ -310,6 +300,8 @@ export function nextTurn(w, { ai = true } = {}) {
           );
       }
     }
+  for (const a of w.armies)
+    if (a.rallyPoint === a.location) a.rallyPoint = null;
   siegeTurn(w);
   findEngagement(w);
   for (const s of w.settlements) {
@@ -320,7 +312,7 @@ export function nextTurn(w, { ai = true } = {}) {
   const holdings = w.settlements.filter(
     (s) => ownerFaction(w, s.owner) === ownerFaction(w, w.player),
   ).length;
-  if (holdings === 24 && !w.ended) {
+  if (holdings === w.settlements.length && !w.ended) {
     w.ended = true;
     w.log.unshift(
       "모든 거점 통일! 왕조의 새 시대가 열렸습니다. 계속 플레이할 수 있습니다.",

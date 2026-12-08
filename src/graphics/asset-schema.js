@@ -1,4 +1,4 @@
-import { slots } from "./catalog.js?v=0.2-terrain-1";
+import { slots } from "./catalog.js?v=0.3";
 export const LIMITS = Object.freeze({
   maxDimension: 2048,
   maxPixels: 2048 * 2048,
@@ -35,6 +35,8 @@ export function validateManifest(input) {
       d.src.split("/").some((s) => s === "." || s === ".." || !s)
     )
       throw new Error(`Use a local ${slot.group}/ PNG path: ${id}`);
+    if (d.edgeColor !== undefined && !/^#[0-9a-f]{6}$/i.test(d.edgeColor))
+      throw new Error(`Invalid seam color: ${id}`);
     const frame = d.frame;
     if (
       !frame ||
@@ -94,6 +96,7 @@ export function validateManifest(input) {
     if (!animations.idle) throw new Error(`Missing idle animation: ${id}`);
     result.assets[id] = {
       src: d.src,
+      edgeColor: d.edgeColor || null,
       frame: { ...frame },
       columns,
       rows,

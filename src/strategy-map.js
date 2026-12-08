@@ -1,22 +1,28 @@
-import { style as faction } from "./graphics/catalog.js?v=0.2-terrain-1";
-import { assets } from "./resources.js?v=0.2-terrain-1";
-import { COAST } from "./map-data.js?v=0.2-terrain-1";
+import { style as faction } from "./graphics/catalog.js?v=0.3";
+import { assets } from "./resources.js?v=0.3";
+import { COAST } from "./map-data.js?v=0.3";
 import {
   MAP_W as W,
   MAP_H as H,
   project,
   RIVERS,
   CAPITALS,
-} from "./geography.js?v=0.2-terrain-1";
-import { drawNature, drawTown } from "./atlas.js?v=0.2-terrain-1";
+} from "./geography.js?v=0.3";
+import { drawNature, drawTown } from "./atlas.js?v=0.3";
 import {
   groundTiles,
   riverTiles,
   terrainObjects,
   depthSort,
   insideLand,
-} from "./graphics/terrain-layout.js?v=0.2-terrain-1";
-import { armySprite } from "./graphics/army-placeholders.js?v=0.2-terrain-1";
+} from "./graphics/terrain-layout.js?v=0.3";
+import { armySprite } from "./graphics/army-placeholders.js?v=0.3";
+import { terrainCache } from "./graphics/terrain-cache.js?v=0.3";
+import { drawDefense } from "./graphics/defenses.js?v=0.3";
+import {
+  drawGroundTile,
+  drawRiverTile,
+} from "./graphics/terrain-painter.js?v=0.3";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",
@@ -56,96 +62,64 @@ const rnd = (seed) => () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 4294967296;
 };
-function terrain() {
-  const a = document.createElement("canvas");
-  a.width = W;
-  a.height = H;
-  const g = a.getContext("2d"),
-    r = rnd(4002);
-  g.fillStyle = "#438b91";
-  g.fillRect(0, 0, W, H);
+function paintTerrain(g, bounds) {
+  const r = rnd(4002),
+    inBounds = (t) =>
+      t.x >= bounds.x - 96 &&
+      t.x <= bounds.x + bounds.width + 96 &&
+      t.y >= bounds.y - 48 &&
+      t.y <= bounds.y + bounds.height + 48;
   g.imageSmoothingEnabled = false;
-  assets.tile(g, "terrain.water", 0, 0, W, H);
+  g.fillStyle = "#49696d";
+  g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
   for (let i = 0; i < 1300; i++) {
     const x = r() * W,
       y = r() * H;
-    g.fillStyle = i % 2 ? "#5e9f9e" : "#357e88";
-    g.fillRect(Math.floor(x / 3) * 3, Math.floor(y / 3) * 3, 3 + r() * 17, 1);
+    g.fillStyle = i % 2 ? "#627d79" : "#3e6269";
+    g.fillRect(x, y, 5 + r() * 25, 2);
   }
-  g.save();
-  g.translate(0, 7);
-  landPath(g);
-  g.fillStyle = "#265d6d";
-  g.fill();
-  g.restore();
   landPath(g);
   g.lineJoin = "round";
-  g.strokeStyle = "#75b2a1";
-  g.lineWidth = 14;
+  g.strokeStyle = "#7d9688";
+  g.lineWidth = 20;
   g.stroke();
-  g.strokeStyle = "#c8c694";
-  g.lineWidth = 5;
+  g.strokeStyle = "#a9ac8a";
+  g.lineWidth = 8;
   g.stroke();
-  g.fillStyle = "#b9c693";
+  g.fillStyle = "#87916a";
   g.fill();
   g.save();
   landPath(g);
   g.clip();
-  // Edge-to-edge diamond lattice; rectangular repetition leaves transparent gaps.
-  if (assets.ready("terrain.grass"))
-    for (const t of tiles)
-      assets.draw(g, "terrain.grass", t.x - 32, t.y - 16, 64, 32);
-  else {
-    assets.tile(g, "terrain.ground", 0, 0, W, H);
+  if (assets.ready("terrain.grass")) {
+    for (const t of tiles) {
+      if (inBounds(t)) drawGroundTile(g, t.x, t.y);
+    }
+  } else {
     for (let i = 0; i < 14500; i++) {
-      g.fillStyle = ["#aebf89", "#c8cf9e", "#b6c48c", "#a5b886"][i % 4];
-      g.fillRect(
-        Math.floor((r() * W) / 3) * 3,
-        Math.floor((r() * H) / 3) * 3,
-        2 + r() * 5,
-        2,
-      );
+      g.fillStyle = ["#7b8766", "#8c9576", "#87936f", "#7d8b6a"][i % 4];
+      g.fillRect(r() * W, r() * H, 4 + r() * 6, 3);
     }
   }
-  const connectedRivers = rivers.every((t) =>
+  const connected = rivers.every((t) =>
     assets.ready(`terrain.river.${t.mask.toString(16).padStart(2, "0")}`),
   );
-  if (connectedRivers)
-    for (const t of rivers)
-      assets.draw(
-        g,
-        `terrain.river.${t.mask.toString(16).padStart(2, "0")}`,
-        t.x - 32,
-        t.y - 16,
-        64,
-        32,
-      );
-  else
+  if (connected) {
+    for (const t of rivers) {
+      if (inBounds(t)) drawRiverTile(g, t.mask, t.x, t.y);
+    }
+  } else {
     for (const river of RIVERS) {
-      const pts = river.points.map(project);
       g.beginPath();
-      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-      g.strokeStyle = "#7dafa0";
-      g.lineWidth = 6;
-      g.stroke();
-      g.strokeStyle = "#80b5b0";
-      g.lineWidth = 3;
+      river.points
+        .map(project)
+        .forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.strokeStyle = "#749391";
+      g.lineWidth = 9;
       g.stroke();
     }
-  g.restore();
-  // Jeju and small offshore islands, geographical embellishments, not graph nodes.
-  for (const [lon, lat, s] of [
-    [126.55, 33.36, 20],
-    [126.2, 34.4, 6],
-    [126.1, 34.6, 5],
-    [128.6, 34.8, 4],
-  ]) {
-    const [x, y] = project([lon, lat]);
-    g.fillStyle = "#9cba86";
-    g.beginPath();
-    g.ellipse(x, y, s, s * 0.4, -0.2, 0, Math.PI * 2);
-    g.fill();
   }
+  g.restore();
   for (const [name, geo] of [
     ["서 해", [122.8, 36.8]],
     ["동 해", [131.8, 38]],
@@ -154,13 +128,11 @@ function terrain() {
     ["요 동", [121.5, 41]],
   ]) {
     const [x, y] = project(geo);
-    g.font = "600 18px serif";
-    g.fillStyle =
-      name === "만 주" || name === "요 동" ? "#556e504d" : "#d1e4ce88";
+    g.font = "600 32px serif";
+    g.fillStyle = "#bdcab177";
     g.textAlign = "center";
     g.fillText(name, x, y);
   }
-  return a;
 }
 // Convex Voronoi influence areas; clipped by real land in render. These are gameplay provinces.
 export function provinceCells(nodes) {
@@ -200,11 +172,12 @@ export function createMapRenderer(
   onSelect,
   onArmy = () => {},
 ) {
-  const g = canvas.getContext("2d", { alpha: false }),
-    overlay = document.createElement("canvas");
-  let bg = terrain();
-  overlay.width = W;
-  overlay.height = H;
+  const g = canvas.getContext("2d", { alpha: false });
+  let overlay = document.createElement("canvas");
+  const bg = terrainCache(W, H, paintTerrain);
+  const overlayScale = 1024 / W;
+  overlay.width = 1024;
+  overlay.height = Math.ceil(H * overlayScale);
   let width = 1,
     height = 1,
     dpr = 1,
@@ -241,12 +214,19 @@ export function createMapRenderer(
       w.settlements
         .map(
           (s) =>
-            `${s.owner}:${mode === "military" ? w.armies.filter((a) => a.location === s.id).reduce((n, a) => n + a.strength, 0) : ""}`,
+            `${s.owner}:${s.managed}:${mode === "military" ? w.armies.filter((a) => a.location === s.id).reduce((n, a) => n + a.strength, 0) : ""}`,
         )
         .join("|");
     if (key === overlayKey) return;
     overlayKey = key;
+    // WebKit can reuse a stale drawImage snapshot of a repainted offscreen
+    // canvas. A fresh source identity also releases the previous backing store.
+    overlay.width = overlay.height = 0;
+    overlay = document.createElement("canvas");
+    overlay.width = 1024;
+    overlay.height = Math.ceil(H * overlayScale);
     const c = overlay.getContext("2d");
+    c.setTransform(overlayScale, 0, 0, overlayScale, 0, 0);
     c.clearRect(0, 0, W, H);
     c.save();
     landPath(c);
@@ -262,12 +242,12 @@ export function createMapRenderer(
       }
       if (mode === "holdings") {
         col =
-          s.owner === w.player
+          s.owner === w.player || s.managed
             ? "#e1ba51"
             : s.liege === w.player
               ? "#64b49b"
               : "#163b38";
-        alpha = s.owner === w.player ? 0.4 : 0.25;
+        alpha = s.owner === w.player || s.managed ? 0.4 : 0.25;
       }
       if (mode === "resources") {
         col = s.natural.includes("iron")
@@ -508,8 +488,8 @@ export function createMapRenderer(
     g.fillRect(0, 0, width, height);
     g.translate(m.ox, m.oy);
     g.scale(scale, scale);
-    g.drawImage(bg, 0, 0);
-    g.drawImage(overlay, 0, 0);
+    bg.draw(g, m, width, height);
+    g.drawImage(overlay, 0, 0, W, H);
     for (const a of w.armies.filter((a) => a.order))
       routeLine(w, a, [a.order.to, ...a.order.route]);
     if (w.preview && active) routeLine(w, active, w.preview.path, true);
@@ -520,16 +500,45 @@ export function createMapRenderer(
       x * scale + m.ox <= width + 110 &&
       y * scale + m.oy >= -110 &&
       y * scale + m.oy <= height + 110;
+    if (scale > 0.5) {
+      g.strokeStyle = "#9c998061";
+      g.lineWidth = 1.3 / scale;
+      g.setLineDash([3 / scale, 4 / scale]);
+      const seen = new Set();
+      for (const s of w.settlements)
+        if (visible(s.x, s.y))
+          for (const id of s.routes || []) {
+            const key = [s.id, id].sort().join(":");
+            if (seen.has(key)) continue;
+            seen.add(key);
+            const t = w.settlements.find((s) => s.id === id);
+            if (!t) continue;
+            g.beginPath();
+            g.moveTo(s.x, s.y);
+            g.lineTo(t.x, t.y);
+            g.stroke();
+          }
+      g.setLineDash([]);
+    }
     const objects = [
       ...decor
         .filter(
           (d) =>
             visible(d.x, d.y) &&
+            (scale > 0.3 || d.variant === 0) &&
             !w.settlements.some((s) => Math.hypot(s.x - d.x, s.y - d.y) < 34),
         )
         .map((d) => ({ ...d, type: "decor" })),
       ...w.settlements
-        .filter((s) => visible(s.x, s.y))
+        .filter(
+          (s) =>
+            visible(s.x, s.y) &&
+            (s.id === selected ||
+              CAPITALS.includes(s.id) ||
+              scale > 0.65 ||
+              s.stage >= 2 ||
+              (scale > 0.35 && s.site)),
+        )
         .map((s) => ({ ...s, type: "settlement" })),
       ...markers.map((marker) => ({
         id: marker.a.id,
@@ -542,14 +551,14 @@ export function createMapRenderer(
     objectOrder = depthSort(objects);
     for (const o of objectOrder) {
       if (o.type === "decor") {
-        const height = (80 * 64) / 96;
+        const height = 80;
         drawNature(
           g,
           o.kind,
           o.variant,
-          o.x - 32,
-          o.y + 16 - height * 0.85,
-          64,
+          o.x - 48,
+          o.y + 24 - height * 0.85,
+          96,
           height,
         );
         continue;
@@ -592,7 +601,19 @@ export function createMapRenderer(
         f = faction(s.faction),
         capital = CAPITALS.includes(s.id),
         chosen = s.id === selected,
-        iconSize = Math.max(capital ? 55 : 38, (capital ? 30 : 20) / scale);
+        iconSize = chosen
+          ? Math.max(58, 22 / scale)
+          : capital
+            ? 110
+            : s.stage >= 3
+              ? 104
+              : s.stage >= 2
+                ? 84
+                : s.site
+                  ? 72
+                  : s.stage === 1
+                    ? 64
+                    : 48;
       if (scale > 0.65) drawNature(g, "farm", 0, s.x - 43, s.y + 8, 45, 31);
       if (active && w.reachable.has(s.id)) {
         g.fillStyle = s.faction === active.faction ? "#b0d1a96b" : "#da9a5866";
@@ -617,26 +638,52 @@ export function createMapRenderer(
       }
       drawTown(
         g,
-        s.mapKind || "village",
+        capital ? "capital" : s.stage >= 2 ? "city" : "village",
         f,
         s.x - iconSize / 2,
         s.y - iconSize * 0.77,
         iconSize,
         iconSize * 0.84,
       );
+      drawDefense(g, s.faction, s.site, s.fortLevel, s.x, s.y, iconSize * 1.12);
     }
+    const labelRects = [];
     // Labels are a separate HUD pass so an object cannot paint over text.
     for (const s of objects.filter((o) => o.type === "settlement")) {
       const capital = CAPITALS.includes(s.id),
         chosen = s.id === selected;
-      if (capital || chosen || scale > 0.9) {
+      if (
+        capital ||
+        chosen ||
+        scale > 1 ||
+        (s.stage >= 2 && scale > 0.3) ||
+        (s.site && scale > 0.7)
+      ) {
         const fs = 11 / scale;
         g.font = `600 ${fs}px system-ui`;
         g.textAlign = "center";
         const label = `${capital ? "♛ " : ""}${s.name}`,
           tw = g.measureText(label).width + 8 / scale,
           y = s.y + 14 / scale;
-        g.fillStyle = chosen ? "#213a32ed" : "#edf0d6ed";
+        const rect = {
+          x: (s.x - tw / 2) * scale + m.ox,
+          y: y * scale + m.oy,
+          w: tw * scale,
+          h: 15,
+        };
+        if (
+          !chosen &&
+          labelRects.some(
+            (r) =>
+              rect.x < r.x + r.w &&
+              rect.x + rect.w > r.x &&
+              rect.y < r.y + r.h &&
+              rect.y + rect.h > r.y,
+          )
+        )
+          continue;
+        labelRects.push(rect);
+        g.fillStyle = chosen ? "#213a32ed" : "#c2c8b3db";
         g.fillRect(s.x - tw / 2, y, tw, 15 / scale);
         g.fillStyle = chosen ? "#ffe6a1" : "#253c34";
         g.fillText(label, s.x, y + 11 / scale);
@@ -655,21 +702,43 @@ export function createMapRenderer(
       }
     }
     for (const { a, x, y } of markers) {
-      g.font = `600 ${10 / scale}px system-ui`;
+      g.font = `600 ${11 / scale}px system-ui`;
       g.textAlign = "center";
-      const name = a.name,
-        tw = Math.max(64 / scale, g.measureText(name).width + 8 / scale);
-      g.fillStyle = a.id === activeArmy ? "#443e27ee" : "#152b2bed";
-      g.fillRect(x - tw / 2, y + 2 / scale, tw, 24 / scale);
-      g.fillStyle = a.id === activeArmy ? "#ffe5a0" : "#f2edcc";
-      g.fillText(name, x, y + 12 / scale);
-      g.font = `${10 / scale}px system-ui`;
-      g.fillStyle = faction(a.faction).light;
-      g.fillText(
-        `${a.strength}명${a.order ? " · " + a.eta + "턴" : ""}`,
-        x,
-        y + 23 / scale,
-      );
+      g.lineWidth = 3 / scale;
+      g.strokeStyle = "#1b2b26";
+      g.strokeText(`${a.strength}`, x, y + 12 / scale);
+      g.fillStyle = a.id === activeArmy ? "#ddd1a4" : "#c6cbb8";
+      g.fillText(`${a.strength}`, x, y + 12 / scale);
+    }
+    if (scale < 0.3) {
+      g.font = `600 ${14 / scale}px serif`;
+      g.textAlign = "center";
+      for (const fid of [
+        "goguryeo",
+        "baekje",
+        "silla",
+        "gaya",
+        "yan",
+        "tribes",
+      ]) {
+        const group = w.settlements.filter((s) => s.faction === fid);
+        if (!group.length) continue;
+        const x = group.reduce((n, s) => n + s.x, 0) / group.length,
+          y = group.reduce((n, s) => n + s.y, 0) / group.length;
+        g.fillStyle = "#d5d4bd";
+        g.strokeStyle = "#24342b";
+        g.lineWidth = 2 / scale;
+        const name = {
+          goguryeo: "고구려",
+          baekje: "백제",
+          silla: "신라",
+          gaya: "가야",
+          yan: "후연",
+          tribes: "북방 부족",
+        }[fid];
+        g.strokeText(name, x, y);
+        g.fillText(name, x, y);
+      }
     }
     animate();
   }
@@ -692,7 +761,7 @@ export function createMapRenderer(
         );
       if (stamp !== lastTerrainStamp && settled) {
         lastTerrainStamp = stamp;
-        bg = terrain();
+        bg.invalidate();
       }
       dirty = true;
       render();
@@ -712,7 +781,7 @@ export function createMapRenderer(
   function zoomAt(factor, x = width / 2, y = height / 2) {
     const m = metrics(),
       old = zoom;
-    zoom = Math.max(0.7, Math.min(5, zoom * factor));
+    zoom = Math.max(0.7, Math.min(30, zoom * factor));
     const r = zoom / old;
     pan.x = (x - width / 2) * (1 - r) + pan.x * r;
     pan.y = (y - height / 2) * (1 - r) + pan.y * r;
@@ -863,7 +932,7 @@ export function createMapRenderer(
     focus(id) {
       const s = getScene().settlements.find((s) => s.id === id);
       if (!s) return;
-      zoom = width < 1000 ? 2.5 : 1.6;
+      zoom = width < 1000 ? 12 : 7.5;
       const fit = Math.min(width / W, height / H);
       pan = { x: -(s.x - W / 2) * fit * zoom, y: -(s.y - H / 2) * fit * zoom };
       dirty = true;
@@ -891,6 +960,11 @@ export function createMapRenderer(
           y: o.y,
         })),
         riverCells: rivers.length,
+        tileCount: tiles.length,
+        tileSize: [96, 48],
+        mapSize: [W, H],
+        terrainCache: bg.stats(),
+        visibleObjects: objectOrder.length,
       };
     },
     screenPoint(id) {

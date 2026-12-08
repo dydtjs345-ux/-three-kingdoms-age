@@ -1,6 +1,7 @@
-// Campaign-only movement rules. Defaults preserve v0.2's 175 map-pixels/month.
-import { faction, UNITS } from "./data.js?v=0.2-terrain-1";
-import { settlement, ownerFaction } from "./world.js?v=0.2-terrain-1";
+// Campaign-only movement rules. Legacy saves keep neutral terrain/composition
+// modifiers; new worlds explicitly configure provisional terrain/road speeds.
+import { faction, UNITS } from "./data.js?v=0.3";
+import { settlement, ownerFaction } from "./world.js?v=0.3";
 const positive = (v, fallback = 1) =>
   Number.isFinite(v) && v > 0 ? Math.max(0.1, Math.min(v, 10)) : fallback;
 export const roadKey = (from, to) => [from, to].sort().join(":");
@@ -29,7 +30,7 @@ export function movementProfile(w, a, from, to) {
   const speed =
     (Number.isFinite(rules.baseSpeed) && rules.baseSpeed > 0
       ? rules.baseSpeed
-      : 175) *
+      : 450) *
     (faction(ownerFaction(w, a.owner)).movement || 1) *
     composition;
   const distance = Math.hypot(s.x - t.x, s.y - t.y),
@@ -41,6 +42,7 @@ export function movementProfile(w, a, from, to) {
     terrain,
     road,
     composition,
+    distanceKm: s.geo && t.geo ? haversine(s.geo, t.geo) : null,
     turns: Math.max(1, Math.ceil(cost / speed)),
   };
 }
@@ -100,4 +102,14 @@ export function remainingTurns(w, a, order = a.order) {
     from = to;
   }
   return turns;
+}
+
+function haversine(a, b) {
+  const r = Math.PI / 180,
+    dy = (b[1] - a[1]) * r,
+    dx = (b[0] - a[0]) * r,
+    q =
+      Math.sin(dy / 2) ** 2 +
+      Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dx / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(q), Math.sqrt(1 - q));
 }

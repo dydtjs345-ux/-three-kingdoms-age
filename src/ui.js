@@ -46,7 +46,20 @@ import {
 import { nextTurn, move, findEngagement } from "./campaign.js?v=0.2";
 import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js?v=0.2";
 import { save, load, serialize, deserialize } from "./save.js?v=0.2";
-import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.2";
+import {
+  createMapRenderer,
+  createBattleRenderer,
+} from "./render.js?v=0.2-assets-1";
+import { mapView, battleView } from "./presentation.js?v=0.2-assets-1";
+import {
+  assets,
+  initializeAssets,
+  paintUIAssets,
+} from "./resources.js?v=0.2-assets-1";
+import {
+  buildingGlyphs,
+  unitGlyph,
+} from "./graphics/catalog.js?v=0.2-assets-1";
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),
@@ -68,29 +81,21 @@ let world = createWorld(),
   inspected = null,
   automaticResultId = null,
   automaticResultAt = 0;
-const icons = {
-  farm: "▧",
-  pasture: "♧",
-  stable: "♞",
-  mine: "◆",
-  smelter: "♨",
-  smithy: "⚒",
-  lumber: "♠",
-  quarry: "▨",
-  saltworks: "◈",
-  port: "⚓",
-  market: "▥",
-  barracks: "⚑",
-  administration: "▤",
-};
-const glyph = (t) =>
-  UNITS[t].horses
-    ? "♞"
-    : UNITS[t].range
-      ? "弓"
-      : ["spear", "heavySpear"].includes(UNITS[t].role)
-        ? "矛"
-        : "盾";
+const icons = Object.fromEntries(
+  Object.entries(buildingGlyphs).map(([id, g]) => [
+    id,
+    `<span data-asset="building.${id}">${g}</span>`,
+  ]),
+);
+const glyph = unitGlyph;
+let mapScene, sceneArmy;
+function getMapScene() {
+  if (!mapScene || sceneArmy !== selectedArmy) {
+    mapScene = mapView(world, selectedArmy);
+    sceneArmy = selectedArmy;
+  }
+  return mapScene;
+}
 const terrainName = (t) =>
   ({ plain: "평야", forest: "삼림", mountain: "산악" })[t];
 const fortName = (t) =>
@@ -136,6 +141,7 @@ function closeModal() {
 function modal(title, body) {
   $("modalContent").innerHTML =
     `<div class="modal-head"><h2>${title}</h2><button data-action="close" aria-label="닫기">×</button></div>${body}`;
+  paintUIAssets($("modalContent"));
   if (!$("modal").open) $("modal").showModal();
 }
 function setPanel(section) {
@@ -167,7 +173,7 @@ function pickArmy(id) {
 }
 const map = createMapRenderer(
   $("map"),
-  () => world,
+  getMapScene,
   (id) => {
     selected = id;
     if (moving) {
@@ -199,6 +205,7 @@ function ownHoldings() {
   return world.settlements.filter((s) => s.owner === world.player);
 }
 function refresh() {
+  mapScene = null;
   const c = commander(world, world.player),
     f = faction(c.faction),
     s = settlement(world, selected),
@@ -233,8 +240,8 @@ function refresh() {
     ["⚑", "직속 병력", fmt(soldiers), ""],
   ]
     .map(
-      ([symbol, label, value, delta]) =>
-        `<div class="resource"><span class="symbol">${symbol}</span><div><small>${label}</small><strong>${value}</strong><em>${delta}</em></div></div>`,
+      ([symbol, label, value, delta], index) =>
+        `<div class="resource"><span class="symbol" data-asset="ui.resource.${["gold", "grain", "manpower", "army"][index]}">${symbol}</span><div><small>${label}</small><strong>${value}</strong><em>${delta}</em></div></div>`,
     )
     .join("");
   $("settlementHeader").innerHTML =
@@ -298,6 +305,7 @@ function refresh() {
               ? armyOverview() + armyPanel(s, own)
               : courtPanel(c);
   map.update(selected);
+  paintUIAssets();
 }
 function estatePanel(s, own) {
   return `<div class="stats-grid"><div class="stat"><small>영지 인구</small><b>${fmt(s.population)}</b></div><div class="stat"><small>가용 인구</small><b>${fmt(s.manpower)}</b><em>10% 한도</em></div><div class="stat"><small>월 세입</small><b>${incomePreview(world, s)}</b><em>금</em></div><div class="stat"><small>군량 비축</small><b>${fmt(s.stock.grain)}</b></div></div>
@@ -874,7 +882,7 @@ $("battleDialog").addEventListener("cancel", (e) => e.preventDefault());
 $("battleCanvas").onclick = (e) => {
   const b = world.pendingBattle;
   if (!b) return;
-  const u = battleRenderer.inspect(b, e.offsetX, e.offsetY);
+  const u = battleRenderer.inspect(battleView(b), e.offsetX, e.offsetY);
   if (u) {
     inspected = u.id;
     $("unitInspect").textContent = inspectText(u);
@@ -892,7 +900,7 @@ function frame(now) {
         battleAccumulator -= STEP;
       }
     }
-    battleRenderer.draw(b);
+    battleRenderer.draw(battleView(b));
     if (
       now - lastBattleHUD > 200 &&
       (!b.finished || lastFinishedHUD !== b.id)
@@ -921,6 +929,8 @@ document.addEventListener("visibilitychange", () => {
   automaticResultAt = performance.now();
   persist();
 });
+assets.onChange(() => paintUIAssets());
+initializeAssets();
 setPanel("map");
 requestAnimationFrame(frame);
 try {

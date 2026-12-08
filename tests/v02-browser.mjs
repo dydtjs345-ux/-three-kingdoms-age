@@ -59,7 +59,9 @@ try {
   await state(() => window.__game.pauseWorld());
   assert.ok(
     appModules.length >= 10 &&
-      appModules.every((u) => u.searchParams.get("v") === "0.2"),
+      appModules.every((u) =>
+        ["0.2", "0.2-assets-1"].includes(u.searchParams.get("v")),
+      ),
     "all app modules are versioned against stale v0.1 caches",
   );
   await state(async () => {

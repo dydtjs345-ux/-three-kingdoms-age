@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "revision": "example-1",
+  "assets": {
+    "terrain.tree.0": {
+      "src": "terrain/tree-example.png",
+      "frame": {
+        "width": 96,
+        "height": 80
+      }
+    },
+    "settlement.goguryeo.capital": {
+      "src": "settlements/capital-example.png",
+      "frame": {
+        "width": 96,
+        "height": 80
+      }
+    },
+    "building.farm": {
+      "src": "buildings/farm-example.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      }
+    },
+    "unit.goguryeo.light": {
+      "src": "units/goguryeo/light-example.png",
+      "frame": {
+        "width": 40,
+        "height": 40
+      },
+      "columns": 2,
+      "animations": {
+        "idle": {
+          "frames": [0],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [0, 1],
+          "fps": 8
+        },
+        "melee": {
+          "frames": [0, 1],
+          "fps": 6
+        }
+      }
+    },
+    "effect.charge": {
+      "src": "effects/charge-example.png",
+      "frame": {
+        "width": 64,
+        "height": 32
+      },
+      "columns": 2,
+      "animations": {
+        "idle": {
+          "frames": [0, 1],
+          "fps": 6
+        },
+        "charge": {
+          "frames": [0, 1],
+          "fps": 6
+        }
+      }
+    },
+    "ui.menu.map": {
+      "src": "ui/map-example.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      }
+    }
+  }
+}

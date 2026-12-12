@@ -27,7 +27,7 @@ export function paintHexOverlay(g, w, mode) {
       alpha = t.land ? 0.16 : 0.08;
     if (mode === "political" || mode === "holdings") {
       color = t.nationId ? style(t.nationId).color : "#69735f";
-      alpha = t.nationId ? 0.26 : 0.13;
+      alpha = t.nationId ? 0.16 : 0.09;
       if (mode === "holdings") {
         alpha =
           0.18 +
@@ -43,7 +43,7 @@ export function paintHexOverlay(g, w, mode) {
       }
     }
     if (mode === "terrain") {
-      alpha = 0.48;
+      alpha = 0.28;
     }
     if (mode === "resources") {
       color = t.natural.includes("iron")

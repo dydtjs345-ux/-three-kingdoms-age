@@ -65,6 +65,34 @@ const add = (id, group, size, anchor = [0.5, 0.85]) => {
 };
 for (const type of ["tree.0", "tree.1", "tree.2", "mountain", "farm"])
   add(`terrain.${type}`, "terrain", [96, 80]);
+// Quarter-view world pieces share one atlas, independently replaceable by ID.
+for (const type of [
+  "tree.3",
+  "tree.4",
+  "tree.5",
+  "ridge.0",
+  "ridge.1",
+  "ridge.2",
+  "field.wet",
+  "field.dry",
+  "pasture",
+])
+  add(`terrain.${type}`, "terrain", [128, 128], [0.5, 0.9]);
+for (const type of [
+  "cottage",
+  "house",
+  "hall",
+  "granary",
+  "smithy",
+  "gate",
+  "mine",
+  "quarry",
+  "logging",
+  "wharf",
+  "wall",
+  "mountainFort",
+])
+  add(`world.${type}`, "buildings", [128, 128], [0.5, 0.9]);
 for (const type of ["ground", "water"])
   add(`terrain.${type}`, "terrain", [64, 32], [0, 0]);
 for (let mask = 1; mask < 16; mask++)

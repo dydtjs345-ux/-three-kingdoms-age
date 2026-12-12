@@ -54,6 +54,13 @@ export function mapView(
       natural: [...s.natural],
       mapKind: s.mapKind,
       siege: !!s.siege,
+      facilities: [...s.slots, ...(s.legacyBuildings || [])]
+        .filter(Boolean)
+        .map((b) => ({
+          type: b.type,
+          level: b.level,
+          tileId: b.tileId || s.centerTileId,
+        })),
     })),
     armies: w.armies.map((a) => ({
       id: a.id,

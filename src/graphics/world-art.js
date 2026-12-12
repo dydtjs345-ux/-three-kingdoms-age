@@ -1,5 +1,6 @@
 import { assets } from "../resources.js?v=0.4";
 import { slots } from "./catalog.js?v=0.4";
+import { worldFallback } from "./world-fallback.js?v=0.4";
 // Every random-looking mark belongs to presentation. Never consume the campaign RNG.
 export const artHash = (value) => {
   let n = 2166136261;
@@ -23,6 +24,32 @@ export const palette = Object.freeze({
   ink: "#292f29",
   parchment: "#cac4ad",
 });
+// Small bank meanders stay inside the existing logical river corridor. Endpoints
+// and geography are unchanged; movement/water access continue using real tiles.
+export function riverContour(points, seed = 0) {
+  const out = [points[0]];
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1],
+      [ex, ey] = points[i],
+      dx = ex - x,
+      dy = ey - y,
+      length = Math.hypot(dx, dy),
+      steps = Math.max(1, Math.ceil(length / 38));
+    if (length < 0.001) continue;
+    for (let j = 1; j <= steps; j++) {
+      const t = j / steps,
+        bend =
+          (Math.sin(j * 1.25 + seed) * 3 + Math.sin(j * 0.33 + seed) * 5) *
+          Math.sin(Math.PI * t);
+      out.push([
+        x + dx * t - (dy / length) * bend,
+        y + dy * t + (dx / length) * bend,
+      ]);
+    }
+  }
+  out[out.length - 1] = points[points.length - 1];
+  return out;
+}
 export function visualSignature(w) {
   return (
     (w.tiles || []).map((t) => `${t.id}:${t.terrain}:${+!!t.road}`).join("|") +
@@ -59,7 +86,7 @@ export function buildLandscape(w) {
     }
     if (t.terrain === "forest") {
       const density = neighbors.filter((n) => n.terrain === "forest").length,
-        count = density > 3 ? 5 : 3;
+        count = density > 3 ? 7 : 4;
       for (let i = 0; i < count; i++) {
         const x = t.x + (noise(t.id, i * 4) - 0.5) * 74,
           y = t.y + (noise(t.id, i * 4 + 1) - 0.5) * 60;
@@ -95,10 +122,30 @@ export function buildLandscape(w) {
         id: `field:${t.id}`,
         x: t.x + (noise(t.id, 0) - 0.5) * 20,
         y: t.y + 16,
-        sprite: `terrain.field.${t.natural.includes("fish") || neighbors.some((n) => n.terrain === "river") ? "wet" : "dry"}`,
+        sprite: `terrain.field.${t.natural.includes("fish") || neighbors.some((n) => n.terrain === "river") ? "wet" : "dry"}.${artHash(t.id) % 4}`,
         size: 65 + noise(t.id, 2) * 15,
         minScale: 0.42,
         kind: "field",
+        flip: artHash(t.id) % 2 === 0,
+      });
+    } else if (
+      t.terrain === "plain" &&
+      artHash(t.id) % 4 === 0 &&
+      !nearTown(t.x, t.y, 40)
+    ) {
+      objects.push({
+        id: `scrub:${t.id}`,
+        x: t.x + 17,
+        y: t.y + 13,
+        sprite: [
+          "terrain.scrub",
+          "terrain.boulders",
+          "terrain.saplings",
+          "terrain.boundary",
+        ][artHash(t.id + "scrub") % 4],
+        size: 23 + noise(t.id, 9) * 15,
+        minScale: 0.85,
+        kind: "scrub",
         flip: artHash(t.id) % 2 === 0,
       });
     }
@@ -185,7 +232,7 @@ export function drawWorldPiece(g, id, x, y, size, fallback) {
     y - size * anchor[1],
     size,
     size,
-    { fallback },
+    { fallback: fallback || (() => worldFallback(id)) },
   );
 }
 const patterns = new Map();
@@ -243,6 +290,7 @@ export function paintLandscapeGround(g, landscape, bounds) {
       forest: "#596249",
       mountain: "#787b6b",
       farmland: "#898164",
+      plain: "#83896b",
       river: "#747d66",
       coast: "#92927a",
     }[t.terrain];
@@ -270,6 +318,15 @@ export function paintLandscapeGround(g, landscape, bounds) {
         (i % 3) + 1,
         1,
       );
+      if (t.terrain === "plain" && i % 2 === 0) {
+        const x = t.x + (noise(t.id, i + 500) - 0.5) * 85,
+          y = t.y + (noise(t.id, i + 600) - 0.5) * 64;
+        g.fillStyle = "#5763448c";
+        g.fillRect(x, y - 2, 1, 3);
+        g.fillRect(x + 2, y - 1, 1, 2);
+        g.fillStyle = "#a6a17a65";
+        g.fillRect(x, y - 2, 1, 1);
+      }
     }
   }
   g.fillStyle = material(g, "grit");

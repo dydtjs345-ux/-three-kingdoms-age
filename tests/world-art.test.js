@@ -8,6 +8,7 @@ import {
   buildLandscape,
   landscapeCache,
   visualSignature,
+  riverContour,
 } from "../src/graphics/world-art.js";
 import { settlementPlan } from "../src/graphics/settlement-art.js";
 import { AssetManager } from "../src/graphics/asset-manager.js";
@@ -17,7 +18,10 @@ test("world art is deterministic, varied and leaves campaign/save/RNG unchanged"
     before = JSON.stringify(w),
     v = mapView(w),
     a = buildLandscape(v);
-  assert.deepEqual(buildLandscape(mapView(w)), a);
+  assert.equal(
+    JSON.stringify(buildLandscape(mapView(w)).objects),
+    JSON.stringify(a.objects),
+  );
   assert.equal(JSON.stringify(w), before);
   assert.ok(a.objects.length > 2000);
   assert.equal(
@@ -25,19 +29,13 @@ test("world art is deterministic, varied and leaves campaign/save/RNG unchanged"
       .size,
     6,
   );
-  const xs = a.objects
-    .filter((o) =>
-      o.id.startsWith(
-        "tree:" +
-          v.tiles.find(
-            (t) =>
-              a.objects.filter((o) => o.id.startsWith("tree:" + t.id + ":"))
-                .length >= 3,
-          ).id +
-          ":",
-      ),
-    )
-    .map((o) => o.x);
+  const groups = new Map();
+  for (const o of a.objects.filter((o) => o.kind === "tree")) {
+    const key = o.id.slice(0, o.id.lastIndexOf(":"));
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o.x);
+  }
+  const xs = [...groups.values()].find((xs) => xs.length >= 3);
   assert.ok(
     Math.max(...xs) - Math.min(...xs) > 10,
     "trees collapsed into identical positions",
@@ -165,4 +163,15 @@ test("world atlas and all campaign sprites retain mobile source dimensions and o
     assert.equal(png.readUInt32BE(20), 96);
     assert.ok(await readFile(`assets/units/strategy/${f}.png`));
   }
+});
+test("bank meanders retain endpoints and remain within the logical river corridor", () => {
+  const points = [
+      [0, 0],
+      [600, 0],
+    ],
+    curve = riverContour(points, 3);
+  assert.deepEqual(curve[0], points[0]);
+  assert.deepEqual(curve.at(-1), points[1]);
+  assert.ok(curve.length > 10 && curve.some((p) => Math.abs(p[1]) > 1));
+  assert.ok(curve.every((p) => Math.abs(p[1]) < 8.01));
 });

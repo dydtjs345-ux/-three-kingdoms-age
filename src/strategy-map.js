@@ -6,6 +6,7 @@ import {
   paintMaterial,
   paintLandscapeGround,
   drawWorldPiece,
+  riverContour,
 } from "./graphics/world-art.js?v=0.4";
 import {
   drawSettlement,
@@ -22,7 +23,7 @@ import {
   RIVERS,
   CAPITALS,
 } from "./geography.js?v=0.4";
-import { drawNature, drawTown } from "./atlas.js?v=0.4";
+import { drawNature } from "./atlas.js?v=0.4";
 import {
   groundTiles,
   riverTiles,
@@ -32,7 +33,6 @@ import {
 } from "./graphics/terrain-layout.js?v=0.4";
 import { armySprite } from "./graphics/army-placeholders.js?v=0.4";
 import { terrainCache } from "./graphics/terrain-cache.js?v=0.4";
-import { drawDefense } from "./graphics/defenses.js?v=0.4";
 import {
   drawGroundTile,
   drawRiverTile,
@@ -99,6 +99,15 @@ function paintTerrain(g, bounds, landscape) {
   landPath(g);
   g.clip();
   paintMaterial(g, bounds);
+  assets.tile(
+    g,
+    "terrain.ground",
+    bounds.x,
+    bounds.y,
+    bounds.width,
+    bounds.height,
+    { tileWidth: 96, tileHeight: 48 },
+  );
   if (assets.ready("terrain.grass") && !assets.resolve("terrain.ridge.0")) {
     // Retain the original Terrain Pack and replacement contract as a subtle
     // material layer; the old bright diamond no longer defines the landscape.
@@ -123,7 +132,10 @@ function paintTerrain(g, bounds, landscape) {
     }
   } else {
     for (const river of RIVERS) {
-      const points = river.points.map(project);
+      const points = riverContour(
+        river.points.map(project),
+        RIVERS.indexOf(river) * 2.7,
+      );
       const course = () => {
         g.beginPath();
         g.moveTo(...points[0]);
@@ -443,7 +455,7 @@ export function createMapRenderer(
   function layoutArmies(w, m, now) {
     const occupied = [],
       out = [],
-      size = Math.max(42, Math.min(64, m.scale * 76));
+      size = Math.max(48, Math.min(76, m.scale * 83));
     const armies = w.armies
       .filter((a) => a.strength > 0)
       .sort(
@@ -650,7 +662,7 @@ export function createMapRenderer(
           g.stroke();
         }
         if (a.id === activeArmy) {
-          g.strokeStyle = "#ffe3a0";
+          g.strokeStyle = "#d5bb8c";
           g.lineWidth = 2 / scale;
           g.beginPath();
           g.ellipse(x, y, sz * 0.43, sz * 0.15, 0, 0, Math.PI * 2);
@@ -704,7 +716,7 @@ export function createMapRenderer(
         g.fill();
       }
       if (chosen || s.siege) {
-        g.strokeStyle = chosen ? "#f9e6a1" : "#f6a17b";
+        g.strokeStyle = chosen ? "#c5b380" : "#c78c6c";
         g.lineWidth = 2 / scale;
         g.beginPath();
         g.ellipse(

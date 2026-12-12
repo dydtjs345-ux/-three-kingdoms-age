@@ -1,0 +1,181 @@
+/* v0.5 presentation only. Layout, hit targets and all game commands stay in style.css. */
+:root,
+body {
+  --ink: #e0d9c5;
+  --muted: #b6b09b;
+  --paper: #30362e;
+  --line: #666b58;
+  --green: #4a5441;
+  --gold: #c1ae7c;
+  color: #e0d9c5;
+  background: #2a302a;
+}
+button,
+select,
+input {
+  background: #373e33;
+  color: #e0d9c5;
+  border-color: #72745e;
+  border-radius: 2px;
+  box-shadow: none;
+}
+button:hover {
+  background: #4c5342;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline-color: #cfbc89;
+}
+button.primary,
+.primary {
+  background: #b2a078 !important;
+  color: #272d26 !important;
+  border-color: #d0bf94;
+}
+.primary:hover {
+  background: #c4b38a !important;
+}
+.game-hud,
+body::before {
+  background: #282f29 !important;
+}
+.game-hud {
+  border-color: #79775e;
+  box-shadow: 0 2px 6px #10171040;
+}
+.game-title #realmBadge b,
+.date,
+.resource strong {
+  color: #e0d5b9 !important;
+}
+.date small,
+.resource small {
+  color: #b9b29b;
+}
+.resource .symbol {
+  color: #bcb293;
+  text-shadow: none;
+}
+.resource .symbol canvas { width: 14px !important; height: 14px !important; }
+.game-nav {
+  background: #282f29;
+  border-color: #7d7860;
+  box-shadow: none;
+}
+.game-nav button {
+  color: #bebba5;
+}
+.game-nav button span {
+  color: #b8b395;
+}
+.game-nav button.active {
+  background: #414737;
+  color: #eee0b9;
+  border-color: #c2ae7b;
+}
+.game-nav button.active span {
+  color: #e1cc99;
+}
+.map-modes,
+.map-tools button,
+.map-notice,
+.army-command {
+  background: #30382ef2 !important;
+  border-color: #858069;
+  color: #ddd5b9;
+  border-radius: 2px;
+  box-shadow: 0 2px 4px #1c231e35;
+}
+.map-modes button {
+  color: #c7c6b0;
+}
+.map-modes button.active {
+  background: #a59973;
+  color: #242d26;
+  box-shadow: none;
+}
+.map-footer {
+  background: #30382ed9 !important;
+  color: #c9c4aa;
+}
+#sidebar,
+dialog {
+  background: #30372eef;
+  color: #e0d9c5;
+  border-color: #87836a;
+  border-radius: 3px;
+}
+#sidebar {
+  box-shadow: 0 8px 26px #15201980;
+  scrollbar-color: #8c8a6f #30372e;
+}
+#settlementHeader h2,
+.stat b,
+.section-title,
+.card h3 {
+  color: #e6d9b8;
+}
+.sub,
+.rule-note,
+.stat small,
+.settlement-kicker,
+.section-title small {
+  color: #c0bba4;
+}
+.tabs {
+  background: #30372ef5;
+  border-color: #787861;
+}
+.tabs button {
+  color: #c0bca5;
+}
+.tabs button.active {
+  color: #e4d3a6;
+  border-color: #c7b27c;
+}
+#holdingSelect,
+.muster-form input,
+.muster-form select,
+.training-count input {
+  background: #272f28;
+  color: #ddd5bc;
+  border-color: #787b62;
+}
+.slot,
+.slot.empty,
+.card,
+.unit-card {
+  background: #3a4235;
+  border-color: #73775d;
+  box-shadow: none;
+}
+.slot small {
+  color: #cfbb88;
+}
+.slot .building-icon {
+  color: #c5c6a9;
+  text-shadow: none;
+}
+.tag {
+  color: #d7d0b1;
+  background: #454d3c;
+  border-color: #7d8062;
+}
+#toast {
+  background: #30382ef5;
+  color: #e0d4b0;
+  border-color: #938965;
+  box-shadow: none;
+}
+.army-command small {
+  color: #c4bfa7;
+}
+dialog::backdrop {
+  background: #121b17b8;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}

@@ -192,6 +192,41 @@ export function armySprite(id) {
     g.lineTo(29, 61);
     g.stroke();
   }
+  // Lamellar lacing, worn cloth folds and mud are deliberately small: retain
+  // human proportions and the 96px foot anchor when external PNGs are missing.
+  for (let y = 33; y < 54; y += 5)
+    for (let x = 38; x < 53; x += 4) {
+      g.fillStyle = "#313932";
+      g.fillRect(x, y, 1, 3);
+      g.fillStyle = "#b2aa8b";
+      g.fillRect(x + 1, y, 1, 1);
+    }
+  g.fillStyle = "#30382e70";
+  g.fillRect(33, 54, 2, 10);
+  g.fillRect(58, 51, 2, 11);
+  g.fillStyle = "#8e826450";
+  g.fillRect(34, 84, 9, 3);
+  g.fillRect(56, 84, 9, 3);
+  g.fillStyle = "#574a37";
+  g.fillRect(43, 23, 8, 2);
+  if (["silla", "tribes"].includes(f.id)) {
+    polygon(
+      [
+        [60, 39],
+        [71, 43],
+        [70, 64],
+        [62, 69],
+        [55, 60],
+        [55, 44],
+      ],
+      f.id === "silla" ? "#6e6344" : "#61513a",
+    );
+    g.strokeStyle = "#a39b7e";
+    g.lineWidth = 1;
+    g.stroke();
+    g.fillStyle = "#8d8a76";
+    g.fillRect(62, 50, 3, 4);
+  }
   cache.set(id, c);
   return c;
 }

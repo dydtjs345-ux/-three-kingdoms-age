@@ -6,6 +6,7 @@ function seeded(seed) {
 }
 import { style as faction } from "./graphics/catalog.js?v=0.4";
 import { assets } from "./resources.js?v=0.4";
+import { palette, paintMaterial } from "./graphics/world-art.js?v=0.4";
 import {
   soldierSprite,
   soldierSpriteCount,
@@ -58,12 +59,17 @@ export function createBattleRenderer(canvas) {
       bg.height = canvas.height;
       const g = bg.getContext("2d");
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      g.fillStyle = b.terrain === "forest" ? "#b2c58f" : "#bdcb92";
+      g.fillStyle = b.terrain === "forest" ? palette.forest : palette.earth;
       g.fillRect(0, 0, width, height);
+      paintMaterial(
+        g,
+        { x: 0, y: 0, width, height },
+        b.terrain === "forest" ? "forest" : "earth",
+      );
       g.imageSmoothingEnabled = false;
       assets.tile(g, "terrain.ground", 0, 0, width, height);
       for (const p of decor) {
-        g.fillStyle = p.n > 0.5 ? "#b0c184" : "#cad49c";
+        g.fillStyle = p.n > 0.5 ? "#737b60" : "#919477";
         g.fillRect(
           Math.floor((p.x * width) / 4) * 4,
           p.y * height,
@@ -73,7 +79,7 @@ export function createBattleRenderer(canvas) {
         if (p.x < 0.08 || p.x > 0.92)
           tree(g, p.x * width, p.y * height, 10 + p.n * 10, p.n);
       }
-      g.fillStyle = "#c9c998";
+      g.fillStyle = "#93896e";
       g.beginPath();
       g.moveTo(0, height * 0.4);
       g.lineTo(width, height * 0.62);

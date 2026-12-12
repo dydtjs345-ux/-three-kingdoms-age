@@ -1,10 +1,9 @@
 import { assets } from "../resources.js?v=0.4";
 import { style } from "./catalog.js?v=0.4";
 import { artHash, drawWorldPiece } from "./world-art.js?v=0.4";
-import { drawTown } from "../atlas.js?v=0.4";
 import { drawDefense } from "./defenses.js?v=0.4";
 const cache = new Map(),
-  limit = 12;
+  limit = 32;
 let bakes = 0;
 const random = (key, n) => artHash(key + ":" + n) / 4294967296;
 export function settlementPlan(s, capital = false) {
@@ -15,15 +14,29 @@ export function settlementPlan(s, capital = false) {
     const ring = Math.floor(i / 7),
       angle = i * 2.39996 + random(s.id, 0),
       radius = 46 + ring * 31 + random(s.id, i + 30) * 13;
+    const planned = s.faction === "yan",
+      thatch = s.faction === "tribes" || stage < 2 || i % 3 === 0;
     buildings.push({
-      sprite: stage > 1 && i % 3 !== 0 ? "world.house" : "world.cottage",
-      x: 160 + Math.cos(angle) * radius,
-      y: 170 + Math.sin(angle) * radius * 0.4,
+      sprite: thatch ? "world.cottage" : "world.house",
+      x: planned
+        ? 64 + (i % 5) * 46 + random(s.id, i) * 9
+        : 160 + Math.cos(angle) * radius,
+      y: planned
+        ? 145 + Math.floor(i / 5) * 17
+        : 170 +
+          Math.sin(angle) * radius * (s.faction === "baekje" ? 0.32 : 0.4),
       size: 60 + random(s.id, i + 50) * 20,
     });
   }
   buildings.push({
-    sprite: capital || stage >= 2 ? "world.hall" : "world.house",
+    sprite:
+      s.site === "mountainFort"
+        ? "world.mountainFort"
+        : s.faction === "tribes"
+          ? "world.cottage"
+          : capital || stage >= 2
+            ? "world.hall"
+            : "world.house",
     x: 160,
     y: 162,
     size: capital ? 137 : stage >= 2 ? 111 : 85,
@@ -37,8 +50,26 @@ export function settlementPlan(s, capital = false) {
     buildings.push({ sprite: "world.granary", x: 218, y: 194, size: 75 });
   if (["smithy", "smelter"].some((id) => local.has(id)))
     buildings.push({ sprite: "world.smithy", x: 83, y: 190, size: 80 });
+  for (const [type, sprite, x] of [
+    ["port", "world.wharf", 259],
+    ["mine", "world.mine", 62],
+    ["quarry", "world.quarry", 251],
+    ["lumber", "world.logging", 58],
+    ["pasture", "terrain.pasture", 76],
+    ["stable", "terrain.pasture", 244],
+    ["irrigation", "terrain.field.wet.2", 68],
+  ])
+    if (local.has(type)) buildings.push({ sprite, x, y: 217, size: 74 });
   return {
-    buildings: buildings.sort((a, b) => a.y - b.y),
+    buildings: buildings
+      .map((b) => ({
+        ...b,
+        sprite:
+          b.sprite === "world.mountainFort"
+            ? b.sprite
+            : b.sprite.replace("world.", `world.${s.faction}.`),
+      }))
+      .sort((a, b) => a.y - b.y),
     fortified: s.fortLevel > 0,
     stage,
     count,
@@ -82,12 +113,13 @@ function wall(g, points, seed) {
 }
 function bake(s, capital) {
   const c = document.createElement("canvas");
-  c.width = 320;
-  c.height = 256;
+  c.width = 256;
+  c.height = 208;
   const g = c.getContext("2d"),
     plan = settlementPlan(s, capital),
     f = style(s.faction);
   g.imageSmoothingEnabled = false;
+  g.scale(0.8, 0.8);
   g.fillStyle = "#333a2c25";
   g.beginPath();
   g.ellipse(162, 187, 146, 50, -0.025, 0, Math.PI * 2);
@@ -164,7 +196,13 @@ function bake(s, capital) {
       ],
       s.id,
     );
-    drawWorldPiece(g, "world.gate", 161, 228, 90);
+    drawWorldPiece(g, `world.${s.faction}.gate`, 161, 228, 90);
+    drawWorldPiece(g, `world.${s.faction}.wall`, 80, 222, 97);
+    g.save();
+    g.translate(240, 222);
+    g.scale(-1, 1);
+    drawWorldPiece(g, `world.${s.faction}.wall`, 0, 0, 97);
+    g.restore();
   }
   const flagX = 174,
     flagY = capital ? 96 : 119;
@@ -200,7 +238,7 @@ export function settlementArtStats() {
   return {
     entries: cache.size,
     maxEntries: limit,
-    bytes: cache.size * 320 * 256 * 4,
+    bytes: cache.size * 256 * 208 * 4,
     bakes,
   };
 }
@@ -208,8 +246,8 @@ export function drawSettlement(g, s, size, scale, capital) {
   const kind = capital ? "capital" : s.stage >= 2 ? "city" : "village",
     whole = `settlement.${s.faction}.${kind}`;
   // A complete external town sprite can still replace the default composition.
-  if (assets.resolve(whole) || !assets.ready("world.cottage") || scale < 0.4) {
-    if (scale < 0.4 && assets.ready("world.house") && !assets.resolve(whole)) {
+  if (assets.resolve(whole) || scale < 0.4) {
+    if (!assets.resolve(whole)) {
       drawWorldPiece(
         g,
         capital || s.stage >= 2 ? "world.hall" : "world.house",
@@ -217,38 +255,56 @@ export function drawSettlement(g, s, size, scale, capital) {
         s.y,
         Math.max(size, 10 / scale),
       );
-    } else
-      drawTown(
-        g,
-        kind,
-        style(s.faction),
-        s.x - size / 2,
-        s.y - size * 0.77,
-        size,
-        size * 0.84,
-      );
-    drawDefense(g, s.faction, s.site, s.fortLevel, s.x, s.y, size * 1.12);
-    return;
+      if (s.fortLevel)
+        drawWorldPiece(
+          g,
+          s.site === "mountainFort" ? "world.mountainFort" : "world.gate",
+          s.x,
+          s.y,
+          size * 0.8,
+        );
+      return;
+    }
   }
   const key =
-    `${s.id}:${s.stage}:${s.fortLevel}:${s.faction}:${capital}:` +
+    `${artHash(s.id) % 3}:${s.stage}:${s.site}:${s.fortLevel}:${s.faction}:${capital}:` +
     (s.facilities || [])
-      .map((b) => `${b.type}:${b.level}:${b.tileId}`)
+      .filter((b) => !b.tileId || b.tileId === s.centerTileId)
+      .map((b) => `${b.type}:${b.level}`)
+      .sort()
       .join("|");
   let c = cache.get(key);
   if (c) cache.delete(key);
-  else c = bake(s, capital);
+  else c = bake({ ...s, id: key }, capital);
   cache.set(key, c);
   while (cache.size > limit) {
     const [key, old] = cache.entries().next().value;
     cache.delete(key);
     old.width = old.height = 0;
   }
+  if (assets.resolve(whole)) {
+    assets.draw(
+      g,
+      whole,
+      s.x - size / 2,
+      s.y - size * 0.77,
+      size,
+      size * 0.84,
+      { fallback: c },
+    );
+    drawDefense(g, s.faction, s.site, s.fortLevel, s.x, s.y, size * 1.12);
+    return;
+  }
   g.drawImage(
     c,
     s.x - size / 2,
     s.y - (size * 228) / 320,
     size,
-    (size * 256) / 320,
+    (size * 260) / 320,
   );
+  const defense = ["mountainFort", "fortress", "gate"].includes(s.site)
+    ? s.site
+    : "wall";
+  if (assets.resolve(`defense.${s.faction}.${defense}`))
+    drawDefense(g, s.faction, s.site, s.fortLevel, s.x, s.y, size * 1.12);
 }

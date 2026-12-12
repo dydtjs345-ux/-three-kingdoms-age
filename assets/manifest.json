@@ -497,21 +497,21 @@
       }
     },
     "terrain.pasture": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/field-atlas-v05.png",
       "frame": {
         "width": 256,
         "height": 256
       },
-      "columns": 6,
+      "columns": 4,
       "rows": 4,
       "anchor": [
         0.5,
-        0.92
+        0.96
       ],
       "animations": {
         "idle": {
           "frames": [
-            11
+            12
           ],
           "fps": 1
         }
@@ -797,6 +797,531 @@
         "idle": {
           "frames": [
             10
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.dry.0": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.dry.1": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.dry.2": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.dry.3": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.wet.0": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.wet.1": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.wet.2": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.field.wet.3": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.scrub": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.boulders": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.reeds": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.saplings": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.orchard": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            13
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.boundary": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            14
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "terrain.cart": {
+      "src": "terrain/field-atlas-v05.png",
+      "frame": {
+        "width": 256,
+        "height": 256
+      },
+      "columns": 4,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            15
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.menu.map": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.menu.estate": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.menu.army": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.menu.court": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.menu.diplomacy": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.menu.records": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.resource.gold": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.resource.grain": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.resource.manpower": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        }
+      }
+    },
+    "ui.resource.army": {
+      "src": "ui/engraved-v05.png",
+      "frame": {
+        "width": 32,
+        "height": 32
+      },
+      "columns": 5,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            9
           ],
           "fps": 1
         }

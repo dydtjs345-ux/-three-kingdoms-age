@@ -194,6 +194,7 @@ try {
         id,
       );
       assert.ok(p);
+      assert.ok(p.y >= 12, "army tap center overlaps the HUD edge");
       await tapPoint(p);
     };
   await selectArmy();

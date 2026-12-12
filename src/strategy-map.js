@@ -504,8 +504,28 @@ export function createMapRenderer(
               Math.min(rect.y + rect.h, r.y + r.h) - Math.max(rect.y, r.y),
             ) *
             3;
-        if (x < 20 || x > width - 20 || y < 30 || y > height - 28)
-          score += 3000;
+        const overflow =
+          Math.max(0, 8 - rect.x) +
+          Math.max(0, rect.x + rect.w - width + 8) +
+          Math.max(0, 10 - rect.y) +
+          Math.max(0, rect.y + rect.h - height + 28);
+        // Keep the whole person and its tap center inside the map. Otherwise
+        // mobile browsers can retarget a near-edge touch to a HUD button.
+        if (overflow) score += 40000 + overflow * 200;
+        for (const ui of [
+          { x: 8, y: 4, w: 270, h: 44 },
+          { x: width - 55, y: 46, w: 55, h: 174 },
+        ])
+          score +=
+            Math.max(
+              0,
+              Math.min(rect.x + rect.w, ui.x + ui.w) - Math.max(rect.x, ui.x),
+            ) *
+            Math.max(
+              0,
+              Math.min(rect.y + rect.h, ui.y + ui.h) - Math.max(rect.y, ui.y),
+            ) *
+            20;
         if (!best || score < best.score) best = { x, y, rect, score };
       }
       markerOffsets.set(a.id, { x: best.x - origin.x, y: best.y - origin.y });
@@ -950,6 +970,14 @@ export function createMapRenderer(
             onTile(chosen.id);
           }
         }
+      } else if (
+        hit &&
+        !scene.choosingDestination &&
+        hit.owner === scene.player
+      ) {
+        // A larger representative can overlap a town's center. A tap on the
+        // friendly soldier must select the army in legacy scenes as in hex scenes.
+        onArmy(hit.id);
       } else if (near) {
         onSelect(near.id);
       } else if (hit) {

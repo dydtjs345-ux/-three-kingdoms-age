@@ -102,7 +102,7 @@ GitHub Actions와 Pages의 최종 배포 확인은 아래에 이어 기록한다
 ## GitHub Pages 실제 게시 및 외부 검증
 
 - [PR #6](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/6)을 병합했다. 검증된 작업 HEAD `e94c1ca`, 병합 커밋 `4eb2b51`. 앞의 단계별 커밋4개를 squash하지 않고 유지했다.
-- [PR 자동 검사 #17](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48915068903): **성공**. Node와 Chromium/WebKit7종을 GitHub 서버에서 재검증했다. [병합 후 검사 #18](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48915887029)도 별도 실행한다.
+- [PR 자동 검사 #17](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48915068903): **성공**. Node와 Chromium/WebKit7종을 GitHub 서버에서 재검증했다. [병합 후 검사 #18](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/48915887029)도 **성공**했다.
 - Pages 설정은 기존 **Deploy from a branch → main → /(root)** 그대로다. API에서 `4eb2b51`의 상태 **built**, 배포 오류 없음, 실제 HTML과 manifest의 외부 HTTP200을 확인했다. HTML은 v0.5, manifest revision은 `world-art-v05-1`이다.
 - **[실제 플레이 주소](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.5)**. 로그인이나 Cloud 미리보기 서버가 필요 없는 정적 공개 페이지다.
 - 이 공개 주소를 대상으로 `test:art`를 **Chromium·WebKit 모두 통과**, `test:hex`와 `test:commands`를 **모바일 WebKit에서 통과**했다. 실제 PNG와 상대 경로, 동원군·비용·건설/훈련·지도 터치/핀치·행군·취소·외교·자동전투 결과·무입력 세계 진행·저장 이전/불러오기를 확인했다. 실행 오류0.

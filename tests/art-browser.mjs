@@ -28,7 +28,7 @@ const context = await browser.newContext({
 p.on("pageerror", (e) => errors.push(String(e)));
 async function settled() {
   await p.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.4");
+    const { assets } = await import("./src/resources.js?v=0.5");
     return (
       assets.ready("terrain.tree.0") &&
       !assets.stats().loading &&
@@ -46,9 +46,9 @@ try {
   await p.evaluate(() => window.__game.pauseWorld());
   await settled();
   const initial = await p.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.4"),
-      { mapView } = await import("./src/presentation.js?v=0.4"),
-      { buildLandscape } = await import("./src/graphics/world-art.js?v=0.4");
+    const { assets } = await import("./src/resources.js?v=0.5"),
+      { mapView } = await import("./src/presentation.js?v=0.5"),
+      { buildLandscape } = await import("./src/graphics/world-art.js?v=0.5");
     const w = window.__game.world,
       before = JSON.stringify(w),
       v = mapView(w),
@@ -143,7 +143,7 @@ try {
   );
   // Real muster command produces the representative; reserves never get sprites.
   const army = await p.evaluate(async () => {
-    const { muster } = await import("./src/forces.js?v=0.4"),
+    const { muster } = await import("./src/forces.js?v=0.5"),
       w = window.__game.world,
       s = w.settlements.find((s) => s.owner === w.player && s.manpower >= 50);
     const result = muster(w, w.player, {
@@ -227,7 +227,7 @@ try {
   await fallback.locator('[data-action=start][data-faction="0"]').click();
   await fallback.evaluate(() => window.__game.pauseWorld());
   await fallback.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.4");
+    const { assets } = await import("./src/resources.js?v=0.5");
     return (
       !assets.stats().loading &&
       !assets.stats().queued &&
@@ -242,7 +242,7 @@ try {
   assert.equal(await fallback.evaluate(() => window.__game.world.turn), 1);
   const missing = await fallback.evaluate(async () => {
     const { worldFallbackStats } = await import(
-      "./src/graphics/world-fallback.js?v=0.4"
+      "./src/graphics/world-fallback.js?v=0.5"
     );
     return worldFallbackStats();
   });

@@ -1,5 +1,19 @@
 # 외부 그래픽 리소스 구조와 제작 규격
 
+## v0.5 현재 아트 규격
+
+최신 적용 결과와 메모리·테스트·한계는 [v0.5 아트 보고서](ART_DIRECTION_V05.md)를 우선한다. 아래 v0.2/v0.3 항목은 보존된 도입 기록이다. 게임은 실제 육각 스키마4이며 외형 변경으로 저장 구조를 바꾸지 않는다.
+
+- 기본 원화: `terrain/world-atlas-v05.png`1536×1024(6×4), `terrain/field-atlas-v05.png`1024×1024(4×4). 모두256×256 투명 셀, 발/바닥 앵커는 항목별 manifest 설정.
+- 수목: `terrain.tree.0`–`.5`; 암반: `terrain.ridge.0`–`.2`; 논/밭: `terrain.field.wet.0`–`.3`, `terrain.field.dry.0`–`.3`; 환경: `terrain.scrub/boulders/reeds/saplings/pasture/orchard/boundary/cart`.
+- 건축 조각: `world.cottage/house/hall/granary/smithy/gate/mine/quarry/logging/wharf/wall/mountainFort`. 국가 전용 `world.<국가>.<조각>`을 먼저 찾고 공용 조각으로 대체한다. 128/256px 투명 정사각 PNG 권장. `settlement.<국가>.<capital/city/village/fort>`와 방어시설 전체 PNG 교체도 유지한다.
+- 전략 `army.<국가>`는96×96. 현재 원화의 실제 발 위치에 맞춰 앵커 .5/.98을 쓴다. 전투 `unit.<국가>.<병종>`은40×40 그대로다. 전략 원본 시트와 필드 생성 원본은 보존하지만 자동 다운로드하지 않는다.
+- 지도 장식은 실제 타일과 시설을 읽어 배치하고 게임 RNG를 사용하지 않는다. 새 기본 지표는 절차적 재질·벡터 수로다. 구형 Terrain Pack과 마름모/하천 연결 렌더 경로는 보존한다.
+- 같은 src+revision은 **분류가 달라도 한 번만** 디코딩한다. 예: `world.house`에 `"sourceGroup":"terrain"`을 지정하면 실제 파일을 terrain/에 있는 공유 시트에서 읽는다. sourceGroup은 기존6개 디렉터리만 허용한다. 생략 시 해당 논리 분류의 디렉터리를 사용한다. 외부 URL·상위 경로·2048px 초과·예산 초과는 계속 거부한다.
+- 새 기본 팩 계산상 디코딩 약10.38MiB, 합성 정착지 캐시 최대6.5MiB, 실패 대체 그림 최대1.5MiB. 이는 OS 실측이 아니다. 실제 iPhone FPS·메모리·발열은 미측정이다.
+
+개별 PNG·시트의 frame/columns/rows/anchor/animations를 바꾸고 revision을 올리면 되며 게임 로직은 수정하지 않는다. UI 아이콘은32×32 셀, 지형·건축은 정적 idle을 사용한다. 방향별/계절별 시트 선택과 주민/날씨 애니메이션은 아직 없다.
+
 > v0.4의 실제 육각 영토·고정4슬롯·이동 규칙은 [최신 보고서](HEX_TERRITORIES_V04.md)를 기준으로 합니다. 아래 v0.3 수치는 해당 버전 기록입니다.
 
 게임 규칙·수치·저장 형식을 유지한 렌더링 분리 작업이다. `assets/manifest.json`만 수정하면 외부 PNG/스프라이트 시트를 적용한다. 현재 기본 manifest는 Terrain Pack v0.1과 국가별 전략 군단 PNG를 등록한다. [적용 및 이동 검증 보고서](TERRAIN_ARMIES.md)를 참고한다. `manifest.placeholders.json`의 빈 등록 목록을 사용하면 기존 합성 그래픽으로 복귀한다. 포함된 `*-example.png`는 기존 창작 임시 그래픽을 내보낸 교체 예제이며 완성 아트 팩이 아니다.

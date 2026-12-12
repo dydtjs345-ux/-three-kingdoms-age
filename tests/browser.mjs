@@ -127,7 +127,7 @@ try {
     // Start a deterministic fixture through actual campaign movement, with AI disabled for this test turn only.
     await page.evaluate(async () => {
       const { createWorld } = await import(
-        "./tests/helpers/legacy-world.js?v=0.4"
+        "./tests/helpers/legacy-world.js?v=0.5"
       );
       const { move, nextTurn } = await import("./src/campaign.js");
       const w = createWorld();

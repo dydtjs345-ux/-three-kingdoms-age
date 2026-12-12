@@ -1,5 +1,5 @@
-import { tileAt, tile } from "./hex.js?v=0.4";
-import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.4";
+import { tileAt, tile } from "./hex.js?v=0.5";
+import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.5";
 import {
   palette,
   landscapeCache,
@@ -7,36 +7,36 @@ import {
   paintLandscapeGround,
   drawWorldPiece,
   riverContour,
-} from "./graphics/world-art.js?v=0.4";
+} from "./graphics/world-art.js?v=0.5";
 import {
   drawSettlement,
   settlementArtStats,
   clearSettlementArt,
-} from "./graphics/settlement-art.js?v=0.4";
-import { style as faction } from "./graphics/catalog.js?v=0.4";
-import { assets } from "./resources.js?v=0.4";
-import { COAST } from "./map-data.js?v=0.4";
+} from "./graphics/settlement-art.js?v=0.5";
+import { style as faction } from "./graphics/catalog.js?v=0.5";
+import { assets } from "./resources.js?v=0.5";
+import { COAST } from "./map-data.js?v=0.5";
 import {
   MAP_W as W,
   MAP_H as H,
   project,
   RIVERS,
   CAPITALS,
-} from "./geography.js?v=0.4";
-import { drawNature } from "./atlas.js?v=0.4";
+} from "./geography.js?v=0.5";
+import { drawNature } from "./atlas.js?v=0.5";
 import {
   groundTiles,
   riverTiles,
   terrainObjects,
   depthSort,
   insideLand,
-} from "./graphics/terrain-layout.js?v=0.4";
-import { armySprite } from "./graphics/army-placeholders.js?v=0.4";
-import { terrainCache } from "./graphics/terrain-cache.js?v=0.4";
+} from "./graphics/terrain-layout.js?v=0.5";
+import { armySprite } from "./graphics/army-placeholders.js?v=0.5";
+import { terrainCache } from "./graphics/terrain-cache.js?v=0.5";
 import {
   drawGroundTile,
   drawRiverTile,
-} from "./graphics/terrain-painter.js?v=0.4";
+} from "./graphics/terrain-painter.js?v=0.5";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",

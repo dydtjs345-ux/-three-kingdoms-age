@@ -1,4 +1,4 @@
-import { assets } from "../resources.js?v=0.4";
+import { assets } from "../resources.js?v=0.5";
 // WebKit's 1.5x alpha-edge rasterization needs a one-pixel underpaint at seams.
 export function drawGroundTile(g, x, y, width = 96, height = 48) {
   const e = assets.resolve("terrain.grass");

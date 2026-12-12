@@ -44,7 +44,7 @@ try {
   await p.goto(base + "/?test=1");
   await p.locator('[data-action=start][data-faction="0"]').click();
   await p.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.4");
+    const { assets } = await import("./src/resources.js?v=0.5");
     return (
       assets.ready("terrain.grass") &&
       !assets.stats().loading &&
@@ -241,7 +241,7 @@ try {
   await p.locator("[data-action=confirmMuster]").click();
   const corps = await p.evaluate(() => window.__game.world.armies[0].id),
     dest = await p.evaluate(async () => {
-      const { hexRoute } = await import("./src/hex-movement.js?v=0.4");
+      const { hexRoute } = await import("./src/hex-movement.js?v=0.5");
       const w = window.__game.world,
         a = w.armies[0];
       return w.tiles.find(

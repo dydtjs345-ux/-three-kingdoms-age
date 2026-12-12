@@ -1,6 +1,6 @@
-import { assets } from "../resources.js?v=0.4";
-import { slots } from "./catalog.js?v=0.4";
-import { worldFallback } from "./world-fallback.js?v=0.4";
+import { assets } from "../resources.js?v=0.5";
+import { slots } from "./catalog.js?v=0.5";
+import { worldFallback } from "./world-fallback.js?v=0.5";
 // Every random-looking mark belongs to presentation. Never consume the campaign RNG.
 export const artHash = (value) => {
   let n = 2166136261;

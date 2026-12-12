@@ -1,6 +1,6 @@
 // Original procedural emergency art, matching the muted material palette.
 // It is also used during loading; no broken-image icons or simulation changes.
-import { slots } from "./catalog.js?v=0.4";
+import { slots } from "./catalog.js?v=0.5";
 const cache = new Map();
 const hash = (s) => {
   let n = 7;

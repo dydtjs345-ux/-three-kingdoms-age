@@ -1,4 +1,4 @@
-import { slots } from "./catalog.js?v=0.4";
+import { slots } from "./catalog.js?v=0.5";
 export const LIMITS = Object.freeze({
   maxDimension: 2048,
   maxPixels: 2048 * 2048,

@@ -1,8 +1,8 @@
-import { reachableHexes } from "./hex-movement.js?v=0.4";
+import { reachableHexes } from "./hex-movement.js?v=0.5";
 // Read-only boundary: rule-derived values are computed here, never by a renderer.
-import { ownerFaction, strength } from "./world.js?v=0.4";
-import { marchPlan } from "./orders.js?v=0.4";
-import { marchPosition, remainingTurns } from "./movement.js?v=0.4";
+import { ownerFaction, strength } from "./world.js?v=0.5";
+import { marchPlan } from "./orders.js?v=0.5";
+import { marchPosition, remainingTurns } from "./movement.js?v=0.5";
 export function mapView(
   w,
   activeArmyId,

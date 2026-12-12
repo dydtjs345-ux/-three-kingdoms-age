@@ -1,7 +1,7 @@
-import { assets } from "../resources.js?v=0.4";
-import { style } from "./catalog.js?v=0.4";
-import { artHash, drawWorldPiece } from "./world-art.js?v=0.4";
-import { drawDefense } from "./defenses.js?v=0.4";
+import { assets } from "../resources.js?v=0.5";
+import { style } from "./catalog.js?v=0.5";
+import { artHash, drawWorldPiece } from "./world-art.js?v=0.5";
+import { drawDefense } from "./defenses.js?v=0.5";
 const cache = new Map(),
   limit = 32;
 let bakes = 0;

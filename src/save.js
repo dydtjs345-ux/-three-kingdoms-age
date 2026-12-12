@@ -1,10 +1,10 @@
-import { nearestLand, tile } from "./hex.js?v=0.4";
-import { migrateHexOrders } from "./hex-movement.js?v=0.4";
-import { initializeTerritory, validateTerritory } from "./territory.js?v=0.4";
-import { applyGeography } from "./geography.js?v=0.4";
-import { normalizeMarch, marchPosition } from "./movement.js?v=0.4";
-import { createWorld, allUnits } from "./world.js?v=0.4";
-import { foundationFields, slotCapacity } from "./settlements.js?v=0.4";
+import { nearestLand, tile } from "./hex.js?v=0.5";
+import { migrateHexOrders } from "./hex-movement.js?v=0.5";
+import { initializeTerritory, validateTerritory } from "./territory.js?v=0.5";
+import { applyGeography } from "./geography.js?v=0.5";
+import { normalizeMarch, marchPosition } from "./movement.js?v=0.5";
+import { createWorld, allUnits } from "./world.js?v=0.5";
+import { foundationFields, slotCapacity } from "./settlements.js?v=0.5";
 export const SAVE_KEY = "age-of-dynasties-v1";
 export const serialize = (w) => JSON.stringify(w);
 export function migrate(w) {

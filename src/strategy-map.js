@@ -1,34 +1,42 @@
-import { tileAt, tile } from "./hex.js?v=0.4";
+import { tileAt, tile } from "./hex.js?v=0.5";
+import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.5";
 import {
-  paintHexOverlay,
-  drawHexBorders,
-  hexDecorations,
-} from "./graphics/hex-map.js?v=0.4";
-import { style as faction } from "./graphics/catalog.js?v=0.4";
-import { assets } from "./resources.js?v=0.4";
-import { COAST } from "./map-data.js?v=0.4";
+  palette,
+  landscapeCache,
+  paintMaterial,
+  paintLandscapeGround,
+  drawWorldPiece,
+  riverContour,
+} from "./graphics/world-art.js?v=0.5";
+import {
+  drawSettlement,
+  settlementArtStats,
+  clearSettlementArt,
+} from "./graphics/settlement-art.js?v=0.5";
+import { style as faction } from "./graphics/catalog.js?v=0.5";
+import { assets } from "./resources.js?v=0.5";
+import { COAST } from "./map-data.js?v=0.5";
 import {
   MAP_W as W,
   MAP_H as H,
   project,
   RIVERS,
   CAPITALS,
-} from "./geography.js?v=0.4";
-import { drawNature, drawTown } from "./atlas.js?v=0.4";
+} from "./geography.js?v=0.5";
+import { drawNature } from "./atlas.js?v=0.5";
 import {
   groundTiles,
   riverTiles,
   terrainObjects,
   depthSort,
   insideLand,
-} from "./graphics/terrain-layout.js?v=0.4";
-import { armySprite } from "./graphics/army-placeholders.js?v=0.4";
-import { terrainCache } from "./graphics/terrain-cache.js?v=0.4";
-import { drawDefense } from "./graphics/defenses.js?v=0.4";
+} from "./graphics/terrain-layout.js?v=0.5";
+import { armySprite } from "./graphics/army-placeholders.js?v=0.5";
+import { terrainCache } from "./graphics/terrain-cache.js?v=0.5";
 import {
   drawGroundTile,
   drawRiverTile,
-} from "./graphics/terrain-painter.js?v=0.4";
+} from "./graphics/terrain-painter.js?v=0.5";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",
@@ -68,7 +76,7 @@ const rnd = (seed) => () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return seed / 4294967296;
 };
-function paintTerrain(g, bounds) {
+function paintTerrain(g, bounds, landscape) {
   const r = rnd(4002),
     inBounds = (t) =>
       t.x >= bounds.x - 96 &&
@@ -76,53 +84,82 @@ function paintTerrain(g, bounds) {
       t.y >= bounds.y - 48 &&
       t.y <= bounds.y + bounds.height + 48;
   g.imageSmoothingEnabled = false;
-  g.fillStyle = "#49696d";
-  g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
-  for (let i = 0; i < 1300; i++) {
-    const x = r() * W,
-      y = r() * H;
-    g.fillStyle = i % 2 ? "#627d79" : "#3e6269";
-    g.fillRect(x, y, 5 + r() * 25, 2);
-  }
+  paintMaterial(g, bounds, "water");
   landPath(g);
   g.lineJoin = "round";
-  g.strokeStyle = "#7d9688";
+  g.strokeStyle = palette.shore;
   g.lineWidth = 20;
   g.stroke();
-  g.strokeStyle = "#a9ac8a";
+  g.strokeStyle = palette.sand;
   g.lineWidth = 8;
   g.stroke();
-  g.fillStyle = "#87916a";
+  g.fillStyle = palette.earth;
   g.fill();
   g.save();
   landPath(g);
   g.clip();
-  if (assets.ready("terrain.grass")) {
+  paintMaterial(g, bounds);
+  assets.tile(
+    g,
+    "terrain.ground",
+    bounds.x,
+    bounds.y,
+    bounds.width,
+    bounds.height,
+    { tileWidth: 96, tileHeight: 48 },
+  );
+  if (assets.ready("terrain.grass") && !assets.resolve("terrain.ridge.0")) {
+    // Retain the original Terrain Pack and replacement contract as a subtle
+    // material layer; the old bright diamond no longer defines the landscape.
+    g.globalAlpha = 0.12;
     for (const t of tiles) {
       if (inBounds(t)) drawGroundTile(g, t.x, t.y);
     }
+    g.globalAlpha = 1;
   } else {
     for (let i = 0; i < 14500; i++) {
       g.fillStyle = ["#7b8766", "#8c9576", "#87936f", "#7d8b6a"][i % 4];
       g.fillRect(r() * W, r() * H, 4 + r() * 6, 3);
     }
   }
+  paintLandscapeGround(g, landscape, bounds);
   const connected = rivers.every((t) =>
     assets.ready(`terrain.river.${t.mask.toString(16).padStart(2, "0")}`),
   );
-  if (connected) {
+  if (connected && !assets.resolve("terrain.ridge.0")) {
     for (const t of rivers) {
       if (inBounds(t)) drawRiverTile(g, t.mask, t.x, t.y);
     }
   } else {
     for (const river of RIVERS) {
-      g.beginPath();
-      river.points
-        .map(project)
-        .forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-      g.strokeStyle = "#749391";
-      g.lineWidth = 9;
-      g.stroke();
+      const points = riverContour(
+        river.points.map(project),
+        RIVERS.indexOf(river) * 2.7,
+      );
+      const course = () => {
+        g.beginPath();
+        g.moveTo(...points[0]);
+        for (let i = 1; i < points.length - 1; i++)
+          g.quadraticCurveTo(
+            ...points[i],
+            (points[i][0] + points[i + 1][0]) / 2,
+            (points[i][1] + points[i + 1][1]) / 2,
+          );
+        g.lineTo(...points[points.length - 1]);
+      };
+      g.lineCap = "round";
+      g.lineJoin = "round";
+      for (const [width, color] of [
+        [15, "#525c4c65"],
+        [10, "#9b9b80"],
+        [6.5, "#617b7a"],
+        [2, "#91a39c70"],
+      ]) {
+        course();
+        g.strokeStyle = color;
+        g.lineWidth = width;
+        g.stroke();
+      }
     }
   }
   g.restore();
@@ -181,7 +218,11 @@ export function createMapRenderer(
 ) {
   const g = canvas.getContext("2d", { alpha: false });
   let overlay = document.createElement("canvas");
-  const bg = terrainCache(W, H, paintTerrain);
+  const landscape = landscapeCache();
+  const bg = terrainCache(W, H, (g, bounds) =>
+    paintTerrain(g, bounds, landscape.get(getScene())),
+  );
+  let backgroundBuild = landscape.stats().builds;
   const overlayScale = 1024 / W;
   overlay.width = 1024;
   overlay.height = Math.ceil(H * overlayScale);
@@ -414,7 +455,7 @@ export function createMapRenderer(
   function layoutArmies(w, m, now) {
     const occupied = [],
       out = [],
-      size = Math.max(42, Math.min(64, m.scale * 76));
+      size = Math.max(48, Math.min(76, m.scale * 83));
     const armies = w.armies
       .filter((a) => a.strength > 0)
       .sort(
@@ -463,8 +504,28 @@ export function createMapRenderer(
               Math.min(rect.y + rect.h, r.y + r.h) - Math.max(rect.y, r.y),
             ) *
             3;
-        if (x < 20 || x > width - 20 || y < 30 || y > height - 28)
-          score += 3000;
+        const overflow =
+          Math.max(0, 8 - rect.x) +
+          Math.max(0, rect.x + rect.w - width + 8) +
+          Math.max(0, 10 - rect.y) +
+          Math.max(0, rect.y + rect.h - height + 28);
+        // Keep the whole person and its tap center inside the map. Otherwise
+        // mobile browsers can retarget a near-edge touch to a HUD button.
+        if (overflow) score += 40000 + overflow * 200;
+        for (const ui of [
+          { x: 8, y: 4, w: 270, h: 44 },
+          { x: width - 55, y: 46, w: 55, h: 174 },
+        ])
+          score +=
+            Math.max(
+              0,
+              Math.min(rect.x + rect.w, ui.x + ui.w) - Math.max(rect.x, ui.x),
+            ) *
+            Math.max(
+              0,
+              Math.min(rect.y + rect.h, ui.y + ui.h) - Math.max(rect.y, ui.y),
+            ) *
+            20;
         if (!best || score < best.score) best = { x, y, rect, score };
       }
       markerOffsets.set(a.id, { x: best.x - origin.x, y: best.y - origin.y });
@@ -507,13 +568,18 @@ export function createMapRenderer(
     dirty = false;
     frames++;
     const w = getScene();
+    const worldArt = landscape.get(w);
+    if (backgroundBuild !== landscape.stats().builds) {
+      backgroundBuild = landscape.stats().builds;
+      bg.invalidate();
+    }
     layer(w);
     const m = metrics(),
       scale = m.scale,
       active = w.armies.find((a) => a.id === activeArmy);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.fillStyle = "#49696d";
+    g.fillStyle = palette.water;
     g.fillRect(0, 0, width, height);
     g.translate(m.ox, m.oy);
     g.scale(scale, scale);
@@ -531,7 +597,7 @@ export function createMapRenderer(
       x * scale + m.ox <= width + 110 &&
       y * scale + m.oy >= -110 &&
       y * scale + m.oy <= height + 110;
-    if (scale > 0.5) {
+    if (scale > 0.5 && !w.tiles) {
       g.strokeStyle = "#9c998061";
       g.lineWidth = 1.3 / scale;
       g.setLineDash([3 / scale, 4 / scale]);
@@ -554,11 +620,11 @@ export function createMapRenderer(
       g.setLineDash([]);
     }
     const objects = [
-      ...(w.tiles ? hexDecorations(w) : decor)
+      ...(w.tiles ? worldArt.objects : decor)
         .filter(
           (d) =>
             visible(d.x, d.y) &&
-            (scale > 0.3 || d.variant === 0) &&
+            (scale >= (d.minScale ?? 0.3) || (!w.tiles && d.variant === 0)) &&
             !w.settlements.some((s) => Math.hypot(s.x - d.x, s.y - d.y) < 34),
         )
         .map((d) => ({ ...d, type: "decor" })),
@@ -584,6 +650,14 @@ export function createMapRenderer(
     objectOrder = depthSort(objects);
     for (const o of objectOrder) {
       if (o.type === "decor") {
+        if (o.sprite) {
+          g.save();
+          g.translate(o.x, o.y);
+          g.scale(o.flip ? -1 : 1, 1);
+          drawWorldPiece(g, o.sprite, 0, 0, o.size);
+          g.restore();
+          continue;
+        }
         const height = 80;
         drawNature(
           g,
@@ -608,12 +682,16 @@ export function createMapRenderer(
           g.stroke();
         }
         if (a.id === activeArmy) {
-          g.strokeStyle = "#ffe3a0";
+          g.strokeStyle = "#d5bb8c";
           g.lineWidth = 2 / scale;
           g.beginPath();
           g.ellipse(x, y, sz * 0.43, sz * 0.15, 0, 0, Math.PI * 2);
           g.stroke();
         }
+        g.fillStyle = "#292f2540";
+        g.beginPath();
+        g.ellipse(x, y, sz * 0.27, sz * 0.075, -0.12, 0, Math.PI * 2);
+        g.fill();
         assets.draw(g, `army.${a.faction}`, x - sz / 2, y - sz * 0.9, sz, sz, {
           fallback: () => armySprite(a.faction),
           state: a.order ? "advance" : "idle",
@@ -648,7 +726,6 @@ export function createMapRenderer(
                     ? 64
                     : 48,
         iconSize = chosen ? Math.max(baseSize, 22 / scale) : baseSize;
-      if (scale > 0.65) drawNature(g, "farm", 0, s.x - 43, s.y + 8, 45, 31);
       if (
         active &&
         (w.reachable.has(s.id) || w.reachable.has(s.centerTileId))
@@ -659,7 +736,7 @@ export function createMapRenderer(
         g.fill();
       }
       if (chosen || s.siege) {
-        g.strokeStyle = chosen ? "#f9e6a1" : "#f6a17b";
+        g.strokeStyle = chosen ? "#c5b380" : "#c78c6c";
         g.lineWidth = 2 / scale;
         g.beginPath();
         g.ellipse(
@@ -673,16 +750,7 @@ export function createMapRenderer(
         );
         g.stroke();
       }
-      drawTown(
-        g,
-        capital ? "capital" : s.stage >= 2 ? "city" : "village",
-        f,
-        s.x - iconSize / 2,
-        s.y - iconSize * 0.77,
-        iconSize,
-        iconSize * 0.84,
-      );
-      drawDefense(g, s.faction, s.site, s.fortLevel, s.x, s.y, iconSize * 1.12);
+      drawSettlement(g, s, iconSize, scale, capital);
     }
     const labelRects = [];
     // Labels are a separate HUD pass so an object cannot paint over text.
@@ -699,7 +767,7 @@ export function createMapRenderer(
         const fs = 11 / scale;
         g.font = `600 ${fs}px system-ui`;
         g.textAlign = "center";
-        const label = `${capital ? "♛ " : ""}${s.name}`,
+        const label = `${capital ? "· " : ""}${s.name}`,
           tw = g.measureText(label).width + 8 / scale,
           y = s.y + 14 / scale;
         const rect = {
@@ -720,9 +788,9 @@ export function createMapRenderer(
         )
           continue;
         labelRects.push(rect);
-        g.fillStyle = chosen ? "#213a32ed" : "#c2c8b3db";
+        g.fillStyle = chosen ? "#30352deb" : "#cbc5b0df";
         g.fillRect(s.x - tw / 2, y, tw, 15 / scale);
-        g.fillStyle = chosen ? "#ffe6a1" : "#253c34";
+        g.fillStyle = chosen ? "#e4d6af" : "#30352d";
         g.fillText(label, s.x, y + 11 / scale);
       }
       if (mode === "resources" || mode === "terrain") {
@@ -787,6 +855,7 @@ export function createMapRenderer(
   let assetFrame = 0,
     lastTerrainStamp = terrainStamp();
   assets.onChange(() => {
+    clearSettlementArt();
     if (assetFrame) return;
     assetFrame = requestAnimationFrame(() => {
       assetFrame = 0;
@@ -901,6 +970,14 @@ export function createMapRenderer(
             onTile(chosen.id);
           }
         }
+      } else if (
+        hit &&
+        !scene.choosingDestination &&
+        hit.owner === scene.player
+      ) {
+        // A larger representative can overlap a town's center. A tap on the
+        // friendly soldier must select the army in legacy scenes as in hex scenes.
+        onArmy(hit.id);
       } else if (near) {
         onSelect(near.id);
       } else if (hit) {
@@ -1039,6 +1116,10 @@ export function createMapRenderer(
         tileSize: [96, 48],
         mapSize: [W, H],
         terrainCache: bg.stats(),
+        art: {
+          landscape: landscape.stats(),
+          settlements: settlementArtStats(),
+        },
         visibleObjects: objectOrder.length,
       };
     },

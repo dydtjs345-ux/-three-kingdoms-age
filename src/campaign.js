@@ -1,7 +1,7 @@
-import { tile } from "./hex.js?v=0.4";
-import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.4";
-import { syncTerritory } from "./territory.js?v=0.4";
-import { UNITS } from "./data.js?v=0.4";
+import { tile } from "./hex.js?v=0.5";
+import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.5";
+import { syncTerritory } from "./territory.js?v=0.5";
+import { UNITS } from "./data.js?v=0.5";
 import {
   random,
   commander,
@@ -11,7 +11,7 @@ import {
   diplomacy,
   allied,
   treaty,
-} from "./characters.js?v=0.4";
+} from "./characters.js?v=0.5";
 import {
   army,
   settlement,
@@ -20,18 +20,18 @@ import {
   sameRealm,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.4";
-import { economyTurn, build, fortify, fail, trade } from "./economy.js?v=0.4";
+} from "./world.js?v=0.5";
+import { economyTurn, build, fortify, fail, trade } from "./economy.js?v=0.5";
 import {
   recruit,
   recruitmentTurn,
   hireMercenary,
-} from "./recruitment.js?v=0.4";
-import { marchPlan } from "./orders.js?v=0.4";
-import { createBattle } from "./battle.js?v=0.4";
-import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.4";
-import { muster, demobilizeArmy } from "./forces.js?v=0.4";
-import { settlementsTurn } from "./settlements.js?v=0.4";
+} from "./recruitment.js?v=0.5";
+import { marchPlan } from "./orders.js?v=0.5";
+import { createBattle } from "./battle.js?v=0.5";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.5";
+import { muster, demobilizeArmy } from "./forces.js?v=0.5";
+import { settlementsTurn } from "./settlements.js?v=0.5";
 export function move(w, owner, armyId, to) {
   const plan = marchPlan(w, owner, armyId, to);
   if (!plan.ok) return plan;

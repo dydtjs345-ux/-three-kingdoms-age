@@ -38,6 +38,8 @@ jobs:
           BROWSER=webkit npm run test:foundation
           npm run test:hex
           BROWSER=webkit npm run test:hex
+          npm run test:art
+          BROWSER=webkit npm run test:art
       - uses: actions/upload-artifact@v4
         if: always()
         with:

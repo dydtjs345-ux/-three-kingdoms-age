@@ -65,6 +65,34 @@ const add = (id, group, size, anchor = [0.5, 0.85]) => {
 };
 for (const type of ["tree.0", "tree.1", "tree.2", "mountain", "farm"])
   add(`terrain.${type}`, "terrain", [96, 80]);
+// Quarter-view world pieces share one atlas, independently replaceable by ID.
+for (const type of [
+  "tree.3",
+  "tree.4",
+  "tree.5",
+  "ridge.0",
+  "ridge.1",
+  "ridge.2",
+  "field.wet",
+  "field.dry",
+  "pasture",
+])
+  add(`terrain.${type}`, "terrain", [128, 128], [0.5, 0.9]);
+for (const type of [
+  "cottage",
+  "house",
+  "hall",
+  "granary",
+  "smithy",
+  "gate",
+  "mine",
+  "quarry",
+  "logging",
+  "wharf",
+  "wall",
+  "mountainFort",
+])
+  add(`world.${type}`, "buildings", [128, 128], [0.5, 0.9]);
 for (const type of ["ground", "water"])
   add(`terrain.${type}`, "terrain", [64, 32], [0, 0]);
 for (let mask = 1; mask < 16; mask++)
@@ -75,10 +103,38 @@ for (let mask = 1; mask < 16; mask++)
     [0.5, 0.5],
   );
 add("terrain.grass", "terrain", [64, 32], [0.5, 0.5]);
+for (const kind of ["dry", "wet"])
+  for (let i = 0; i < 4; i++)
+    add(`terrain.field.${kind}.${i}`, "terrain", [128, 128], [0.5, 0.9]);
+for (const kind of [
+  "scrub",
+  "boulders",
+  "reeds",
+  "saplings",
+  "orchard",
+  "boundary",
+  "cart",
+])
+  add(`terrain.${kind}`, "terrain", [128, 128], [0.5, 0.9]);
 for (const f of Object.keys(styles)) {
   for (const kind of ["wall", "mountainFort", "fortress", "gate"])
     add(`defense.${f}.${kind}`, "buildings", [96, 64], [0.5, 0.85]);
   add(`army.${f}`, "units", [96, 96], [0.5, 0.9]);
+  for (const piece of [
+    "cottage",
+    "house",
+    "hall",
+    "granary",
+    "smithy",
+    "gate",
+    "wall",
+    "mountainFort",
+    "mine",
+    "quarry",
+    "logging",
+    "wharf",
+  ])
+    add(`world.${f}.${piece}`, "buildings", [128, 128], [0.5, 0.9]);
   for (const k of ["capital", "city", "village", "fort"])
     add(`settlement.${f}.${k}`, "settlements", [96, 80]);
   for (const u of Object.keys(unitLooks))
@@ -97,4 +153,8 @@ add("effect.projectile", "effects", [16, 8], [0.5, 0.5]);
 for (const k of ["charge", "rout", "selection"])
   add(`effect.${k}`, "effects", [64, 32], [0.5, 0.5]);
 export const aliases = (id) =>
-  id.startsWith("unit.") ? [id, `unit.shared.${id.split(".")[2]}`] : [id];
+  id.startsWith("unit.")
+    ? [id, `unit.shared.${id.split(".")[2]}`]
+    : id.startsWith("world.") && id.split(".").length === 3
+      ? [id, `world.${id.split(".")[2]}`]
+      : [id];

@@ -1,8 +1,10 @@
-# 왕조의 땅 — Three Kingdoms: Age of Dynasties v0.4
+# 왕조의 땅 — Three Kingdoms: Age of Dynasties v0.5
 
-**실제 육각 타일 기반 대전략 프로토타입.** 국가→지방→영지→타일을 연결하고, 인물별 소유권/관리권과 기존 경제·병력·자동전투를 유지한다.
+**실제 육각 타일 기반 대전략 프로토타입.** v0.5는 거친 목재·석재·흙과 낮은 채도의 식생, 생활형 정착지, 실제 비율의 군단 대표 병사로 월드맵 아트를 개편한다. 인물별 소유권/관리권과 기존 경제·동원·이동·자동전투 규칙을 유지한다.
 
-**[게임 플레이](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.4)** · **[v0.4 구현·검증·저장 이전 보고서](docs/HEX_TERRITORIES_V04.md)** · [외부 PNG 규격](docs/ASSETS.md)
+**[게임 플레이](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.5)** · **[v0.5 아트·테스트·배포 보고서](docs/ART_DIRECTION_V05.md)** · [v0.4 육각 시스템 기록](docs/HEX_TERRITORIES_V04.md) · [외부 PNG 규격](docs/ASSETS.md)
+
+![실제 게임 화면](docs/images/world-art-v05.png)
 
 - 4800×4032 월드, 독립 육각3366개(육지2014/바다1352), 국가6/지방24/영지132.
 - 육지1284칸은 영지 소속,730칸은 미점유. 영지마다 중심 거점과 인접 타일1–111개를 가진다.
@@ -10,7 +12,7 @@
 - **일반 건설 슬롯은 영지 전체4개.** 마을→취락→소도시→도시→대도시로 발전하며 성곽은 별도다.
 - 상비군/수비대는 내부에 보유하고 **동원했을 때만** 야전군이 지도에 등장한다.
 
-기존 v0.1 `78d8383`, v0.2, v0.3 이력을 유지한다. 복구 태그: `recovery/pre-hex-territories-1c78912`. Autonomous Warfare 저장소는 수정하지 않았다. Canvas2D·ES모듈·정적 파일이며 외부 CDN/백엔드/지도 API가 필요 없다.
+기존 v0.1 `78d8383`부터의 이력을 유지한다. 이번 변경 전 복구 태그: `recovery/pre-world-art-2961769`. Autonomous Warfare 저장소는 수정하지 않았다. Canvas2D·ES모듈·정적 파일이며 외부 CDN/백엔드/지도 API가 필요 없다.
 
 ## 플레이
 
@@ -27,7 +29,7 @@
 
 스키마4는 v1–v3을 이전한다. 병력·국고·시설·대기열과 전투를 보존하고 원본을 `age-of-dynasties-v1-pre-v4`에 백업한다. 구형4칸 초과 시설은 **보존 시설**로 계속 가동·증축/철거할 수 있지만 새 슬롯은 만들지 않는다. 구형 이동 위치는 가까운 육지 육각에 대응시키고 경로/ETA를 재산정하며 원래 명령도 보관한다. 이전 전에 파일 내보내기를 권장한다.
 
-기존 Terrain Pack과 `assets/{terrain,settlements,buildings,units,effects,ui}` 교체 시스템을 유지한다. 전략 대표96×96 / 전투40×40은 독립 규격이다. 일반 마름모 지표 텍스처96×48과 실제 육각 판정 영역96×83.14를 구분한다. 일부 건축/병사/방어시설은 임시 그림이다.
+기존 Terrain Pack과 `assets/{terrain,settlements,buildings,units,effects,ui}` 교체 시스템을 유지한다. v0.5는 두 공유 아틀라스로 수목·암반·논/밭·건축·생산시설을 합성하며 국가별 건축 조각 또는 도시 전체 PNG로 교체할 수 있다. 전략 대표96×96 / 전투40×40은 독립 규격이다. 저장 스키마4를 유지하며 v0.4 저장은 별도 변환 없이 읽는다. 시대별 복식·도시 배치의 최종 고증 아트와 전체 전투 스프라이트 팩은 아직 완성하지 않았다.
 
 ## 실행·검사·배포
 
@@ -36,7 +38,7 @@ Node24 / Python3 권장. 별도 번들 빌드 단계가 없는 정적 앱이다.
 ```sh
 npm ci
 npm start                         # http://localhost:3000
-npm test                          # 기존103 + 육각17 = 120개 사례
+npm test                          # 기존120 + 아트7 = 127개 사례
 npx playwright install --with-deps chromium webkit
 npm run test:browser               # 세 화면·터치·전투·저장 회귀
 npm run test:commands              # 실제 명령·비용·결과
@@ -44,9 +46,10 @@ npm run test:assets                # PNG/시트 교체·실패 대체
 npm run test:terrain               # 기존 팩 연결·정렬·이동
 npm run test:foundation            # 동원·해산·성장·이전
 npm run test:hex                   # 실제 육각 선택/핀치/건설/이동/저장
-BROWSER=webkit npm run test:hex    # 나머지5스위트도 같은 방식
+npm run test:art                   # 실제 원화·동원·캐시·실패 대체·화면별 증거
+BROWSER=webkit npm run test:art    # 나머지6스위트도 같은 방식
 ```
 
-Actions는6종 브라우저 스위트를 두 엔진에서 실행한다. Pages는 **main / (root)** 정적 배포이고 모든 경로는 상대 경로다. 산출물은 Git에서 제외한 `artifacts/`에 생성한다.
+Actions는7종 브라우저 스위트를 두 엔진에서 실행한다. Pages는 **main / (root)** 정적 배포이고 모든 경로는 상대 경로다. 산출물은 Git에서 제외한 `artifacts/`에 생성한다.
 
 고급 AI·정치·혼인/출산·관직 승진·미점유지 영지 창설 UI·해상 이동·시각 공성전은 미구현이다. 국경·지명·자원·행정 구역은 게임용 근사치다. **실제 iPhone Safari의 FPS·총 메모리·발열은 미측정**이다. 전체 상태·한계·변경 파일과 단계별 커밋은 [보고서](docs/HEX_TERRITORIES_V04.md)를 참고한다. [v0.3 당시 기록](docs/FOUNDATION_V03.md)도 보존한다.

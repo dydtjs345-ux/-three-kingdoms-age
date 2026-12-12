@@ -59,12 +59,12 @@ try {
   await state(() => window.__game.pauseWorld());
   assert.ok(
     appModules.length >= 10 &&
-      appModules.every((u) => ["0.4"].includes(u.searchParams.get("v"))),
+      appModules.every((u) => ["0.5"].includes(u.searchParams.get("v"))),
     "all app modules are versioned against stale v0.1 caches",
   );
   await state(async () => {
     const { createWorld } = await import(
-      "./tests/helpers/legacy-world.js?v=0.4"
+      "./tests/helpers/legacy-world.js?v=0.5"
     );
     const w = createWorld();
     w.wars = {};
@@ -255,7 +255,7 @@ try {
   // A running world also accepts a finished battle without another player input.
   await state(async () => {
     const { createWorld } = await import(
-      "./tests/helpers/legacy-world.js?v=0.4"
+      "./tests/helpers/legacy-world.js?v=0.5"
     );
     window.__game.setWorld(createWorld());
   });

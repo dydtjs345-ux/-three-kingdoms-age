@@ -1,4 +1,4 @@
-import { slots } from "./catalog.js?v=0.4";
+import { slots } from "./catalog.js?v=0.5";
 export const LIMITS = Object.freeze({
   maxDimension: 2048,
   maxPixels: 2048 * 2048,
@@ -29,9 +29,23 @@ export function validateManifest(input) {
     const slot = slots[id];
     if (!slot || !d || typeof d !== "object")
       throw new Error(`Unknown asset ID: ${id}`);
+    // Logical category controls loading; physical category permits a shared atlas
+    // without three copies of the same decoded PNG on iPhone.
+    const sourceGroup = d.sourceGroup ?? slot.group;
+    if (
+      ![
+        "terrain",
+        "settlements",
+        "buildings",
+        "units",
+        "effects",
+        "ui",
+      ].includes(sourceGroup)
+    )
+      throw new Error(`Invalid atlas source group: ${id}`);
     if (
       typeof d.src !== "string" ||
-      !new RegExp(`^${slot.group}/[A-Za-z0-9_./-]+\\.png$`, "i").test(d.src) ||
+      !new RegExp(`^${sourceGroup}/[A-Za-z0-9_./-]+\\.png$`, "i").test(d.src) ||
       d.src.split("/").some((s) => s === "." || s === ".." || !s)
     )
       throw new Error(`Use a local ${slot.group}/ PNG path: ${id}`);
@@ -96,6 +110,7 @@ export function validateManifest(input) {
     if (!animations.idle) throw new Error(`Missing idle animation: ${id}`);
     result.assets[id] = {
       src: d.src,
+      sourceGroup,
       edgeColor: d.edgeColor || null,
       frame: { ...frame },
       columns,

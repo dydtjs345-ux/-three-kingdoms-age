@@ -7,7 +7,7 @@ import {
   tile,
   nearestLand,
   MinHeap,
-} from "./hex.js?v=0.4";
+} from "./hex.js?v=0.5";
 import {
   MAP_W,
   MAP_H,
@@ -15,8 +15,8 @@ import {
   unproject,
   RIVERS,
   project,
-} from "./geography.js?v=0.4";
-import { FACTIONS, BUILDINGS } from "./data.js?v=0.4";
+} from "./geography.js?v=0.5";
+import { FACTIONS, BUILDINGS } from "./data.js?v=0.5";
 const ownerNation = (w, s) =>
   w.characters.find((c) => c.id === s.owner)?.faction || null;
 const noise = (q, r) =>

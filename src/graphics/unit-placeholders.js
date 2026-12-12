@@ -1,4 +1,4 @@
-import { style, unitLooks } from "./catalog.js?v=0.4";
+import { style, unitLooks } from "./catalog.js?v=0.5";
 function polygon(ctx, points, color) {
   ctx.fillStyle = color;
   ctx.beginPath();

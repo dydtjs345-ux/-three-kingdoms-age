@@ -109,6 +109,29 @@
 
 - [PR #7](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/7)의 [검증 실행 #20](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/49045291482): Chromium·WebKit 두 작업 모두 성공. 각 작업에서 로직 검사와 위8종 브라우저 스위트를 모두 실행했으며 화면/JSON 증거를 별도 아티팩트로 업로드했다.
 - 병합 후 [main 검증 실행 #21](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/49045691904)도 양쪽 전체 작업 성공.
+- 대기 검사 보완 `043b2e5`의 [PR #8](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/8), [검증 실행 #22](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/49046410954)도 Chromium·WebKit 각8종 전체 작업 성공. `471ddbb5996044a047d104f96e083c0f22501dd0`으로 main에 병합했다. 이 후속 변경의 게임 소스·원화·CSS 차이는0이다.
+- 최종 병합본의 [main 검증 실행 #23](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/49046932196)까지 Chromium·WebKit 두 작업 모두 성공했다. 해당 병합 커밋의 Pages 게시도 `built`, 오류 없음으로 확인했다.
 - 단계별 커밋 `07d27e5` → `e24e6be` → `5488050`을 보존하여 `ae77d77535a6e41a6093891b3ca2eab0a2ceba90`으로 main에 병합했다.
 - GitHub Pages `main / (root)` 기본 정적 게시: 병합 커밋의 `built`, 게시 오류 없음. 공개 HTML이0.5.1이고 `ui.js?v=0.5.1`, `military-policy.js?v=0.5.1`, 기존 리소스 manifest 모두 HTTP200임을 확인했다.
 - 실제 플레이: **https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.5.1**
+
+## 공개 GitHub Pages 실제 플레이 검증
+
+위 공개 주소를 `TEST_URL`로 지정하여 다음 검사를 실행했다. 아래 항목은 Chromium·WebKit **모두 통과**, 실행 오류0이다.
+
+| 공개 서버 검사 | 실제 결과 |
+|---|---|
+| `test:peace` | 모든 국가 신규 군단/명령0, 무동원12개월0, 훈련 완료 시0, 명시적75명 동원1, 해산0, 정확한 병력 복귀, 각 상태 저장/이어하기, 이전 전쟁 자동 활성화 방지, 원문 백업/내보내기, 과거 군단 AI 정지 |
+| `test:commands` | 건설/모집 비용·기간, 민병대, 편성/지휘관, 수동 경로·이동·자동전투와 결과 적용, 외교, 저장/불러오기, 내정 자동 진행 |
+| `test:hex` | 실제3366타일·국가/영지 경계, 타일 선택·가로 터치·드래그/핀치,4슬롯, 자원별 타일 건설, 저장 후 경로 변경/취소 |
+| 일반 플레이 `?v=0.5.1` | 테스트 API 없음, UI로12개월 동안 매월 실제 자동 저장의 군단0/전쟁0, 재접속 후 명시적 이어하기12턴·군단0 |
+
+공개 검사 원문은 `artifacts/{chromium,webkit}-peace-results.json`, 일반 플레이 JSON/화면은 `artifacts/{chromium,webkit}-public-production.{json,png}`에 생성했다. 첫 공개 WebKit 실행에서 발견한 이미지 대기 검사 결함은 위와 같이 수정한 후 재검증했으며 실패를 통과로 집계하지 않았다.
+
+공개 HTML, `ui.js`, `campaign.js`, `military-policy.js`, `save.js`, `world.js`, 리소스 manifest, 기존 두 CSS의9개 응답도 HTTP200이며 검증 체크아웃과 바이트 단위로 일치했다. 서버가 옛 군사 코드를 제공하는 상태가 아님을 확인했다.
+
+## 현재 제한
+
+- 군사AI 재활성화, 새 전술/정치/외교 기능은 이번 수정 범위에 추가하지 않았다. 내정AI는 유지한다.
+- 명시적으로 이어가는 과거 캠페인의 출정군·전쟁 기록은 보존한다. 해당 병력의 기존 급료·보급·손실 규칙도 유지된다. 이 상태를 "신규0군단"으로 바꾸기 위해 병력을 강제 삭제하거나 숨기지 않는다.
+- 실제 iPhone Safari 기기에서 FPS·OS 메모리·발열은 미측정이다. 모바일 호환 검사는 클라우드의 Chromium·WebKit 가로/세로 터치 에뮬레이션이다.

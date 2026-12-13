@@ -1,14 +1,14 @@
-import { syncTerritory } from "./territory.js?v=0.5";
-import { tile } from "./hex.js?v=0.5";
-import { UNITS, faction } from "./data.js?v=0.5";
+import { syncTerritory } from "./territory.js?v=0.5.1";
+import { tile } from "./hex.js?v=0.5.1";
+import { UNITS, faction } from "./data.js?v=0.5.1";
 import {
   random,
   commander,
   relation,
   stars,
   atWar,
-} from "./characters.js?v=0.5";
-import { settlement, army, ownerFaction, strength } from "./world.js?v=0.5";
+} from "./characters.js?v=0.5.1";
+import { settlement, army, ownerFaction, strength } from "./world.js?v=0.5.1";
 export const STEP = 0.1,
   MAX_BATTLE_TIME = 150;
 export function createBattle(w, attackers, defenders, location) {

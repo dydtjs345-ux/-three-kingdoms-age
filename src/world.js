@@ -1,15 +1,15 @@
-import { initializeTerritory } from "./territory.js?v=0.5";
+import { initializeTerritory } from "./territory.js?v=0.5.1";
 import {
   FACTIONS,
   SETTLEMENTS,
   EDGES,
   RESOURCES,
   UNITS,
-} from "./data.js?v=0.5";
-import { applyGeography } from "./geography.js?v=0.5";
-import { REGIONAL_ANCHORS } from "./regions.js?v=0.5";
-import { foundationFields, canManage } from "./settlements.js?v=0.5";
-import { LOCATIONS, project } from "./geography.js?v=0.5";
+} from "./data.js?v=0.5.1";
+import { applyGeography } from "./geography.js?v=0.5.1";
+import { REGIONAL_ANCHORS } from "./regions.js?v=0.5.1";
+import { foundationFields, canManage } from "./settlements.js?v=0.5.1";
+import { LOCATIONS, project } from "./geography.js?v=0.5.1";
 export { canManage };
 export function makeUnit(w, type, home, extra = {}) {
   return {

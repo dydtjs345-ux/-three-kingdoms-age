@@ -13,6 +13,12 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,29 +27,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser integration tests
         run: |
           python3 -m http.server 3000 --bind 0.0.0.0 > /tmp/dynasties-http.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break || sleep 1; done
+          npm run test:peace
           npm run test:browser
-          BROWSER=webkit npm run test:browser
           npm run test:commands
-          BROWSER=webkit npm run test:commands
           npm run test:assets
-          BROWSER=webkit npm run test:assets
           npm run test:terrain
-          BROWSER=webkit npm run test:terrain
           npm run test:foundation
-          BROWSER=webkit npm run test:foundation
           npm run test:hex
-          BROWSER=webkit npm run test:hex
           npm run test:art
-          BROWSER=webkit npm run test:art
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: browser-evidence
+          name: browser-evidence-${{ matrix.browser }}
           path: artifacts/
 # Hosting uses Settings > Pages > Deploy from a branch > main / (root).
 # GitHub Pages publishes the tracked static app independently of this test job.

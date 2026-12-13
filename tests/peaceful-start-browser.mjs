@@ -141,7 +141,7 @@ try {
   await p.locator("#modal").waitFor({ state: "hidden" });
   assert.equal(
     await p.evaluate(async () => {
-      const { readCampaignBackup } = await import("./src/save.js?v=0.5");
+      const { readCampaignBackup } = await import("./src/save.js?v=0.5.1");
       return (await readCampaignBackup()) === window.__expectedBackup;
     }),
     true,

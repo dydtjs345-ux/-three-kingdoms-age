@@ -115,9 +115,29 @@ function zero(s) {
   assert.equal(s.sieges, 0);
   assert.ok(s.countries.every((c) => c.active === 0 && c.marching === 0));
 }
+async function settled() {
+  // Finish real asset requests before WebKit navigation/teardown. Keep all
+  // page errors observable instead of discarding canceled-fetch messages.
+  await p.waitForFunction(async () => {
+    const { assets } = await import("./src/resources.js?v=0.5.1");
+    return (
+      assets.ready("terrain.grass") &&
+      !assets.stats().loading &&
+      !assets.stats().queued
+    );
+  });
+  await p.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+}
 async function reloadContinue() {
+  await settled();
   await p.reload();
   await p.locator('[data-action="continueCampaign"]').click();
+  await settled();
 }
 try {
   await p.goto(base + "/?test=1");
@@ -133,6 +153,7 @@ try {
     oldRaw,
     "opening a menu must not overwrite a saved war",
   );
+  await settled();
   await p.reload();
   await p.locator('[data-action="continueCampaign"]').waitFor();
   assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
@@ -157,8 +178,14 @@ try {
   const downloadPromise = p.waitForEvent("download");
   await p.locator('[data-action="exportPrevious"]').click();
   const download = await downloadPromise;
-  assert.equal(download.suggestedFilename(), "dynasties-before-new-campaign.json");
-  assert.ok((await readFile(await download.path(), "utf8")) === oldRaw, "the large saved war remains recoverable through the backup export button");
+  assert.equal(
+    download.suggestedFilename(),
+    "dynasties-before-new-campaign.json",
+  );
+  assert.ok(
+    (await readFile(await download.path(), "utf8")) === oldRaw,
+    "the large saved war remains recoverable through the backup export button",
+  );
   await p.locator('[data-action="close"]').click();
   checks.push(
     "old 11-corps war save never auto-activates; opening/reloading the chooser preserves raw save; explicit new game backs it up and starts all six countries at zero",
@@ -283,6 +310,7 @@ try {
     "real demobilization removes the corps and sprite, returns exactly 50 trained men and 25 levy capacity without adding population; empty-corps save/reload remains empty",
   );
   // Continue the saved historical war deliberately: preserve records, stop AI orders.
+  await settled();
   await ctx.close();
   const legacyContext = await browser.newContext({
     viewport: { width: 844, height: 390 },
@@ -325,6 +353,7 @@ try {
   checks.push(
     "explicit Continue preserves historical deployed troops while canceling old AI marches; 12 further wartime months have no AI movement, invasion, new corps or battle",
   );
+  await settled();
   assert.deepEqual(errors, []);
   const report = {
     engine: engine.name(),

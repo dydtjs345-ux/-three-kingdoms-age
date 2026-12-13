@@ -36,6 +36,12 @@ async function tap(id) {
 }
 async function focus(id) {
   await p.evaluate((id) => window.__game.map.focus(id), id);
+  await p.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
 }
 async function close() {
   await p.locator("#panelClose").click();
@@ -296,6 +302,9 @@ try {
   );
   await p.locator("[data-nav=army]").click();
   await p.locator(`[data-action=selectArmy][data-army="${corps}"]`).click();
+  await p
+    .locator(`#armyCommand [data-action=march][data-army="${corps}"]`)
+    .click();
   const home = await p.evaluate(
     () => window.__game.world.settlements[0].centerTileId,
   );

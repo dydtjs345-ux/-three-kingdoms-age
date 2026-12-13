@@ -36,6 +36,12 @@ async function tap(id) {
 }
 async function focus(id) {
   await p.evaluate((id) => window.__game.map.focus(id), id);
+  await p.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
 }
 async function close() {
   await p.locator("#panelClose").click();
@@ -44,7 +50,7 @@ try {
   await p.goto(base + "/?test=1");
   await p.locator('[data-action=start][data-faction="0"]').click();
   await p.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5");
+    const { assets } = await import("./src/resources.js?v=0.5.1");
     return (
       assets.ready("terrain.grass") &&
       !assets.stats().loading &&
@@ -241,7 +247,7 @@ try {
   await p.locator("[data-action=confirmMuster]").click();
   const corps = await p.evaluate(() => window.__game.world.armies[0].id),
     dest = await p.evaluate(async () => {
-      const { hexRoute } = await import("./src/hex-movement.js?v=0.5");
+      const { hexRoute } = await import("./src/hex-movement.js?v=0.5.1");
       const w = window.__game.world,
         a = w.armies[0];
       return w.tiles.find(
@@ -272,6 +278,7 @@ try {
   await p.locator("#saveBtn").click();
   const saved = await p.evaluate(() => JSON.stringify(window.__game.world));
   await p.reload();
+  await p.locator('[data-action="continueCampaign"]').click();
   const restored = await p.evaluate(() => JSON.stringify(window.__game.world));
   if (restored !== saved) {
     await writeFile("artifacts/hex-save-expected.json", saved);
@@ -295,6 +302,9 @@ try {
   );
   await p.locator("[data-nav=army]").click();
   await p.locator(`[data-action=selectArmy][data-army="${corps}"]`).click();
+  await p
+    .locator(`#armyCommand [data-action=march][data-army="${corps}"]`)
+    .click();
   const home = await p.evaluate(
     () => window.__game.world.settlements[0].centerTileId,
   );

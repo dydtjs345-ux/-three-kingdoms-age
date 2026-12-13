@@ -4,8 +4,8 @@ import {
   hexId,
   hexCorners,
   tileIndex,
-} from "../hex.js?v=0.5";
-import { style } from "./catalog.js?v=0.5";
+} from "../hex.js?v=0.5.1";
+import { style } from "./catalog.js?v=0.5.1";
 const colors = {
   plain: "#8a9270",
   farmland: "#9a9366",

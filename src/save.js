@@ -1,10 +1,11 @@
-import { nearestLand, tile } from "./hex.js?v=0.5";
-import { migrateHexOrders } from "./hex-movement.js?v=0.5";
-import { initializeTerritory, validateTerritory } from "./territory.js?v=0.5";
-import { applyGeography } from "./geography.js?v=0.5";
-import { normalizeMarch, marchPosition } from "./movement.js?v=0.5";
-import { createWorld, allUnits } from "./world.js?v=0.5";
-import { foundationFields, slotCapacity } from "./settlements.js?v=0.5";
+import { nearestLand, tile } from "./hex.js?v=0.5.1";
+import { migrateHexOrders } from "./hex-movement.js?v=0.5.1";
+import { initializeTerritory, validateTerritory } from "./territory.js?v=0.5.1";
+import { applyGeography } from "./geography.js?v=0.5.1";
+import { normalizeMarch, marchPosition } from "./movement.js?v=0.5.1";
+import { createWorld, allUnits } from "./world.js?v=0.5.1";
+import { foundationFields, slotCapacity } from "./settlements.js?v=0.5.1";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.5.1";
 export const SAVE_KEY = "age-of-dynasties-v1";
 export const serialize = (w) => JSON.stringify(w);
 export function migrate(w) {
@@ -164,5 +165,53 @@ export function save(w, storage = localStorage) {
 }
 export function load(storage = localStorage) {
   const raw = storage.getItem(SAVE_KEY);
-  return raw ? deserialize(raw) : null;
+  if (!raw) return null;
+  const w = deserialize(raw);
+  stopAIMilitaryOrders(w);
+  return w;
+}
+function campaignBackup(mode, operation) {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open("dynasties-campaign-backups", 1);
+    opening.onupgradeneeded = () =>
+      opening.result.createObjectStore("campaigns");
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const db = opening.result,
+        tx = db.transaction("campaigns", mode);
+      const request = operation(tx.objectStore("campaigns"));
+      let value;
+      request.onsuccess = () => {
+        value = request.result;
+      };
+      tx.oncomplete = () => {
+        db.close();
+        resolve(value);
+      };
+      tx.onerror = tx.onabort = () => {
+        db.close();
+        reject(tx.error || new Error("캠페인 백업 실패"));
+      };
+    };
+  });
+}
+export async function backupBeforeNewCampaign(storage = localStorage) {
+  const raw = storage.getItem(SAVE_KEY);
+  if (!raw) return;
+  // Two full hex-world JSON strings can exceed Safari's localStorage quota.
+  // A separate IndexedDB transaction completes before the active save changes.
+  if (globalThis.indexedDB)
+    await campaignBackup("readwrite", (store) =>
+      store.put(raw, "before-new-campaign"),
+    );
+  else storage.setItem(`${SAVE_KEY}-before-new-campaign`, raw);
+}
+export async function readCampaignBackup(storage = localStorage) {
+  if (globalThis.indexedDB)
+    return (
+      (await campaignBackup("readonly", (store) =>
+        store.get("before-new-campaign"),
+      )) || storage.getItem(`${SAVE_KEY}-before-new-campaign`)
+    );
+  return storage.getItem(`${SAVE_KEY}-before-new-campaign`);
 }

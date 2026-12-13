@@ -4,16 +4,16 @@ import {
   hexRoute,
   destinationTile,
   armyTile,
-} from "./hex-movement.js?v=0.5";
+} from "./hex-movement.js?v=0.5.1";
 // Campaign commands shared by player UI and AI. No resource/population duplication.
-import { army, settlement, ownerFaction, sameRealm } from "./world.js?v=0.5";
-import { commander, atWar, allied } from "./characters.js?v=0.5";
+import { army, settlement, ownerFaction, sameRealm } from "./world.js?v=0.5.1";
+import { commander, atWar, allied } from "./characters.js?v=0.5.1";
 import {
   movementProfile,
   makeMarchLeg,
   normalizeMarch,
   remainingTurns,
-} from "./movement.js?v=0.5";
+} from "./movement.js?v=0.5.1";
 const fail = (error) => ({ ok: false, error });
 export function assignCommander(w, owner, id, characterId) {
   const a = army(w, id),
@@ -52,6 +52,7 @@ export function detach(w, owner, id, unitIds) {
     location: a.location,
     tileId: a.tileId,
     source: a.source,
+    ...(a.mobilization ? { mobilization: { ...a.mobilization } } : {}),
     createdTurn: a.createdTurn,
     readyTurn: a.readyTurn,
     order: null,

@@ -1,15 +1,15 @@
-import { initializeTerritory } from "./territory.js?v=0.5";
+import { initializeTerritory } from "./territory.js?v=0.5.1";
 import {
   FACTIONS,
   SETTLEMENTS,
   EDGES,
   RESOURCES,
   UNITS,
-} from "./data.js?v=0.5";
-import { applyGeography } from "./geography.js?v=0.5";
-import { REGIONAL_ANCHORS } from "./regions.js?v=0.5";
-import { foundationFields, canManage } from "./settlements.js?v=0.5";
-import { LOCATIONS, project } from "./geography.js?v=0.5";
+} from "./data.js?v=0.5.1";
+import { applyGeography } from "./geography.js?v=0.5.1";
+import { REGIONAL_ANCHORS } from "./regions.js?v=0.5.1";
+import { foundationFields, canManage } from "./settlements.js?v=0.5.1";
+import { LOCATIONS, project } from "./geography.js?v=0.5.1";
 export { canManage };
 export function makeUnit(w, type, home, extra = {}) {
   return {
@@ -411,21 +411,10 @@ export const ownedUnits = (w, owner) =>
   );
 export const strength = (a) => a.units.reduce((n, u) => n + u.strength, 0);
 export function armyAt(w, owner, location) {
-  let a = w.armies.find(
+  // Query only: looking up an empty estate must never mobilize a corps.
+  return w.armies.find(
     (a) => a.owner === owner && a.location === location && !a.order,
   );
-  if (!a) {
-    a = {
-      id: `a${w.nextId++}`,
-      owner,
-      commander: owner,
-      location,
-      units: [],
-      order: null,
-    };
-    w.armies.push(a);
-  }
-  return a;
 }
 export function ownerFaction(w, owner) {
   return w.characters.find((c) => c.id === owner)?.faction;

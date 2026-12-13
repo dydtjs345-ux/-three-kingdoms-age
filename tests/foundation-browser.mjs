@@ -251,6 +251,7 @@ try {
     await p.locator("#saveBtn").click();
     const saved = await p.evaluate(() => JSON.stringify(window.__game.world));
     await p.reload();
+    await p.locator('[data-action="continueCampaign"]').click();
     assert.equal(
       await p.evaluate(() => JSON.stringify(window.__game.world)),
       saved,

@@ -1,17 +1,13 @@
-import { tile } from "./hex.js?v=0.5";
-import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.5";
-import { syncTerritory } from "./territory.js?v=0.5";
-import { UNITS } from "./data.js?v=0.5";
+import { tile } from "./hex.js?v=0.5.1";
+import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.5.1";
+import { syncTerritory } from "./territory.js?v=0.5.1";
 import {
-  random,
   commander,
   atWar,
   relation,
   succession,
-  diplomacy,
   allied,
-  treaty,
-} from "./characters.js?v=0.5";
+} from "./characters.js?v=0.5.1";
 import {
   army,
   settlement,
@@ -20,18 +16,14 @@ import {
   sameRealm,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.5";
-import { economyTurn, build, fortify, fail, trade } from "./economy.js?v=0.5";
-import {
-  recruit,
-  recruitmentTurn,
-  hireMercenary,
-} from "./recruitment.js?v=0.5";
-import { marchPlan } from "./orders.js?v=0.5";
-import { createBattle } from "./battle.js?v=0.5";
-import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.5";
-import { muster, demobilizeArmy } from "./forces.js?v=0.5";
-import { settlementsTurn } from "./settlements.js?v=0.5";
+} from "./world.js?v=0.5.1";
+import { economyTurn, build, fail } from "./economy.js?v=0.5.1";
+import { recruitmentTurn } from "./recruitment.js?v=0.5.1";
+import { marchPlan } from "./orders.js?v=0.5.1";
+import { createBattle } from "./battle.js?v=0.5.1";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.5.1";
+import { settlementsTurn } from "./settlements.js?v=0.5.1";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.5.1";
 export function move(w, owner, armyId, to) {
   const plan = marchPlan(w, owner, armyId, to);
   if (!plan.ok) return plan;
@@ -74,6 +66,7 @@ export function findEngagement(w) {
     );
     const attacker = all.find(
       (a) =>
+        a.owner === w.player &&
         !sameRealm(w, a.owner, s.owner) &&
         atWar(w, ownerFaction(w, a.owner), ownerFaction(w, s.owner)),
     );
@@ -137,8 +130,10 @@ function siegeTurn(w) {
     if (s.siege.progress >= s.siege.required) capture(w, s, s.siege.owner);
   }
 }
-// Deliberately small AI: shared commands, no personality/political/long-horizon planner.
+// Civil administration only. Military AI is deliberately absent during this
+// development stage, even when a player or an old save has declared wars.
 export function aiTurn(w) {
+  stopAIMilitaryOrders(w);
   for (const c of w.characters.filter(
     (c) =>
       c.alive &&
@@ -146,16 +141,11 @@ export function aiTurn(w) {
       w.settlements.some((s) => s.owner === c.id),
   )) {
     const own = w.settlements.filter(
-        (s) => s.owner === c.id && s.administrator !== w.player,
-      ),
-      war = w.characters.some((o) => o.alive && atWar(w, c.faction, o.faction));
+      (s) => s.owner === c.id && s.administrator !== w.player,
+    );
     if (w.turn % 3 === 0) {
       const s = own.find((s) => !s.siege);
       if (s) {
-        const n = s.forces.reserve
-          .filter((u) => u.owner === c.id)
-          .reduce((n, u) => n + u.strength, 0);
-        if (n < 300 && c.treasury > 1200) recruit(w, c.id, s.id, "light");
         if (!s.queue && c.treasury > 2400) {
           const empty = s.slots.findIndex((b) => !b);
           if (empty >= 0)
@@ -168,43 +158,6 @@ export function aiTurn(w) {
             );
         }
       }
-    }
-    const fields = w.armies.filter((a) => a.owner === c.id);
-    if (!war) {
-      for (const a of fields)
-        if (w.turn - a.createdTurn >= 3) demobilizeArmy(w, c.id, a.id);
-      continue;
-    }
-    if (
-      !fields.length &&
-      w.turn - (c.lastMobilization ?? -10) >= 6 &&
-      c.treasury > 1200
-    ) {
-      const home = own.find(
-        (s) =>
-          s.neighbors.some((n) =>
-            atWar(w, c.faction, ownerFaction(w, settlement(w, n).owner)),
-          ) &&
-          s.forces.reserve
-            .filter((u) => u.owner === c.id)
-            .reduce((n, u) => n + u.strength, 0) >= 100,
-      );
-      if (home) {
-        const counts = {};
-        for (const u of home.forces.reserve.filter((u) => u.owner === c.id))
-          counts[u.type] = (counts[u.type] || 0) + u.strength;
-        muster(w, c.id, { source: home.id, standing: counts });
-      }
-    }
-    for (const a of w.armies.filter(
-      (a) => a.owner === c.id && !a.order && !(a.readyTurn > w.turn),
-    )) {
-      const s = settlement(w, a.location);
-      if (s.siege) continue;
-      const t = s.neighbors
-        .map((n) => settlement(w, n))
-        .find((t) => atWar(w, c.faction, ownerFaction(w, t.owner)));
-      if (t) move(w, c.id, a.id, t.id);
     }
   }
 }
@@ -339,7 +292,8 @@ export function nextTurn(w, { ai = true } = {}) {
 function findHexEngagement(w) {
   if (w.pendingBattle) return w.pendingBattle;
   for (const a of w.armies.filter(
-    (a) => strength(a) > 0 && !(a.retreatUntil >= w.turn),
+    (a) =>
+      a.owner === w.player && strength(a) > 0 && !(a.retreatUntil >= w.turn),
   )) {
     const t = tile(w, a.tileId);
     if (!t) continue;

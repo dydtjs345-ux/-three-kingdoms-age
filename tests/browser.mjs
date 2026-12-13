@@ -123,11 +123,12 @@ try {
     const date = await page.locator("#date").innerText();
     await page.locator("#saveBtn").click();
     await page.reload();
+    await page.locator('[data-action="continueCampaign"]').click();
     assert.equal(await page.locator("#date").innerText(), date);
     // Start a deterministic fixture through actual campaign movement, with AI disabled for this test turn only.
     await page.evaluate(async () => {
       const { createWorld } = await import(
-        "./tests/helpers/legacy-world.js?v=0.5"
+        "./tests/helpers/legacy-world.js?v=0.5.1"
       );
       const { move, nextTurn } = await import("./src/campaign.js");
       const w = createWorld();
@@ -188,6 +189,7 @@ try {
       1,
     );
     await page.reload();
+    await page.locator('[data-action="continueCampaign"]').click();
     assert.equal(
       await page.evaluate(() => window.__game.world.resolvedBattles.length),
       1,

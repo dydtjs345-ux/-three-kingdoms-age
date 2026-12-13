@@ -1,15 +1,15 @@
-import { atEstateCenter } from "./hex-movement.js?v=0.5";
-import { estateBuildings } from "./settlements.js?v=0.5";
-import { UNITS, faction } from "./data.js?v=0.5";
-import { commander, atWar } from "./characters.js?v=0.5";
+import { atEstateCenter } from "./hex-movement.js?v=0.5.1";
+import { estateBuildings } from "./settlements.js?v=0.5.1";
+import { UNITS, faction } from "./data.js?v=0.5.1";
+import { commander, atWar } from "./characters.js?v=0.5.1";
 import {
   allUnits,
   canManage,
   makeUnit,
   settlement,
   availablePopulation,
-} from "./world.js?v=0.5";
-import { fail } from "./economy.js?v=0.5";
+} from "./world.js?v=0.5.1";
+import { fail } from "./economy.js?v=0.5.1";
 export function recruit(w, owner, id, type, count = 100) {
   const s = settlement(w, id),
     c = commander(w, owner),

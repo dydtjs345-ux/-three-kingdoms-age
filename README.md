@@ -1,8 +1,10 @@
-# 왕조의 땅 — Three Kingdoms: Age of Dynasties v0.5
+# 왕조의 땅 — Three Kingdoms: Age of Dynasties v0.5.1
 
 **실제 육각 타일 기반 대전략 프로토타입.** v0.5는 거친 목재·석재·흙과 낮은 채도의 식생, 생활형 정착지, 실제 비율의 군단 대표 병사로 월드맵 아트를 개편한다. 인물별 소유권/관리권과 기존 경제·동원·이동·자동전투 규칙을 유지한다.
 
-**[게임 플레이](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.5)** · **[v0.5 아트·테스트·배포 보고서](docs/ART_DIRECTION_V05.md)** · [v0.4 육각 시스템 기록](docs/HEX_TERRITORIES_V04.md) · [외부 PNG 규격](docs/ASSETS.md)
+**v0.5.1 군사 수정:** 전시 AI의 자동 모집·동원·행군·침공을 중단했다. 처음 화면에서 국가를 선택하면 모든 국가의 군단/이동 명령0인 새 게임이다. **이어하기**는 과거 출정군 기록을 보존하지만 AI 명령은 취소한다. 새 게임 전 기존 저장은 별도 IndexedDB에 백업하고 설정에서 내보낼 수 있다. [원인·코드·검증 보고서](docs/PEACEFUL_START_V051.md).
+
+**[게임 플레이](https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.5.1)** · **[초기 군단 수정·검증 보고서](docs/PEACEFUL_START_V051.md)** · [v0.5 아트 기록](docs/ART_DIRECTION_V05.md) · [v0.4 육각 시스템 기록](docs/HEX_TERRITORIES_V04.md) · [외부 PNG 규격](docs/ASSETS.md)
 
 ![실제 게임 화면](docs/images/world-art-v05.png)
 
@@ -38,7 +40,7 @@ Node24 / Python3 권장. 별도 번들 빌드 단계가 없는 정적 앱이다.
 ```sh
 npm ci
 npm start                         # http://localhost:3000
-npm test                          # 기존120 + 아트7 = 127개 사례
+npm test                          # 기존127 + 평시 군사8 = 135개 사례
 npx playwright install --with-deps chromium webkit
 npm run test:browser               # 세 화면·터치·전투·저장 회귀
 npm run test:commands              # 실제 명령·비용·결과
@@ -47,9 +49,10 @@ npm run test:terrain               # 기존 팩 연결·정렬·이동
 npm run test:foundation            # 동원·해산·성장·이전
 npm run test:hex                   # 실제 육각 선택/핀치/건설/이동/저장
 npm run test:art                   # 실제 원화·동원·캐시·실패 대체·화면별 증거
-BROWSER=webkit npm run test:art    # 나머지6스위트도 같은 방식
+npm run test:peace                 # 12개월 무동원·전시AI중단·직접동원·해산·백업
+BROWSER=webkit npm run test:peace  # 나머지7스위트도 같은 방식
 ```
 
-Actions는7종 브라우저 스위트를 두 엔진에서 실행한다. Pages는 **main / (root)** 정적 배포이고 모든 경로는 상대 경로다. 산출물은 Git에서 제외한 `artifacts/`에 생성한다.
+Actions는8종 브라우저 스위트를 두 엔진에서 병렬 실행한다. Pages는 **main / (root)** 정적 배포이고 모든 경로는 상대 경로다. 산출물은 Git에서 제외한 `artifacts/`에 생성한다.
 
 고급 AI·정치·혼인/출산·관직 승진·미점유지 영지 창설 UI·해상 이동·시각 공성전은 미구현이다. 국경·지명·자원·행정 구역은 게임용 근사치다. **실제 iPhone Safari의 FPS·총 메모리·발열은 미측정**이다. 전체 상태·한계·변경 파일과 단계별 커밋은 [보고서](docs/HEX_TERRITORIES_V04.md)를 참고한다. [v0.3 당시 기록](docs/FOUNDATION_V03.md)도 보존한다.

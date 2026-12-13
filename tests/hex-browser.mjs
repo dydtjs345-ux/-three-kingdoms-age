@@ -1,3 +1,4 @@
+import { waitForAssets } from "./helpers/browser-assets.mjs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { existsSync } from "node:fs";
@@ -49,14 +50,7 @@ async function close() {
 try {
   await p.goto(base + "/?test=1");
   await p.locator('[data-action=start][data-faction="0"]').click();
-  await p.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1");
-    return (
-      assets.ready("terrain.grass") &&
-      !assets.stats().loading &&
-      !assets.stats().queued
-    );
-  });
+  await waitForAssets(p, { ready: ["terrain.grass"] });
   const stats = await p.evaluate(() => ({
     version: window.__game.world.version,
     tiles: window.__game.world.tiles.length,

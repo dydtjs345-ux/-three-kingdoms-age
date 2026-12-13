@@ -1,3 +1,4 @@
+import { waitForAssets } from "./helpers/browser-assets.mjs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { existsSync } from "node:fs";
@@ -118,14 +119,7 @@ function zero(s) {
 async function settled() {
   // Finish real asset requests before WebKit navigation/teardown. Keep all
   // page errors observable instead of discarding canceled-fetch messages.
-  await p.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1");
-    return (
-      assets.ready("terrain.grass") &&
-      !assets.stats().loading &&
-      !assets.stats().queued
-    );
-  });
+  await waitForAssets(p, { ready: ["terrain.grass"] });
   await p.evaluate(
     () =>
       new Promise((resolve) =>

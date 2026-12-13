@@ -1,3 +1,4 @@
+import { waitForAssets } from "./helpers/browser-assets.mjs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { existsSync } from "node:fs";
@@ -27,14 +28,7 @@ const context = await browser.newContext({
   checks = [];
 p.on("pageerror", (e) => errors.push(String(e)));
 async function settled() {
-  await p.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1");
-    return (
-      assets.ready("terrain.tree.0") &&
-      !assets.stats().loading &&
-      !assets.stats().queued
-    );
-  });
+  await waitForAssets(p, { ready: ["terrain.tree.0"] });
   await p.evaluate(
     () =>
       new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
@@ -226,14 +220,7 @@ try {
   await fallback.goto(base + "/?test=1");
   await fallback.locator('[data-action=start][data-faction="0"]').click();
   await fallback.evaluate(() => window.__game.pauseWorld());
-  await fallback.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1");
-    return (
-      !assets.stats().loading &&
-      !assets.stats().queued &&
-      Object.keys(assets.stats().failures).length > 0
-    );
-  });
+  await waitForAssets(fallback, { failuresAtLeast: 1 });
   await fallback.evaluate(() => {
     window.__game.map.focus("gungnae");
     window.__game.map.zoom(1.2);

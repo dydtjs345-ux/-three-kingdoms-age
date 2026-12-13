@@ -1,3 +1,4 @@
+import { waitForAssets } from "./helpers/browser-assets.mjs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { existsSync } from "node:fs";
@@ -41,13 +42,8 @@ try {
   await page.goto(`${base}/?test=1`);
   await page.locator('[data-action=start][data-faction="0"]').click();
   await page.evaluate(() => window.__game.pauseWorld());
-  await page.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1");
-    return (
-      assets.ready("ui.menu.map") &&
-      assets.ready("terrain.tree.0") &&
-      assets.ready("building.farm")
-    );
+  await waitForAssets(page, {
+    ready: ["ui.menu.map", "terrain.tree.0", "building.farm"],
   });
   assert.equal(
     await page.locator('[data-asset="ui.menu.map"] canvas').count(),

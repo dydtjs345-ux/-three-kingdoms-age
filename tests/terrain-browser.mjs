@@ -1,3 +1,4 @@
+import { waitForAssets } from "./helpers/browser-assets.mjs";
 import assert from "node:assert/strict";
 import { chromium, webkit } from "playwright";
 import { existsSync } from "node:fs";
@@ -33,15 +34,7 @@ try {
   await page.goto(`${base}/?test=1`);
   await page.locator('[data-action=start][data-faction="0"]').click();
   await page.evaluate(() => window.__game.pauseWorld());
-  await page.waitForFunction(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1");
-    return (
-      assets.ready("terrain.grass") &&
-      assets.ready("terrain.tree.0") &&
-      !assets.stats().loading &&
-      !assets.stats().queued
-    );
-  });
+  await waitForAssets(page, { ready: ["terrain.grass", "terrain.tree.0"] });
   const terrain = await page.evaluate(async () => {
     const { assets } = await import("./src/resources.js?v=0.5.1"),
       { groundTiles, riverTiles, DIRECTIONS } = await import(

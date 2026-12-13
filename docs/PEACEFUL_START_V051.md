@@ -98,3 +98,17 @@
 | 북방 부족 | 0 / 0 | 0 / 0 | 0 | 0 / 0 |
 
 새 검사 원시 결과는 `artifacts/{chromium,webkit}-peace-results.json`, 화면 증거는 `*-peace-12-months.png`, `*-peace-explicit-muster.png`에 생성한다. 대형 백업은 실제 버튼으로 내보낸 JSON을 원문과 비교했다. 별도 과거 전쟁 이어하기 검사는 기존11군단을 보존하면서도12개월 동안 명령0·이동0·새 군단0·침공/전투0임을 확인했다. 이 과거 기록을 신규0군단 결과와 혼합하지 않는다.
+
+추가로 `?test=1`이 없는 일반 게임에서도 Chromium·WebKit 가로 터치 화면으로 신규 시작→실제 버튼12회→재접속→명시적 이어하기를 실행했다. 테스트 API가 노출되지 않는 것을 확인하고 실제 자동 저장에서 매월 군단0·전쟁0과 이어하기12턴을 확인했다. 양쪽 실행 오류0.
+
+첫 GitHub 회귀 실행에서는 WebKit의 미완료 이미지 요청을 남긴 채 페이지를 닫는 검사 순서와, 저장 후 경로 변경 검사에서 행군 모드를 암묵적으로 가정하던 입력 순서가 실패했다. 검사를 생략하거나 오류를 걸러내지 않았다. 실제 이미지 로딩 완료를 기다리고, 카메라 렌더링 후 명시적 「행군」 버튼을 누르도록 보완했다(`5488050`). 수정 후 관련 육각/평시 브라우저 검사를 두 엔진에서 다시 통과했다. 게임 그래픽·이동 규칙 변경은 없다.
+
+공개 WebKit 추가 진단에서 첫 대기 보완에도 검사 결함이 남았음을 확인했다. Playwright `waitForFunction(async () => …)`는 반환된 Promise 자체가 참이므로 조건이 거짓이어도 폴링을 종료했다. 실제 로그에는 대기 종료 직후 이미지2개 로딩·15개 대기 상태였고, 곧바로 검사에서 페이지를 재접속하여 요청 취소/접근 검사 오류가 발생했다. 비동기 import는 먼저 `evaluateHandle`로 완료하고 실제 매니저를 전달한 **동기 조건**으로 대기하는 공용 `tests/helpers/browser-assets.mjs`를 추가했다. 관련5종 검사를 모두 이 방식으로 보완했다. 오류 제외/무시나 게임 리소스 변경은 없다. 이후 공개 WebKit의12개월·동원·해산·이전 전쟁·백업/이어하기 검사도 실행 오류0으로 통과했다.
+
+## GitHub 검증과 게시
+
+- [PR #7](https://github.com/dydtjs345-ux/-three-kingdoms-age/pull/7)의 [검증 실행 #20](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/49045291482): Chromium·WebKit 두 작업 모두 성공. 각 작업에서 로직 검사와 위8종 브라우저 스위트를 모두 실행했으며 화면/JSON 증거를 별도 아티팩트로 업로드했다.
+- 병합 후 [main 검증 실행 #21](https://github.com/dydtjs345-ux/-three-kingdoms-age/actions/runs/49045691904)도 양쪽 전체 작업 성공.
+- 단계별 커밋 `07d27e5` → `e24e6be` → `5488050`을 보존하여 `ae77d77535a6e41a6093891b3ca2eab0a2ceba90`으로 main에 병합했다.
+- GitHub Pages `main / (root)` 기본 정적 게시: 병합 커밋의 `built`, 게시 오류 없음. 공개 HTML이0.5.1이고 `ui.js?v=0.5.1`, `military-policy.js?v=0.5.1`, 기존 리소스 manifest 모두 HTTP200임을 확인했다.
+- 실제 플레이: **https://dydtjs345-ux.github.io/-three-kingdoms-age/?v=0.5.1**

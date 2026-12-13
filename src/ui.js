@@ -49,7 +49,15 @@ import {
 } from "./orders.js?v=0.5";
 import { nextTurn, move, findEngagement } from "./campaign.js?v=0.5";
 import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js?v=0.5";
-import { save, load, serialize, deserialize } from "./save.js?v=0.5";
+import {
+  save,
+  load,
+  serialize,
+  deserialize,
+  backupBeforeNewCampaign,
+  readCampaignBackup,
+} from "./save.js?v=0.5";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.5";
 import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.5";
 import { mapView, battleView } from "./presentation.js?v=0.5";
 import { assets, initializeAssets, paintUIAssets } from "./resources.js?v=0.5";
@@ -67,6 +75,8 @@ import {
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),
+  campaignActive = false,
+  startingCampaign = false,
   selected = "gungnae",
   selectedTileId = null,
   constructionTileId = null,
@@ -106,6 +116,8 @@ function replaceWorld(next) {
   selectedTileId = null;
   constructionTileId = null;
   world = next;
+  campaignActive = true;
+  stopAIMilitaryOrders(world);
   mapScene = null;
   map.clearMotion();
 }
@@ -142,6 +154,8 @@ function toast(msg) {
   toast.timer = setTimeout(() => $("toast").classList.remove("show"), 3500);
 }
 function persist() {
+  // Merely opening/closing the start screen must not overwrite an old save.
+  if (!campaignActive) return;
   try {
     world.view = { selected, mode: map.mode };
     save(world);
@@ -493,15 +507,30 @@ function courtPanel(c) {
   }<button class="wide" data-action="openDiplomacy">세력 외교 열기</button><p class="rule-note">후계자 상속·봉신 국고·공납이 적용됩니다. 혼인과 가문 협상은 미구현입니다.</p>`;
 }
 function openStart() {
+  spectating = false;
+  let saved = null,
+    saveError = "";
+  try {
+    saved = load();
+  } catch (error) {
+    saveError = error.message;
+  }
+  const resume = saved
+    ? `<button class="wide" data-action="continueCampaign">저장한 캠페인 이어하기 · ${saved.year}년 ${saved.month}월 · 출정 군단 ${saved.armies.length}개</button><p class="rule-note">이어하기는 과거 병력과 전쟁 기록을 유지합니다. 아래 세력을 선택하면 군단0개인 완전히 새로운 캠페인을 시작합니다. 기존 자동 저장은 별도 백업합니다.</p>`
+    : saveError
+      ? `<p class="rule-note">저장을 읽지 못했습니다. 원본은 유지합니다: ${saveError}</p>`
+      : "";
   modal(
     "왕조의 첫 장을 쓰다",
-    `<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">서기 400년, 한반도와 요동. 영지를 가꾸고 군세를 길러<br>스스로 판단하는 지휘관과 함께 새로운 역사를 여세요.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option></select></label><div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">132개 거점 · 네 신분 · 평화로운 영지 성장 · 완전 자동전투<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
+    `${resume}<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">새 캠페인 · 서기400년, 군단과 이동 명령0개.<br>병력을 훈련해도 직접 동원할 때까지 영지 내부에 머뭅니다.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option></select></label><div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">132개 거점 · 네 신분 · 평화로운 영지 성장 · 완전 자동전투<br>현재 군사AI의 모집·동원·행군·침공·선전포고는 중단되어 있습니다. 내정AI와 경제·인구는 진행합니다.<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
   );
+  if (!campaignActive)
+    $("modalContent").querySelector('[data-action="close"]').disabled = true;
 }
 function openHelp() {
   modal(
     "왕조를 다스리는 법",
-    `<ol class="help-list"><li>지도에서 직할령을 선택하고 발전 단계에 따른 시설을 관리하세요. 성곽은 별도입니다.</li><li>하단 「군사」의 「모집」에서 100명 단위로 명령을 내리고 「다음 달」을 눌러 훈련을 진행하세요. 훈련 중에도 급료를 받습니다.</li><li>「군대」에서 훈련 병력을 보관하고 필요한 병력만 군단으로 소집한 뒤 목적지를 선택하세요. 중간 거점은 같은 세력이나 동맹 소유여야 합니다.</li><li>충돌하면 지휘관이 전투를 자동 진행합니다. 부대를 누르면 사기·피로·결속·탄약을 볼 수 있습니다.</li><li>성곽은 전투 승리 후에도 군량을 보급하며 포위해야 항복합니다.</li><li>아이폰에서는 지도를 드래그하고 두 손가락으로 확대하세요. 가로 방향을 권장합니다.</li><li>자동 저장됩니다. 별도 저장과 파일 내보내기로 보관할 수도 있습니다.</li></ol><p class="rule-note">전쟁 없이 민생 투자·도시 승격·가문 계승을 이어갈 수 있습니다. 영토 통일은 선택 가능한 기록입니다. 모든 영주는 동일한 건설·모집·이동 규칙을 사용합니다. 새 캠페인은 6초마다 한 달 진행합니다. 「세계 정지」로 멈추고 수동 진행할 수도 있습니다. 창을 닫거나 다른 탭으로 전환하면 자동 월 진행은 멈춥니다. 세계 재생 중 전투 결과는 3초 후 자동 반영됩니다. 전투 일시정지는 자동 복귀도 멈춥니다.</p><button id="settingsNew" class="wide" data-action="newCampaign">새 캠페인 (자동 저장 교체)</button><button class="wide" data-action="export">저장 파일 내보내기</button><label class="sub" style="display:block;margin-top:12px">저장 파일 가져오기 <input type="file" id="importFile" accept="application/json"></label>`,
+    `<ol class="help-list"><li>지도에서 직할령을 선택하고 발전 단계에 따른 시설을 관리하세요. 성곽은 별도입니다.</li><li>하단 「군사」의 「모집」에서 100명 단위로 명령을 내리고 「다음 달」을 눌러 훈련을 진행하세요. 훈련 중에도 급료를 받습니다.</li><li>「군대」에서 훈련 병력을 보관하고 필요한 병력만 군단으로 소집한 뒤 목적지를 선택하세요. 중간 거점은 같은 세력이나 동맹 소유여야 합니다.</li><li>충돌하면 지휘관이 전투를 자동 진행합니다. 부대를 누르면 사기·피로·결속·탄약을 볼 수 있습니다.</li><li>성곽은 전투 승리 후에도 군량을 보급하며 포위해야 항복합니다.</li><li>아이폰에서는 지도를 드래그하고 두 손가락으로 확대하세요. 가로 방향을 권장합니다.</li><li>자동 저장됩니다. 별도 저장과 파일 내보내기로 보관할 수도 있습니다.</li></ol><p class="rule-note">전쟁 없이 민생 투자·도시 승격·가문 계승을 이어갈 수 있습니다. 영토 통일은 선택 가능한 기록입니다. 모든 영주는 동일한 건설·모집·이동 규칙을 사용합니다. 새 캠페인은 정지 상태로 시작합니다. 「세계 재생」을 선택하면6초마다 한 달 진행하며, 군사AI는 중단된 상태입니다. 창을 닫거나 다른 탭으로 전환하면 자동 월 진행은 멈춥니다. 세계 재생 중 전투 결과는 3초 후 자동 반영됩니다. 전투 일시정지는 자동 복귀도 멈춥니다.</p><button id="settingsNew" class="wide" data-action="newCampaign">새 캠페인 (자동 저장 교체)</button><button class="wide" data-action="export">저장 파일 내보내기</button><button class="wide" data-action="exportPrevious">이전 캠페인 백업 내보내기</button><label class="sub" style="display:block;margin-top:12px">저장 파일 가져오기 <input type="file" id="importFile" accept="application/json"></label>`,
   );
 }
 $("tabs").addEventListener("click", (e) => {
@@ -523,7 +552,7 @@ $("sidebar").addEventListener("change", (e) => {
     }
   }
 });
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
   const button = e.target.closest("[data-action]");
   if (!button) return;
   const d = button.dataset,
@@ -614,12 +643,24 @@ document.addEventListener("click", (e) => {
       openStart();
       break;
     case "close":
+      if (!campaignActive) return;
       pendingDestination = null;
       closeModal();
       refresh();
       break;
     case "start": {
+      if (startingCampaign) return;
+      startingCampaign = true;
       const mode = $("rulerMode")?.value || "r";
+      try {
+        await backupBeforeNewCampaign();
+      } catch {
+        startingCampaign = false;
+        toast(
+          "이전 저장 백업에 실패했습니다. 원본을 유지합니다. 이어하기에서 파일로 내보내세요.",
+        );
+        return;
+      }
       replaceWorld(createWorld(`${mode}${d.faction}`));
       selected = world.settlements.find((s) =>
         canManage(world, world.player, s),
@@ -635,8 +676,32 @@ document.addEventListener("click", (e) => {
       map.focus(selected);
       setPanel("map");
       toast("새 캠페인이 시작되었습니다.");
+      startingCampaign = false;
       break;
     }
+    case "exportPrevious": {
+      try {
+        const raw = await readCampaignBackup();
+        if (!raw) return toast("이전 캠페인 백업이 없습니다.");
+        const url = URL.createObjectURL(
+          new Blob([raw], { type: "application/json" }),
+        );
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "dynasties-before-new-campaign.json";
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch {
+        toast("이전 캠페인 백업을 읽지 못했습니다.");
+      }
+      break;
+    }
+    case "continueCampaign":
+      if ($("loadBtn").onclick()) {
+        closeModal();
+        map.focus(selected);
+      }
+      break;
     case "selectTile":
       map.focus(d.tile);
       pickTile(d.tile);
@@ -917,11 +982,14 @@ $("loadBtn").onclick = () => {
     spectating = false;
     resetCommands();
     selected = preferredHolding(world);
+    map.setMode(world.view?.mode || "political");
     refresh();
     handleBattles();
     toast("저장한 캠페인을 불러왔습니다.");
+    return true;
   } catch (error) {
     toast(`저장 이전 실패: ${error.message}`);
+    return false;
   }
 };
 $("newBtn").onclick = () =>
@@ -970,6 +1038,7 @@ $("spectateBtn").onclick = () => {
 };
 setInterval(() => {
   if (
+    campaignActive &&
     spectating &&
     !document.hidden &&
     !world.pendingBattle &&
@@ -1126,26 +1195,16 @@ document.addEventListener("visibilitychange", () => {
   automaticResultAt = performance.now();
   persist();
 });
+$("modal").addEventListener("cancel", (e) => {
+  if (!campaignActive) e.preventDefault();
+});
 assets.onChange(() => paintUIAssets());
 initializeAssets();
 setPanel("map");
 requestAnimationFrame(frame);
-try {
-  const saved = load();
-  if (saved) {
-    replaceWorld(saved);
-    selected = preferredHolding(world);
-    map.focus(selected);
-    map.setMode(world.view?.mode || "political");
-    refresh();
-    handleBattles();
-  } else openStart();
-} catch (error) {
-  openStart();
-  toast(
-    `기존 저장을 읽지 못했습니다: ${error.message}. 원본 저장을 유지합니다.`,
-  );
-}
+// Boot always offers New / Continue. A stored war is never silently activated
+// as if it were the initial state of a new campaign.
+openStart();
 if (new URLSearchParams(location.search).has("test"))
   window.__game = {
     get world() {

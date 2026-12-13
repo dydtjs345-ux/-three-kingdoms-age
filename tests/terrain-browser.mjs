@@ -258,6 +258,7 @@ try {
   assert.ok(redirected.route.includes("hwando"));
   await page.locator("#saveBtn").click();
   await page.reload();
+  await page.locator('[data-action="continueCampaign"]').click();
   await page.waitForFunction(
     () => window.__game?.world.armies[0].order?.destination === "hwando",
   );

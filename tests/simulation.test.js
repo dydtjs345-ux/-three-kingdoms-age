@@ -378,7 +378,7 @@ test("diplomacy changes peace and prevents movement until war", () => {
   assert.ok(diplomacy(w, "r0", "r4", "war").ok);
   assert.ok(move(w, "r0", a.id, "xuantu").ok);
 });
-test("36-month AI campaign stress maintains finite populations and troops", () => {
+test("36-month civilian AI stress maintains finite populations and troops without initiating battles", () => {
   const w = base();
   let battles = 0;
   for (let i = 0; i < 36; i++) {
@@ -401,7 +401,9 @@ test("36-month AI campaign stress maintains finite populations and troops", () =
       for (const u of a.units)
         assert.ok(u.strength >= 0 && u.strength + u.wounded <= 100);
   }
-  assert.ok(battles > 0);
+  // Military autonomy is intentionally suspended; explicit player-commanded
+  // battles and casualty application remain covered by the combat scenarios.
+  assert.equal(battles, 0);
 });
 test("copper/gold mining requires local ore; timber charcoal and local textile production", () => {
   for (const r of ["copper", "gold"]) {

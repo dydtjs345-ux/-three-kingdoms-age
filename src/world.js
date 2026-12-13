@@ -411,21 +411,10 @@ export const ownedUnits = (w, owner) =>
   );
 export const strength = (a) => a.units.reduce((n, u) => n + u.strength, 0);
 export function armyAt(w, owner, location) {
-  let a = w.armies.find(
+  // Query only: looking up an empty estate must never mobilize a corps.
+  return w.armies.find(
     (a) => a.owner === owner && a.location === location && !a.order,
   );
-  if (!a) {
-    a = {
-      id: `a${w.nextId++}`,
-      owner,
-      commander: owner,
-      location,
-      units: [],
-      order: null,
-    };
-    w.armies.push(a);
-  }
-  return a;
 }
 export function ownerFaction(w, owner) {
   return w.characters.find((c) => c.id === owner)?.faction;

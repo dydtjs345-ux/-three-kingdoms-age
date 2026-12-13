@@ -123,6 +123,7 @@ export function muster(
     name: name || `${commander(w, owner).name}의 ${s.name}군`,
     location: s.id,
     source: s.id,
+    mobilization: { issuedBy: owner, source: s.id, turn: w.turn },
     tileId: s.centerTileId,
     rallyPoint: r.id === s.id ? null : r.id,
     createdTurn: w.turn,

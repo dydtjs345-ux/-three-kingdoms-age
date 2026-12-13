@@ -225,6 +225,7 @@ try {
   await page.locator("[data-action=storeNow]").click();
   const turn = await state(() => window.__game.world.turn);
   await page.reload();
+  await page.locator('[data-action="continueCampaign"]').click();
   assert.equal(await state(() => window.__game.world.turn), turn);
   assert.equal(
     await state(() => window.__game.world.resolvedBattles.length),

@@ -52,6 +52,7 @@ export function detach(w, owner, id, unitIds) {
     location: a.location,
     tileId: a.tileId,
     source: a.source,
+    ...(a.mobilization ? { mobilization: { ...a.mobilization } } : {}),
     createdTurn: a.createdTurn,
     readyTurn: a.readyTurn,
     order: null,

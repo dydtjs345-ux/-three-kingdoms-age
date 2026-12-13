@@ -272,6 +272,7 @@ try {
   await p.locator("#saveBtn").click();
   const saved = await p.evaluate(() => JSON.stringify(window.__game.world));
   await p.reload();
+  await p.locator('[data-action="continueCampaign"]').click();
   const restored = await p.evaluate(() => JSON.stringify(window.__game.world));
   if (restored !== saved) {
     await writeFile("artifacts/hex-save-expected.json", saved);

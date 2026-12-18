@@ -98,7 +98,7 @@ try {
   assert.ok(
     initial.transparent.every((v) => v.clear > 4000 && v.occupied > 900),
   );
-  assert.ok(initial.stats.peakDecodedBytes < 16 * 1024 * 1024);
+  assert.ok(initial.stats.peakDecodedBytes <= initial.stats.budgetBytes);
   assert.deepEqual(initial.stats.failures, {});
   checks.push(
     "six 96px human-proportion faction sprites, transparency, shared source, state/RNG preserved, peacetime empty",

@@ -27,7 +27,7 @@ export function paintHexOverlay(g, w, mode) {
       alpha = t.land ? 0.16 : 0.08;
     if (mode === "political" || mode === "holdings") {
       color = t.nationId ? style(t.nationId).color : "#69735f";
-      alpha = t.nationId ? 0.16 : 0.09;
+      alpha = t.nationId ? 0.09 : 0.04;
       if (mode === "holdings") {
         alpha =
           0.18 +
@@ -100,12 +100,12 @@ export function visibleHexes(w, m, width, height) {
     }
   return out;
 }
-export function drawHexBorders(g, w, m, width, height, selected) {
+export function drawHexBorders(g, w, m, width, height, selected, mode = "terrain") {
   const visible = visibleHexes(w, m, width, height),
     index = tileIndex(w),
     counts = { national: 0, province: 0, estate: 0, tile: 0 };
   for (const kind of ["tile", "estate", "province", "national"]) {
-    if (kind === "tile" && m.scale < 0.55) continue;
+    if (kind === "tile" && (m.scale < 0.55 || !["terrain","holdings","resources"].includes(mode))) continue;
     if (kind === "estate" && m.scale < 0.24) continue;
     g.beginPath();
     for (const t of visible) {

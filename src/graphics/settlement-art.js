@@ -245,6 +245,21 @@ export function settlementArtStats() {
 export function drawSettlement(g, s, size, scale, capital) {
   const kind = capital ? "capital" : s.stage >= 2 ? "city" : "village",
     whole = `settlement.${s.faction}.${kind}`;
+  const stageSprite = "world.stage." + Math.max(1, Math.min(4, s.stage || 1));
+  if (!assets.resolve(whole) && assets.ready(stageSprite)) {
+    const w=Math.max(size,14/scale), h=w*160/256;
+    assets.draw(g,stageSprite,s.x-w/2,s.y-h*.56,w,h);
+    const local=(s.facilities||[]).filter(b=>!b.tileId || b.tileId===s.centerTileId);
+    const types={farm:"granary",market:"marketplace",smithy:"blacksmith",smelter:"blacksmith",barracks:"barracks",stable:"stable",administration:"administrative-hall",irrigation:"granary"};
+    local.forEach((b,i)=>{
+      if(!types[b.type])return;
+      const d=w*.36, x=s.x+(i%2?1:-1)*w*(.29+Math.floor(i/2)*.08), y=s.y+h*.23;
+      assets.draw(g,"world.civil."+types[b.type]+"."+(1+i%2),x-d/2,y-d*.65,d,d);
+    });
+    if (s.fortLevel) drawDefense(g,s.faction,s.site,s.fortLevel,s.x,s.y+h*.24,w*1.05);
+    return;
+  }
+  if (!assets.resolve(whole)) assets.request(stageSprite);
   // A complete external town sprite can still replace the default composition.
   if (assets.resolve(whole) || scale < 0.4) {
     if (!assets.resolve(whole)) {

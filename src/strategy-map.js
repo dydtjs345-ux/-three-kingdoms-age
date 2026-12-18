@@ -1,3 +1,4 @@
+import { texture, groundContact, bridge } from "./graphics/grounding-v2.js?v=0.5.1";
 import { tileAt, tile } from "./hex.js?v=0.5.1";
 import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.5.1";
 import {
@@ -87,10 +88,10 @@ function paintTerrain(g, bounds, landscape) {
   paintMaterial(g, bounds, "water");
   landPath(g);
   g.lineJoin = "round";
-  g.strokeStyle = palette.shore;
+  g.strokeStyle = texture(g,"wet-rock") || palette.shore;
   g.lineWidth = 20;
   g.stroke();
-  g.strokeStyle = palette.sand;
+  g.strokeStyle = texture(g,"sand") || palette.sand;
   g.lineWidth = 8;
   g.stroke();
   g.fillStyle = palette.earth;
@@ -156,11 +157,15 @@ function paintTerrain(g, bounds, landscape) {
         [2, "#91a39c70"],
       ]) {
         course();
-        g.strokeStyle = color;
+        g.strokeStyle = width === 6.5 ? texture(g,"river-water") || color : color;
         g.lineWidth = width;
         g.stroke();
       }
     }
+  }
+  if (landscape?.cells) {
+    const byId = new Map(landscape.cells.map(t=>[t.id,t]));
+    for (const t of landscape.cells) if (inBounds(t)) bridge(g,t,t.neighbors.map(id=>byId.get(id)).filter(Boolean));
   }
   g.restore();
   for (const [name, geo] of [
@@ -422,7 +427,7 @@ export function createMapRenderer(
     lastPositions = new Map(w.armies.map((a) => [a.id, { ...a.position }]));
   }
   function animate() {
-    if (motionFrame || !animations.size || document.hidden) return;
+    if (motionFrame || document.hidden || (!animations.size && !getScene().armies.some(a=>a.sieging) )) return;
     motionFrame = requestAnimationFrame((now) => {
       motionFrame = 0;
       if (now - lastMotionDraw >= 1000 / 30) {
@@ -586,7 +591,7 @@ export function createMapRenderer(
     bg.draw(g, m, width, height);
     g.drawImage(overlay, 0, 0, W, H);
     if (w.tiles)
-      hexStats = drawHexBorders(g, w, m, width, height, selectedTile);
+      hexStats = drawHexBorders(g, w, m, width, height, selectedTile, mode);
     for (const a of w.armies.filter((a) => a.order))
       routeLine(w, a, [a.order.to, ...a.order.route]);
     if (w.preview && active) routeLine(w, active, w.preview.path, true);
@@ -649,6 +654,10 @@ export function createMapRenderer(
     ];
     objectOrder = depthSort(objects);
     for (const o of objectOrder) {
+      if(o.type === "decor" && o.sprite) groundContact(g,o.x,o.y,o.size,o.kind);
+      if(o.type === "settlement") groundContact(g,o.x,o.y,Math.max(58,66+(o.stage||0)*17),"settlement");
+    }
+    for (const o of objectOrder) {
       if (o.type === "decor") {
         if (o.sprite) {
           g.save();
@@ -692,11 +701,18 @@ export function createMapRenderer(
         g.beginPath();
         g.ellipse(x, y, sz * 0.27, sz * 0.075, -0.12, 0, Math.PI * 2);
         g.fill();
+        if (a.sieging) {
+          const campSize=sz*.75;
+          assets.draw(g,`army.camp.${a.faction}`,x-campSize*.75,y-campSize*.92,campSize,campSize);
+        }
+        g.save();
+        if (animations.has(a.id) && a.position.x < animations.get(a.id).from.x) {g.translate(2*x,0);g.scale(-1,1);}
         assets.draw(g, `army.${a.faction}`, x - sz / 2, y - sz * 0.9, sz, sz, {
           fallback: () => armySprite(a.faction),
-          state: a.order ? "advance" : "idle",
-          time: w.turn,
+          state: a.sieging ? "siege" : animations.has(a.id) ? "advance" : "idle",
+          time: now / 1000,
         });
+        g.restore();
         armyHits.push({
           id: a.id,
           owner: a.owner,

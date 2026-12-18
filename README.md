@@ -56,3 +56,27 @@ BROWSER=webkit npm run test:peace  # 나머지7스위트도 같은 방식
 Actions는8종 브라우저 스위트를 두 엔진에서 병렬 실행한다. Pages는 **main / (root)** 정적 배포이고 모든 경로는 상대 경로다. 산출물은 Git에서 제외한 `artifacts/`에 생성한다.
 
 고급 AI·정치·혼인/출산·관직 승진·미점유지 영지 창설 UI·해상 이동·시각 공성전은 미구현이다. 국경·지명·자원·행정 구역은 게임용 근사치다. **실제 iPhone Safari의 FPS·총 메모리·발열은 미측정**이다. 전체 상태·한계·변경 파일과 단계별 커밋은 [보고서](docs/HEX_TERRITORIES_V04.md)를 참고한다. [v0.3 당시 기록](docs/FOUNDATION_V03.md)도 보존한다.
+
+
+## World art integration (Grounding v2 feature branch)
+
+The campaign renderer uses the new original 128 × 64 art packs, adapted to the
+existing flat-top hex geometry (96 × 83 logical pixels). No geography, territory,
+muster, economy, turn progression or save schema changes. Four visual growth
+stages map to the five existing development levels (0 and 1 share the hamlet).
+The political map hides ordinary tile edges; Terrain/Holdings/Resources show
+them for construction. Roads and rivers retain their actual existing geometry
+and use the new materials; bridges display where road and river tiles overlap.
+The new fortification set has not been produced; existing wall/gate assets and
+defense levels remain. All 24 new civilian sprites are registered, with several
+facility types selected by the existing build state. Existing unsupported
+facility types keep the old art. Original textures remain in the repository.
+The four Korean factions use swordsman idle, walking and siege sheets; camp
+graphics are only shown on genuine siege records. Tactical swords and spears
+also use their supplied sprites. Other faction/unit types retain prior art.
+Animation is presentation-only; movement remains turn based.
+
+New atlases are palette-compressed for mobile and include representative nature,
+terrain, agriculture, bridge and grounding variants rather than every source
+tile permutation. Connected courses and transition blending are rendered using
+the current world geography. No real-device iPhone performance measurements.

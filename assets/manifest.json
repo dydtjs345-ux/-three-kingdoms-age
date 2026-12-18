@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "world-art-v05-1",
+  "revision": "world-grounding-v2",
   "assets": {
     "terrain.grass": {
       "src": "terrain/grass_tile.png",
@@ -35,16 +35,16 @@
       }
     },
     "terrain.tree.0": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.95
+        0.94
       ],
       "animations": {
         "idle": {
@@ -53,19 +53,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.tree.1": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.95
+        0.94
       ],
       "animations": {
         "idle": {
@@ -74,19 +75,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.tree.2": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.95
+        0.94
       ],
       "animations": {
         "idle": {
@@ -95,7 +97,8 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.river.01": {
       "src": "terrain/river_01.png",
@@ -263,48 +266,192 @@
       ]
     },
     "army.goguryeo": {
-      "src": "units/strategy/v05/goguryeo.png",
+      "src": "units/v06/goguryeo.png",
       "frame": {
         "width": 96,
         "height": 96
       },
+      "columns": 4,
+      "rows": 5,
       "anchor": [
         0.5,
-        0.98
-      ]
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        },
+        "siege": {
+          "frames": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 8
+        }
+      }
     },
     "army.baekje": {
-      "src": "units/strategy/v05/baekje.png",
+      "src": "units/v06/baekje.png",
       "frame": {
         "width": 96,
         "height": 96
       },
+      "columns": 4,
+      "rows": 5,
       "anchor": [
         0.5,
-        0.98
-      ]
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        },
+        "siege": {
+          "frames": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 8
+        }
+      }
     },
     "army.silla": {
-      "src": "units/strategy/v05/silla.png",
+      "src": "units/v06/silla.png",
       "frame": {
         "width": 96,
         "height": 96
       },
+      "columns": 4,
+      "rows": 5,
       "anchor": [
         0.5,
-        0.98
-      ]
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        },
+        "siege": {
+          "frames": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 8
+        }
+      }
     },
     "army.gaya": {
-      "src": "units/strategy/v05/gaya.png",
+      "src": "units/v06/gaya.png",
       "frame": {
         "width": 96,
         "height": 96
       },
+      "columns": 4,
+      "rows": 5,
       "anchor": [
         0.5,
-        0.98
-      ]
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        },
+        "siege": {
+          "frames": [
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "fps": 8
+        }
+      }
     },
     "army.yan": {
       "src": "units/strategy/v05/yan.png",
@@ -329,16 +476,16 @@
       ]
     },
     "terrain.tree.3": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.95
+        0.94
       ],
       "animations": {
         "idle": {
@@ -347,19 +494,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.tree.4": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.95
+        0.94
       ],
       "animations": {
         "idle": {
@@ -368,19 +516,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.tree.5": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.95
+        0.94
       ],
       "animations": {
         "idle": {
@@ -389,19 +538,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.ridge.0": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.82
+        0.91
       ],
       "animations": {
         "idle": {
@@ -410,19 +560,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.ridge.1": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.82
+        0.91
       ],
       "animations": {
         "idle": {
@@ -431,19 +582,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.ridge.2": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/nature.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 3,
       "anchor": [
         0.5,
-        0.82
+        0.91
       ],
       "animations": {
         "idle": {
@@ -452,49 +604,52 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.field.wet": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/fields.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 2,
       "anchor": [
         0.5,
-        0.92
+        0.68
       ],
       "animations": {
         "idle": {
           "frames": [
-            9
+            0
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.field.dry": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "terrain/v06/fields.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
-      "columns": 6,
-      "rows": 4,
+      "columns": 4,
+      "rows": 2,
       "anchor": [
         0.5,
-        0.92
+        0.68
       ],
       "animations": {
         "idle": {
           "frames": [
-            10
+            4
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.pasture": {
       "src": "terrain/field-atlas-v05.png",
@@ -518,114 +673,114 @@
       }
     },
     "world.cottage": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "buildings/v06/civilian.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 6,
       "rows": 4,
       "anchor": [
         0.5,
-        0.92
+        0.6484375
       ],
       "animations": {
         "idle": {
           "frames": [
-            12
+            0
           ],
           "fps": 1
         }
       },
-      "sourceGroup": "terrain"
+      "sourceGroup": "buildings"
     },
     "world.house": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "buildings/v06/civilian.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 6,
       "rows": 4,
       "anchor": [
         0.5,
-        0.92
+        0.6484375
       ],
       "animations": {
         "idle": {
           "frames": [
-            13
+            2
           ],
           "fps": 1
         }
       },
-      "sourceGroup": "terrain"
+      "sourceGroup": "buildings"
     },
     "world.hall": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "buildings/v06/civilian.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 6,
       "rows": 4,
       "anchor": [
         0.5,
-        0.92
+        0.6484375
       ],
       "animations": {
         "idle": {
           "frames": [
-            14
+            20
           ],
           "fps": 1
         }
       },
-      "sourceGroup": "terrain"
+      "sourceGroup": "buildings"
     },
     "world.granary": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "buildings/v06/civilian.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 6,
       "rows": 4,
       "anchor": [
         0.5,
-        0.92
+        0.6484375
       ],
       "animations": {
         "idle": {
           "frames": [
-            15
+            6
           ],
           "fps": 1
         }
       },
-      "sourceGroup": "terrain"
+      "sourceGroup": "buildings"
     },
     "world.smithy": {
-      "src": "terrain/world-atlas-v05.png",
+      "src": "buildings/v06/civilian.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 6,
       "rows": 4,
       "anchor": [
         0.5,
-        0.92
+        0.6484375
       ],
       "animations": {
         "idle": {
           "frames": [
-            16
+            10
           ],
           "fps": 1
         }
       },
-      "sourceGroup": "terrain"
+      "sourceGroup": "buildings"
     },
     "world.gate": {
       "src": "terrain/world-atlas-v05.png",
@@ -803,100 +958,16 @@
       }
     },
     "terrain.field.dry.0": {
-      "src": "terrain/field-atlas-v05.png",
+      "src": "terrain/v06/fields.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 4,
-      "rows": 4,
+      "rows": 2,
       "anchor": [
         0.5,
-        0.96
-      ],
-      "animations": {
-        "idle": {
-          "frames": [
-            0
-          ],
-          "fps": 1
-        }
-      }
-    },
-    "terrain.field.dry.1": {
-      "src": "terrain/field-atlas-v05.png",
-      "frame": {
-        "width": 256,
-        "height": 256
-      },
-      "columns": 4,
-      "rows": 4,
-      "anchor": [
-        0.5,
-        0.96
-      ],
-      "animations": {
-        "idle": {
-          "frames": [
-            1
-          ],
-          "fps": 1
-        }
-      }
-    },
-    "terrain.field.dry.2": {
-      "src": "terrain/field-atlas-v05.png",
-      "frame": {
-        "width": 256,
-        "height": 256
-      },
-      "columns": 4,
-      "rows": 4,
-      "anchor": [
-        0.5,
-        0.96
-      ],
-      "animations": {
-        "idle": {
-          "frames": [
-            2
-          ],
-          "fps": 1
-        }
-      }
-    },
-    "terrain.field.dry.3": {
-      "src": "terrain/field-atlas-v05.png",
-      "frame": {
-        "width": 256,
-        "height": 256
-      },
-      "columns": 4,
-      "rows": 4,
-      "anchor": [
-        0.5,
-        0.96
-      ],
-      "animations": {
-        "idle": {
-          "frames": [
-            3
-          ],
-          "fps": 1
-        }
-      }
-    },
-    "terrain.field.wet.0": {
-      "src": "terrain/field-atlas-v05.png",
-      "frame": {
-        "width": 256,
-        "height": 256
-      },
-      "columns": 4,
-      "rows": 4,
-      "anchor": [
-        0.5,
-        0.96
+        0.68
       ],
       "animations": {
         "idle": {
@@ -905,19 +976,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
-    "terrain.field.wet.1": {
-      "src": "terrain/field-atlas-v05.png",
+    "terrain.field.dry.1": {
+      "src": "terrain/v06/fields.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 4,
-      "rows": 4,
+      "rows": 2,
       "anchor": [
         0.5,
-        0.96
+        0.68
       ],
       "animations": {
         "idle": {
@@ -926,19 +998,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
-    "terrain.field.wet.2": {
-      "src": "terrain/field-atlas-v05.png",
+    "terrain.field.dry.2": {
+      "src": "terrain/v06/fields.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 4,
-      "rows": 4,
+      "rows": 2,
       "anchor": [
         0.5,
-        0.96
+        0.68
       ],
       "animations": {
         "idle": {
@@ -947,19 +1020,20 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
     },
-    "terrain.field.wet.3": {
-      "src": "terrain/field-atlas-v05.png",
+    "terrain.field.dry.3": {
+      "src": "terrain/v06/fields.png",
       "frame": {
-        "width": 256,
-        "height": 256
+        "width": 128,
+        "height": 128
       },
       "columns": 4,
-      "rows": 4,
+      "rows": 2,
       "anchor": [
         0.5,
-        0.96
+        0.68
       ],
       "animations": {
         "idle": {
@@ -968,7 +1042,96 @@
           ],
           "fps": 1
         }
-      }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.field.wet.0": {
+      "src": "terrain/v06/fields.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.68
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.field.wet.1": {
+      "src": "terrain/v06/fields.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.68
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.field.wet.2": {
+      "src": "terrain/v06/fields.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.68
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.field.wet.3": {
+      "src": "terrain/v06/fields.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.68
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
     },
     "terrain.scrub": {
       "src": "terrain/field-atlas-v05.png",
@@ -1326,6 +1489,1594 @@
           "fps": 1
         }
       }
+    },
+    "terrain.material.fertile-grassland": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.dry-grassland": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.forest-floor": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.rocky-ground": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.wetland": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.agricultural-soil": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.river-water": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.sea-water": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.shallow-water": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.dirt": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.sand": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.material.wet-rock": {
+      "src": "terrain/v06/materials.png",
+      "frame": {
+        "width": 128,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0,
+        0
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.blend.fertile-grassland": {
+      "src": "terrain/v06/terrain-blends.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.blend.dry-grassland": {
+      "src": "terrain/v06/terrain-blends.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.blend.forest-floor": {
+      "src": "terrain/v06/terrain-blends.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.blend.rocky-ground": {
+      "src": "terrain/v06/terrain-blends.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.blend.wetland": {
+      "src": "terrain/v06/terrain-blends.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.blend.agricultural-soil": {
+      "src": "terrain/v06/terrain-blends.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.hill.0": {
+      "src": "terrain/v06/nature.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0.5,
+        0.91
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.hill.1": {
+      "src": "terrain/v06/nature.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 3,
+      "anchor": [
+        0.5,
+        0.91
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "world.civil.small-thatched-house.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.small-thatched-house.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.large-residential-house.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.large-residential-house.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.wealthy-tile-residence.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.wealthy-tile-residence.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.granary.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.granary.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.marketplace.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            8
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.marketplace.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            9
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.blacksmith.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            10
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.blacksmith.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            11
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.pottery.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            12
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.pottery.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            13
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.stable.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            14
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.stable.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            15
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.barracks.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            16
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.barracks.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            17
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.trading-post.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            18
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.trading-post.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            19
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.administrative-hall.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            20
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.administrative-hall.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            21
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.noble-residence.1": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            22
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.civil.noble-residence.2": {
+      "src": "buildings/v06/civilian.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 6,
+      "rows": 4,
+      "anchor": [
+        0.5,
+        0.6484375
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            23
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.stage.1": {
+      "src": "settlements/v06/settlements.png",
+      "frame": {
+        "width": 256,
+        "height": 160
+      },
+      "columns": 2,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.56
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "settlements"
+    },
+    "world.stage.2": {
+      "src": "settlements/v06/settlements.png",
+      "frame": {
+        "width": 256,
+        "height": 160
+      },
+      "columns": 2,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.56
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "settlements"
+    },
+    "world.stage.3": {
+      "src": "settlements/v06/settlements.png",
+      "frame": {
+        "width": 256,
+        "height": 160
+      },
+      "columns": 2,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.56
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "settlements"
+    },
+    "world.stage.4": {
+      "src": "settlements/v06/settlements.png",
+      "frame": {
+        "width": 256,
+        "height": 160
+      },
+      "columns": 2,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.56
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "settlements"
+    },
+    "terrain.grounding.root-floor-small": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.grounding.root-floor-large": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.grounding.forest-fringe-open": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.grounding.forest-fringe-dense": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.grounding.foothill-scree-small": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.grounding.foothill-scree-large": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.grounding.cottage-worn-soil": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            6
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.grounding.hall-worn-soil": {
+      "src": "terrain/v06/grounding.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 4,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            7
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.bridge.wood.n-s": {
+      "src": "terrain/v06/bridges.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.bridge.wood.ne-sw": {
+      "src": "terrain/v06/bridges.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.bridge.wood.nw-se": {
+      "src": "terrain/v06/bridges.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.bridge.stone.n-s": {
+      "src": "terrain/v06/bridges.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.bridge.stone.ne-sw": {
+      "src": "terrain/v06/bridges.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "terrain.bridge.stone.nw-se": {
+      "src": "terrain/v06/bridges.png",
+      "frame": {
+        "width": 128,
+        "height": 128
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "terrain"
+    },
+    "army.camp.goguryeo": {
+      "src": "units/v06/goguryeo-camp.png",
+      "frame": {
+        "width": 192,
+        "height": 192
+      },
+      "anchor": [
+        0.5,
+        0.86
+      ]
+    },
+    "unit.goguryeo.spear": {
+      "src": "units/v06/goguryeo-spear.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "unit.goguryeo.sword": {
+      "src": "units/v06/goguryeo.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 5,
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        }
+      }
+    },
+    "army.camp.baekje": {
+      "src": "units/v06/baekje-camp.png",
+      "frame": {
+        "width": 192,
+        "height": 192
+      },
+      "anchor": [
+        0.5,
+        0.86
+      ]
+    },
+    "unit.baekje.spear": {
+      "src": "units/v06/baekje-spear.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "unit.baekje.sword": {
+      "src": "units/v06/baekje.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 5,
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        }
+      }
+    },
+    "army.camp.silla": {
+      "src": "units/v06/silla-camp.png",
+      "frame": {
+        "width": 192,
+        "height": 192
+      },
+      "anchor": [
+        0.5,
+        0.86
+      ]
+    },
+    "unit.silla.spear": {
+      "src": "units/v06/silla-spear.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [
+        0.5,
+        0.95
+      ]
+    },
+    "unit.silla.sword": {
+      "src": "units/v06/silla.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 5,
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        }
+      }
+    },
+    "army.camp.gaya": {
+      "src": "units/v06/gaya-camp.png",
+      "frame": {
+        "width": 192,
+        "height": 192
+      },
+      "anchor": [
+        0.5,
+        0.86
+      ]
+    },
+    "unit.gaya.sword": {
+      "src": "units/v06/gaya.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "columns": 4,
+      "rows": 5,
+      "anchor": [
+        0.5,
+        0.95
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        },
+        "advance": {
+          "frames": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "fps": 9
+        }
+      }
+    },
+    "unit.gaya.spear": {
+      "src": "units/v06/gaya-spear.png",
+      "frame": {
+        "width": 96,
+        "height": 96
+      },
+      "anchor": [
+        0.5,
+        0.95
+      ]
     }
   }
 }

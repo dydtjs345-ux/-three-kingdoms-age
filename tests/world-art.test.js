@@ -159,8 +159,15 @@ test("world atlas and all campaign sprites retain mobile source dimensions and o
   );
   for (const f of ["goguryeo", "baekje", "silla", "gaya", "yan", "tribes"]) {
     const png = await readFile("assets/" + m.assets["army." + f].src);
-    assert.equal(png.readUInt32BE(16), 96);
-    assert.equal(png.readUInt32BE(20), 96);
+    const entry = m.assets["army." + f];
+    assert.equal(entry.frame.width, 96);
+    assert.equal(entry.frame.height, 96);
+    assert.equal(png.readUInt32BE(16), entry.width);
+    assert.equal(png.readUInt32BE(20), entry.height);
+    if (["goguryeo", "baekje", "silla", "gaya"].includes(f)) {
+      assert.equal(entry.animations.advance.frames.length, 8);
+      assert.equal(entry.animations.siege.frames.length, 8);
+    }
     assert.ok(await readFile(`assets/units/strategy/${f}.png`));
   }
 });

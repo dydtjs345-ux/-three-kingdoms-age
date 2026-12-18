@@ -63,8 +63,11 @@ try {
   assert.equal(stats.army, 0);
   assert.ok(stats.visible < 400);
   assert.ok(
-    stats.borders.tile && stats.borders.estate && stats.borders.national,
+    !stats.borders.tile && stats.borders.estate && stats.borders.national,
   );
+  await p.locator('[data-mode=terrain]').click();
+  assert.ok(await p.evaluate(() => window.__game.map.debug.hex.borders.tile > 0));
+  await p.locator('[data-mode=political]').click();
   checks.push(
     "real 3366-hex world, independent hierarchy, no peacetime armies, viewport culling and boundary levels",
   );

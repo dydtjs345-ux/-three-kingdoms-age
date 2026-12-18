@@ -1,3 +1,4 @@
+import { texture, terrainBlend, bridge } from "./grounding-v2.js?v=0.5.1";
 import { assets } from "../resources.js?v=0.5.1";
 import { slots } from "./catalog.js?v=0.5.1";
 import { worldFallback } from "./world-fallback.js?v=0.5.1";
@@ -262,7 +263,7 @@ function material(g, kind) {
   return g.createPattern(patterns.get(kind), "repeat");
 }
 export function paintMaterial(g, bounds, kind = "earth") {
-  g.fillStyle = material(g, kind);
+  g.fillStyle = texture(g, kind === "earth" ? "fertile-grassland" : kind === "water" ? "sea-water" : kind) || material(g, kind);
   g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
 }
 export function paintLandscapeGround(g, landscape, bounds) {
@@ -295,6 +296,7 @@ export function paintLandscapeGround(g, landscape, bounds) {
       coast: "#92927a",
     }[t.terrain];
     if (!color) continue;
+    if (terrainBlend(g,t)) continue;
     g.fillStyle = color;
     g.globalAlpha = 0.3;
     g.beginPath();
@@ -354,7 +356,7 @@ export function paintLandscapeGround(g, landscape, bounds) {
     g.lineWidth = 9;
     g.stroke();
     path(0);
-    g.strokeStyle = "#9a8b70";
+    g.strokeStyle = texture(g,"dirt") || "#9a8b70";
     g.lineWidth = 5;
     g.stroke();
     for (const offset of [-1.5, 1.5]) {

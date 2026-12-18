@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { validateManifest, animationFrame } from "../src/graphics/asset-schema.js?v=0.5.1";
+test("v06 atlas sizes and new campaign animations match the validated manifest", async () => {
+  const m=validateManifest(JSON.parse(await readFile("assets/manifest.json","utf8")));
+  for (const [id,e] of Object.entries(m.assets)) {
+    if(!e.src.includes("/v06/")) continue;
+    const png=await readFile("assets/"+e.src);
+    assert.ok(png.readUInt32BE(16)>=e.width,id);
+    assert.ok(png.readUInt32BE(20)>=e.height,id);
+  }
+  for(const f of ["goguryeo","baekje","silla","gaya"]){
+    const e=m.assets["army."+f];
+    assert.equal(e.animations.advance.frames.length,8);
+    assert.equal(e.animations.siege.frames.length,8);
+    assert.equal(animationFrame(e,"advance",0).index,4);
+    assert.equal(animationFrame(e,"siege",0).index,12);
+    assert.ok(m.assets["army.camp."+f]);
+    assert.ok(m.assets["unit."+f+".spear"]);
+  }
+  assert.equal(Object.keys(m.assets).filter(k=>k.startsWith("world.civil.")).length,24);
+  assert.equal(Object.keys(m.assets).filter(k=>k.startsWith("world.stage.")).length,4);
+});

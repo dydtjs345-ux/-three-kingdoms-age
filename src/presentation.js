@@ -74,6 +74,7 @@ export function mapView(
       faction: ownerFaction(w, a.owner),
       location: a.location,
       strength: strength(a),
+      sieging: w.settlements.some(s=>s.id===a.location && s.siege?.owner===a.owner && (!w.territory || a.tileId===s.centerTileId)),
       order: a.order
         ? {
             to: a.order.to,

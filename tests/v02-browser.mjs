@@ -59,12 +59,12 @@ try {
   await state(() => window.__game.pauseWorld());
   assert.ok(
     appModules.length >= 10 &&
-      appModules.every((u) => ["0.5.1"].includes(u.searchParams.get("v"))),
+      appModules.every((u) => ["0.6.0"].includes(u.searchParams.get("v"))),
     "all app modules are versioned against stale v0.1 caches",
   );
   await state(async () => {
     const { createWorld } = await import(
-      "./tests/helpers/legacy-world.js?v=0.5.1"
+      "./tests/helpers/legacy-world.js?v=0.6.0"
     );
     const w = createWorld();
     w.wars = {};
@@ -212,7 +212,7 @@ try {
   // The disabled AI no longer counter-marches into this force after one turn.
   // Advance the player's actual ETA to the stationary enemy instead.
   const eta = await state(async () => {
-    const { remainingTurns } = await import("./src/movement.js?v=0.5.1");
+    const { remainingTurns } = await import("./src/movement.js?v=0.6.0");
     return remainingTurns(window.__game.world, window.__game.world.armies[0]);
   });
   for (let n = 0; n < eta && !(await page.locator("#battleDialog").isVisible()); n++)
@@ -263,7 +263,7 @@ try {
   // A running world also accepts a finished battle without another player input.
   await state(async () => {
     const { createWorld } = await import(
-      "./tests/helpers/legacy-world.js?v=0.5.1"
+      "./tests/helpers/legacy-world.js?v=0.6.0"
     );
     window.__game.setWorld(createWorld());
   });

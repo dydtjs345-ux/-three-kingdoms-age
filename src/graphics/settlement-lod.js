@@ -1,4 +1,4 @@
-import { CAPITALS } from "../geography.js?v=0.5.1";
+import { CAPITALS } from "../geography.js?v=0.6.0";
 
 // Cartographic hierarchy only; no settlement ownership, level or save changes.
 const namedMajorForts = new Set(["hwando", "jolbon", "ungjin"]);

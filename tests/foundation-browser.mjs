@@ -43,7 +43,7 @@ try {
     assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
     assert.equal(
       await p.evaluate(() => window.__game.world.settlements.length),
-      132,
+      200,
     );
     assert.equal(await p.locator(".map-heading").count(), 0);
     assert.equal(
@@ -55,7 +55,7 @@ try {
       false,
     );
     checks.push(
-      "132 sites and no field armies at start",
+      "200 sites and no field armies at start",
       "map title removed and no page overflow",
     );
     await p.locator("#modeToggle").click();
@@ -96,7 +96,7 @@ try {
     assert.ok(perf.debug.terrainCache.bytes <= 17 * 1024 * 1024);
     assert.ok(perf.debug.terrainCache.chunks <= 12);
     assert.ok(perf.debug.visibleObjects < 400);
-    assert.deepEqual(perf.debug.mapSize, [4800, 4032]);
+    assert.deepEqual(perf.debug.mapSize, [5808, 4550]);
     assert.deepEqual(perf.debug.tileSize, [96, 48]);
     checks.push("viewport chunks bounded and offscreen objects culled");
     await nav(p, "army");
@@ -326,7 +326,7 @@ try {
     await p
       .locator("#importFile")
       .setInputFiles("tests/fixtures/v02-auto-armies.json");
-    assert.equal(await p.evaluate(() => window.__game.world.version), 4);
+    assert.equal(await p.evaluate(() => window.__game.world.version), 5);
     assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
     assert.equal(
       await p.evaluate(() => window.__game.world.migration.returnedTroops),

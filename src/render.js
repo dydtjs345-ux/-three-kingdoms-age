@@ -4,16 +4,16 @@ function seeded(seed) {
     return seed / 4294967296;
   };
 }
-import { style as faction } from "./graphics/catalog.js?v=0.5.1";
-import { assets } from "./resources.js?v=0.5.1";
-import { palette, paintMaterial } from "./graphics/world-art.js?v=0.5.1";
+import { style as faction } from "./graphics/catalog.js?v=0.6.0";
+import { assets } from "./resources.js?v=0.6.0";
+import { palette, paintMaterial } from "./graphics/world-art.js?v=0.6.0";
 import {
   soldierSprite,
   soldierSpriteCount,
-} from "./graphics/unit-placeholders.js?v=0.5.1";
-export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.5.1";
-import { drawTree as tree } from "./atlas.js?v=0.5.1";
-export { createMapRenderer } from "./strategy-map.js?v=0.5.1";
+} from "./graphics/unit-placeholders.js?v=0.6.0";
+export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.6.0";
+import { drawTree as tree } from "./atlas.js?v=0.6.0";
+export { createMapRenderer } from "./strategy-map.js?v=0.6.0";
 export function createBattleRenderer(canvas) {
   const c = canvas.getContext("2d", { alpha: false });
   let width = 1,

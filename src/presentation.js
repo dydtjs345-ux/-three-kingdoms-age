@@ -1,8 +1,8 @@
-import { reachableHexes } from "./hex-movement.js?v=0.5.1";
+import { reachableHexes } from "./hex-movement.js?v=0.6.0";
 // Read-only boundary: rule-derived values are computed here, never by a renderer.
-import { ownerFaction, strength } from "./world.js?v=0.5.1";
-import { marchPlan } from "./orders.js?v=0.5.1";
-import { marchPosition, remainingTurns } from "./movement.js?v=0.5.1";
+import { ownerFaction, strength } from "./world.js?v=0.6.0";
+import { marchPlan } from "./orders.js?v=0.6.0";
+import { marchPosition, remainingTurns } from "./movement.js?v=0.6.0";
 export function mapView(
   w,
   activeArmyId,
@@ -27,6 +27,7 @@ export function mapView(
           (s.owner === w.player || s.administrator === w.player),
       ),
     })),
+    villages:(w.villages||[]).map(v=>({id:v.id,estateId:v.estateId,x:v.x,y:v.y})),
     choosingDestination,
     preview: preview?.ok
       ? {

@@ -128,7 +128,7 @@ try {
     // Start a deterministic fixture through actual campaign movement, with AI disabled for this test turn only.
     await page.evaluate(async () => {
       const { createWorld } = await import(
-        "./tests/helpers/legacy-world.js?v=0.5.1"
+        "./tests/helpers/legacy-world.js?v=0.6.0"
       );
       const { move, nextTurn } = await import("./src/campaign.js");
       const w = createWorld();
@@ -321,7 +321,7 @@ try {
       ).size,
     };
   });
-  assert.equal(visual.factions, 6);
+  assert.equal(visual.factions, 7);
   assert.equal(visual.roles, 7);
   await page
     .locator("#atlas")

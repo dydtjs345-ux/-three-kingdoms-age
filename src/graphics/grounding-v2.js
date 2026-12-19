@@ -1,4 +1,4 @@
-import { assets } from "../resources.js?v=0.5.1";
+import { assets } from "../resources.js?v=0.6.0";
 const textures = new Map();
 // Texture origin is the map, never the chunk; this avoids visible cache seams.
 export function texture(g, key) {

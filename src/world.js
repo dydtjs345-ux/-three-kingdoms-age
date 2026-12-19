@@ -1,15 +1,17 @@
-import { initializeTerritory } from "./territory.js?v=0.5.1";
+import { addExpansionSites } from "./world-expansion.js?v=0.6.0";
+import { initializeHierarchy } from "./hierarchy.js?v=0.6.0";
+import { initializeTerritory } from "./territory.js?v=0.6.0";
 import {
   FACTIONS,
   SETTLEMENTS,
   EDGES,
   RESOURCES,
   UNITS,
-} from "./data.js?v=0.5.1";
-import { applyGeography } from "./geography.js?v=0.5.1";
-import { REGIONAL_ANCHORS } from "./regions.js?v=0.5.1";
-import { foundationFields, canManage } from "./settlements.js?v=0.5.1";
-import { LOCATIONS, project } from "./geography.js?v=0.5.1";
+} from "./data.js?v=0.6.0";
+import { applyGeography } from "./geography.js?v=0.6.0";
+import { REGIONAL_ANCHORS } from "./regions.js?v=0.6.0";
+import { foundationFields, canManage } from "./settlements.js?v=0.6.0";
+import { LOCATIONS, project } from "./geography.js?v=0.6.0";
 export { canManage };
 export function makeUnit(w, type, home, extra = {}) {
   return {
@@ -22,7 +24,11 @@ export function makeUnit(w, type, home, extra = {}) {
     ...extra,
   };
 }
-export function createWorld(player = "r0", seed = 400) {
+export function createWorld(
+  player = "r0",
+  seed = 400,
+  { expanded = true } = {},
+) {
   const w = {
     version: 4,
     mapRevision: 3,
@@ -57,7 +63,7 @@ export function createWorld(player = "r0", seed = 400) {
     mercPools: { wa: 600, regional: 800 },
     ended: false,
   };
-  FACTIONS.forEach((f, i) => {
+  (expanded ? FACTIONS : FACTIONS.slice(0, 6)).forEach((f, i) => {
     const base = {
       faction: f.id,
       alive: true,
@@ -85,7 +91,15 @@ export function createWorld(player = "r0", seed = 400) {
       {
         ...base,
         id: `v${i}`,
-        name: ["을지헌", "진가모", "석도", "이솔", "모용호", "우루"][i],
+        name: [
+          "을지헌",
+          "진가모",
+          "석도",
+          "이솔",
+          "모용호",
+          "우루",
+          "왜 연합 대리인",
+        ][i],
         treasury: 2400,
         children: [],
         liege: `r${i}`,
@@ -103,7 +117,7 @@ export function createWorld(player = "r0", seed = 400) {
       },
     );
   });
-  for (let f = 0; f < 6; f++) {
+  for (let f = 0; f < (expanded ? FACTIONS.length : 6); f++) {
     const king = w.characters.find((c) => c.id === `r${f}`),
       v = w.characters.find((c) => c.id === `v${f}`),
       h = w.characters.find((c) => c.id === `h${f}`);
@@ -316,6 +330,7 @@ export function createWorld(player = "r0", seed = 400) {
       }
       w.settlements.push(s);
     }
+  if (expanded) addExpansionSites(w);
   applyGeography(w);
   for (const s of w.settlements.slice(0, 24)) {
     const stage =
@@ -366,6 +381,29 @@ export function createWorld(player = "r0", seed = 400) {
       if (!t.neighbors.includes(s.id)) t.neighbors.push(s.id);
     }
   }
+  // Join remote same-culture clusters; island realms remain separate from the mainland.
+  if (expanded)
+    for (const f of FACTIONS) {
+      const sites = w.settlements.filter((s) => s.culture === f.id),
+        connected = new Set(sites.slice(0, 1).map((s) => s.id));
+      while (connected.size < sites.length) {
+        let pair = null,
+          distance = Infinity;
+        for (const a of sites.filter((s) => connected.has(s.id)))
+          for (const b of sites.filter((s) => !connected.has(s.id))) {
+            const d = Math.hypot(a.x - b.x, a.y - b.y);
+            if (d < distance) {
+              distance = d;
+              pair = [a, b];
+            }
+          }
+        if (!pair) break;
+        const [a, b] = pair;
+        if (!a.neighbors.includes(b.id)) a.neighbors.push(b.id);
+        if (!b.neighbors.includes(a.id)) b.neighbors.push(a.id);
+        connected.add(b.id);
+      }
+    }
   for (const s of w.settlements) {
     s.tradeRoutes = s.neighbors.slice(0, 3);
     for (const n of s.tradeRoutes)
@@ -390,7 +428,9 @@ export function createWorld(player = "r0", seed = 400) {
         .map((s) => s.id),
     });
   }
-  return initializeTerritory(applyGeography(w));
+  initializeTerritory(applyGeography(w));
+  if (expanded) initializeHierarchy(w, { newCampaign: true });
+  return w;
 }
 export const settlement = (w, id) => w.settlements.find((s) => s.id === id);
 export const army = (w, id) => w.armies.find((a) => a.id === id);

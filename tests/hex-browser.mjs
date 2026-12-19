@@ -58,8 +58,8 @@ try {
     visible: window.__game.map.debug.hex.visible,
     borders: window.__game.map.debug.hex.borders,
   }));
-  assert.equal(stats.version, 4);
-  assert.equal(stats.tiles, 3366);
+  assert.equal(stats.version, 5);
+  assert.equal(stats.tiles, 4592);
   assert.equal(stats.army, 0);
   assert.ok(stats.visible < 400);
   assert.ok(
@@ -69,7 +69,7 @@ try {
   assert.ok(await p.evaluate(() => window.__game.map.debug.hex.borders.tile > 0));
   await p.locator('[data-mode=political]').click();
   checks.push(
-    "real 3366-hex world, independent hierarchy, no peacetime armies, viewport culling and boundary levels",
+    "real 4592-hex world, independent hierarchy, no peacetime armies, viewport culling and boundary levels",
   );
   await p.evaluate(() => window.__game.map.reset());
   await p.screenshot({ path: `artifacts/${engine.name()}-hex-world.png` });
@@ -244,7 +244,7 @@ try {
   await p.locator("[data-action=confirmMuster]").click();
   const corps = await p.evaluate(() => window.__game.world.armies[0].id),
     dest = await p.evaluate(async () => {
-      const { hexRoute } = await import("./src/hex-movement.js?v=0.5.1");
+      const { hexRoute } = await import("./src/hex-movement.js?v=0.6.0");
       const w = window.__game.world,
         a = w.armies[0];
       return w.tiles.find(
@@ -332,7 +332,7 @@ try {
   await p
     .locator("#importFile")
     .setInputFiles("tests/fixtures/v03-extra-facilities.json");
-  assert.equal(await p.evaluate(() => window.__game.world.version), 4);
+  assert.equal(await p.evaluate(() => window.__game.world.version), 5);
   await p.locator("[data-nav=estate]").click();
   await p.locator("#holdingSelect").selectOption("gungnae");
   assert.match(await p.locator("#panel").innerText(), /보존 시설/);

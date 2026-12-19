@@ -43,9 +43,9 @@ function wars(w) {
     for (let j = i + 1; j < 6; j++)
       w.wars[[FACTIONS[i].id, FACTIONS[j].id].sort().join(":")] = true;
 }
-test("all 24 faction/role new starts contain real internal troops but no corps, wars or movement orders", () => {
+test("all 28 faction/role new starts contain real internal troops but no corps, wars or movement orders", () => {
   for (const role of ["r", "v", "l", "m"])
-    for (let f = 0; f < 6; f++) {
+    for (let f = 0; f < 7; f++) {
       const w = createWorld(role + f);
       zero(w);
       assert.equal(Object.values(w.wars).filter(Boolean).length, 0);
@@ -218,5 +218,5 @@ test("new and explicitly mobilized saves roundtrip without duplicate units; star
     new Set(allUnits(restored).map((u) => u.id)).size,
     allUnits(restored).length,
   );
-  assert.equal(deserialize(serialize(restored)).version, 4);
+  assert.equal(deserialize(serialize(restored)).version, 5);
 });

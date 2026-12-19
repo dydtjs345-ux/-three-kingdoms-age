@@ -55,15 +55,15 @@ test("new world applies terrain, road and troop speeds through the same movement
   a.units[0].type = "lightCav";
   assert.equal(movementProfile(w, a, s.id, t.id).speed, road.speed * 1.4);
 });
-test("expanded world has 132 playable holdings, 22 per faction, ten settlement types and 96x48 real tiles", () => {
+test("expanded world has 200 city jurisdictions, 50 provinces, 1000 villages and 96x48 real tiles", () => {
   const w = world();
   assert.ok(MAP_W >= 1235 * 2 && MAP_H >= 1029 * 2);
   assert.deepEqual([ISO.width, ISO.height], [96, 48]);
   assert.ok(groundTiles(MAP_W, MAP_H).length > 3000);
-  assert.equal(w.settlements.length, 132);
-  for (const f of ["goguryeo", "baekje", "silla", "gaya", "yan", "tribes"])
-    assert.equal(w.settlements.filter((s) => s.culture === f).length, 22);
-  assert.equal(new Set(w.settlements.map((s) => s.settlementType)).size, 10);
+  assert.equal(w.settlements.length, 200);
+  assert.equal(w.regions.length,50);
+  assert.equal(w.villages.length,1000);
+  assert.equal(new Set(w.settlements.map(s=>s.culture)).size,7);
   assert.ok(w.settlements.filter((s) => s.fort.level > 0).length > 20);
   assert.equal(
     w.settlements.filter((s) => s.history.kind === "fictional").length,
@@ -109,7 +109,7 @@ test("all records have separated authority, region, development, force, defense 
       for (const n of w.settlements.find((s) => s.id === id).neighbors)
         seen.add(n);
   }
-  assert.equal(seen.size, 132);
+  assert.equal(seen.size, 182); // Western Japan has no land route to the mainland.
 });
 test("four starting roles work, village manager controls a village without owning it", () => {
   for (const prefix of ["r", "v", "l", "m"]) {
@@ -425,7 +425,7 @@ test("actual v2 auto-army fixture migrates 7200 men once, retains their IDs and 
     old = JSON.parse(raw),
     w = deserialize(raw),
     troops = old.armies.flatMap((a) => a.units);
-  assert.equal(w.version, 4);
+  assert.equal(w.version, 5);
   assert.equal(w.settlements.length, 132);
   assert.equal(w.armies.length, 0);
   assert.equal(

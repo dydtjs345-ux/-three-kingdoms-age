@@ -1,6 +1,6 @@
-import { texture, groundContact, bridge } from "./graphics/grounding-v2.js?v=0.5.1";
-import { tileAt, tile } from "./hex.js?v=0.5.1";
-import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.5.1";
+import { texture, groundContact, bridge } from "./graphics/grounding-v2.js?v=0.6.0";
+import { tileAt, tile } from "./hex.js?v=0.6.0";
+import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.6.0";
 import {
   palette,
   landscapeCache,
@@ -8,36 +8,37 @@ import {
   paintLandscapeGround,
   drawWorldPiece,
   riverContour,
-} from "./graphics/world-art.js?v=0.5.1";
+} from "./graphics/world-art.js?v=0.6.0";
 import {
   drawSettlement,
   settlementArtStats,
   clearSettlementArt,
-} from "./graphics/settlement-art.js?v=0.5.1";
-import { settlementDisplay } from "./graphics/settlement-lod.js?v=0.5.1";
-import { style as faction } from "./graphics/catalog.js?v=0.5.1";
-import { assets } from "./resources.js?v=0.5.1";
-import { COAST } from "./map-data.js?v=0.5.1";
+} from "./graphics/settlement-art.js?v=0.6.0";
+import { settlementDisplay } from "./graphics/settlement-lod.js?v=0.6.0";
+import { style as faction } from "./graphics/catalog.js?v=0.6.0";
+import { assets } from "./resources.js?v=0.6.0";
+import { COAST } from "./map-data.js?v=0.6.0";
+import { LAND_POLYGONS, landContains } from "./geography.js?v=0.6.0";
 import {
   MAP_W as W,
   MAP_H as H,
   project,
   RIVERS,
-} from "./geography.js?v=0.5.1";
-import { drawNature } from "./atlas.js?v=0.5.1";
+} from "./geography.js?v=0.6.0";
+import { drawNature } from "./atlas.js?v=0.6.0";
 import {
   groundTiles,
   riverTiles,
   terrainObjects,
   depthSort,
   insideLand,
-} from "./graphics/terrain-layout.js?v=0.5.1";
-import { armySprite } from "./graphics/army-placeholders.js?v=0.5.1";
-import { terrainCache } from "./graphics/terrain-cache.js?v=0.5.1";
+} from "./graphics/terrain-layout.js?v=0.6.0";
+import { armySprite } from "./graphics/army-placeholders.js?v=0.6.0";
+import { terrainCache } from "./graphics/terrain-cache.js?v=0.6.0";
 import {
   drawGroundTile,
   drawRiverTile,
-} from "./graphics/terrain-painter.js?v=0.5.1";
+} from "./graphics/terrain-painter.js?v=0.6.0";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",
@@ -71,7 +72,10 @@ function poly(g, p, fill) {
   }
 }
 function landPath(g) {
-  poly(g, land);
+  g.beginPath();
+  for(const p of LAND_POLYGONS) {
+    p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
+  }
 }
 const rnd = (seed) => () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -452,7 +456,7 @@ export function createMapRenderer(
     const key = `${Math.round(x / 8)},${Math.round(y / 8)}`;
     if (!landLookup.has(key)) {
       if (landLookup.size > 8192) landLookup.clear();
-      landLookup.set(key, insideLand(x, y, land));
+      landLookup.set(key, landContains(x, y));
     }
     return landLookup.get(key);
   };
@@ -636,6 +640,7 @@ export function createMapRenderer(
         .filter((s) => visible(s.x, s.y))
         .map((s) => ({ ...s, type: "settlement",
           display: settlementDisplay(s, scale, s.id === selected, mode) })),
+      ...(scale>=0.85 ? (w.villages||[]).filter(v=>visible(v.x,v.y)).map(v=>({...v,type:"village"})) : []),
       ...markers.map((marker) => ({
         id: marker.a.id,
         x: marker.x,
@@ -650,6 +655,12 @@ export function createMapRenderer(
       if(o.type === "settlement") groundContact(g,o.x,o.y,o.display.size,o.display.compact ? "village" : "settlement");
     }
     for (const o of objectOrder) {
+      if(o.type === "village") {
+        groundContact(g,o.x,o.y,18,"village");
+        drawWorldPiece(g,"world.cottage",o.x-4,o.y,15);
+        drawWorldPiece(g,"world.house",o.x+5,o.y+3,13);
+        continue;
+      }
       if (o.type === "decor") {
         if (o.sprite) {
           g.save();
@@ -821,6 +832,7 @@ export function createMapRenderer(
         "gaya",
         "yan",
         "tribes",
+        "wa",
       ]) {
         const group = w.settlements.filter((s) => s.faction === fid);
         if (!group.length) continue;
@@ -952,7 +964,9 @@ export function createMapRenderer(
         .find(
           (a) => Math.abs(a.x - p.x) < a.w / 2 && Math.abs(a.y - p.y) < a.h / 2,
         );
-      if (scene.tiles) {
+      const village = metric.scale>=0.85 && !scene.choosingDestination && (scene.villages||[]).find(v=>Math.hypot(v.x*metric.scale+metric.ox-p.x,v.y*metric.scale+metric.oy-p.y)<9);
+      if (village) onSelect(village.estateId);
+      else if (scene.tiles) {
         if (hit && !scene.choosingDestination && hit.owner === scene.player)
           onArmy(hit.id);
         else {

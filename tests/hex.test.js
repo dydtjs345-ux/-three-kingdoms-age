@@ -240,11 +240,11 @@ test("every estate is a connected group containing a distinct central town", () 
         }
     assert.equal(seen.size, s.tileIds.length, s.id);
   }
-  assert.equal(new Set(w.settlements.map((s) => s.centerTileId)).size, 132);
+  assert.equal(new Set(w.settlements.map((s) => s.centerTileId)).size, 200);
 });
 test("country province estate tile hierarchy and independent fields are complete", () => {
   const w = createWorld();
-  assert.equal(w.countries.length, 6);
+  assert.equal(w.countries.length, 7);
   for (const t of w.tiles) {
     for (const k of [
       "id",
@@ -312,7 +312,7 @@ test("actual v3 save keeps extra built facilities, queued work, money and troop 
     old = JSON.parse(raw),
     w = deserialize(raw),
     s = w.settlements[0];
-  assert.equal(w.version, 4);
+  assert.equal(w.version, 5);
   assert.equal(s.slots.length, 4);
   assert.equal(s.legacyBuildings[1].type, "market");
   assert.equal(s.legacyBuildings[1].level, 2);

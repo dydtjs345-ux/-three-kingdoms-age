@@ -1,5 +1,6 @@
-import { faction } from "./data.js?v=0.5.1";
-import { OFFICE_TYPES } from "./regions.js?v=0.5.1";
+import { canGovernNation } from "./hierarchy.js?v=0.6.0";
+import { faction } from "./data.js?v=0.6.0";
+import { OFFICE_TYPES } from "./regions.js?v=0.6.0";
 export function random(w) {
   let t = (w.rng += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -27,8 +28,12 @@ export function succession(w) {
     if (c.age >= 80 && random(w) < 0.04) {
       c.alive = false;
       const heir =
-        commander(w, c.children[0]) ||
-        commander(w, c.liege) ||
+        w.characters.find(
+          (x) => x.id === c.children[0] && x.alive && x.faction === c.faction,
+        ) ||
+        w.characters.find(
+          (x) => x.id === c.liege && x.alive && x.faction === c.faction,
+        ) ||
         w.characters.find((x) => x.alive && x.faction === c.faction);
       if (!heir) continue;
       for (const s of w.settlements)
@@ -44,6 +49,10 @@ export function succession(w) {
           if (Array.isArray(list))
             for (const u of list) if (u.owner === c.id) u.owner = heir.id;
       }
+      for (const p of w.regions || [])
+        if (p.governor === c.id) p.governor = heir.id;
+      for (const s of w.settlements)
+        if (s.castellanId === c.id) s.castellanId = heir.id;
       for (const o of w.offices || [])
         if (o.holder === c.id) o.holder = heir.id;
       for (const t of w.titles || []) {
@@ -89,6 +98,14 @@ export function diplomacy(w, from, to, action) {
     return { ok: false, error: "다른 세력의 생존 영주를 선택하세요." };
   if (!["war", "gift", "truce", "alliance"].includes(action))
     return { ok: false, error: "지원하지 않는 외교 행동" };
+  if (
+    action !== "gift" &&
+    (!canGovernNation(w, from, a.faction) || !canGovernNation(w, to, b.faction))
+  )
+    return {
+      ok: false,
+      error: "국가 외교는 양국의 재위 군주만 수행할 수 있습니다.",
+    };
   const key = treatyKey(a.faction, b.faction),
     old = w.treaties?.[key],
     rel = w.relations[`${to}>${from}`] || 0;
@@ -120,7 +137,12 @@ export function diplomacy(w, from, to, action) {
       from,
       20 + Math.floor(a.charisma / 20) + (faction(a.faction).diplomacy || 0),
     );
-    if (w.relations[`${to}>${from}`] >= 15 && atWar(w, a.faction, b.faction)) {
+    if (
+      canGovernNation(w, from, a.faction) &&
+      canGovernNation(w, to, b.faction) &&
+      w.relations[`${to}>${from}`] >= 15 &&
+      atWar(w, a.faction, b.faction)
+    ) {
       w.wars[key] = false;
       w.treaties[key] = { kind: "truce", until: w.turn + 6 };
     }

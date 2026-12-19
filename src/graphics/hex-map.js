@@ -4,8 +4,8 @@ import {
   hexId,
   hexCorners,
   tileIndex,
-} from "../hex.js?v=0.5.1";
-import { style } from "./catalog.js?v=0.5.1";
+} from "../hex.js?v=0.6.0";
+import { style } from "./catalog.js?v=0.6.0";
 const colors = {
   plain: "#8a9270",
   farmland: "#9a9366",
@@ -107,7 +107,7 @@ export function drawHexBorders(g, w, m, width, height, selected, mode = "terrain
   for (const kind of ["tile", "estate", "province", "national"]) {
     if (kind === "tile" && (m.scale < 0.55 || !["terrain","holdings","resources"].includes(mode))) continue;
     if (kind === "estate" && (m.scale < 0.24 || mode === "political" || mode === "military")) continue;
-    if (kind === "province" && (mode === "political" || mode === "military")) continue;
+    if (kind === "province" && (m.scale<0.22 || mode === "political" || mode === "military")) continue;
     g.beginPath();
     for (const t of visible) {
       const p = hexCorners(t);

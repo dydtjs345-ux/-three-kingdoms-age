@@ -87,7 +87,7 @@ export function buildLandscape(w) {
     }
     if (t.terrain === "forest") {
       const density = neighbors.filter((n) => n.terrain === "forest").length,
-        count = density > 3 ? 7 : 4;
+        count = density > 3 ? 9 : 6;
       for (let i = 0; i < count; i++) {
         const x = t.x + (noise(t.id, i * 4) - 0.5) * 74,
           y = t.y + (noise(t.id, i * 4 + 1) - 0.5) * 60;
@@ -128,6 +128,13 @@ export function buildLandscape(w) {
         minScale: 0.42,
         kind: "field",
         flip: artHash(t.id) % 2 === 0,
+      });
+    } else if (t.terrain === "plain" && neighbors.some(n=>n.terrain==="forest") && artHash(t.id)%3===0 && !nearTown(t.x,t.y,44) && !t.road) {
+      for (let i=0;i<2;i++) objects.push({
+        id:`fringe:${t.id}:${i}`, x:t.x+(noise(t.id,i+15)-.5)*50,
+        y:t.y+(noise(t.id,i+16)-.5)*38,
+        sprite:`terrain.tree.${artHash(t.id+i)%6}`,size:27+noise(t.id,i+17)*13,
+        minScale:.65,kind:"tree"
       });
     } else if (
       t.terrain === "plain" &&
@@ -352,8 +359,8 @@ export function paintLandscapeGround(g, landscape, bounds) {
       );
     };
     path(0);
-    g.strokeStyle = "#68684f66";
-    g.lineWidth = 9;
+    g.strokeStyle = "#504a3550";
+    g.lineWidth = 8;
     g.stroke();
     path(0);
     g.strokeStyle = texture(g,"dirt") || "#9a8b70";
@@ -361,7 +368,7 @@ export function paintLandscapeGround(g, landscape, bounds) {
     g.stroke();
     for (const offset of [-1.5, 1.5]) {
       path(offset);
-      g.strokeStyle = "#635e4c85";
+      g.strokeStyle = "#635e4c35";
       g.lineWidth = 0.8;
       g.stroke();
     }

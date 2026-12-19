@@ -80,3 +80,15 @@ New atlases are palette-compressed for mobile and include representative nature,
 terrain, agriculture, bridge and grounding variants rather than every source
 tile permutation. Connected courses and transition blending are rendered using
 the current world geography. No real-device iPhone performance measurements.
+
+
+### Mobile map appearance hotfix
+Fortified settlements are drawn in two depth layers (palisade, low stone wall
+and high stone wall) around the town art with scaled original gate artwork.
+The pale legacy schematic defense fallback is no longer rendered over towns.
+Political/military maps show national borders without internal estate/province
+outlines; detailed map modes retain the real selectable tile hierarchy.
+Grass and woodland samples are subtly greener, woodland fringes denser,
+and riverbanks less stark. All adjustments are presentation-only; the wall
+art is a stylized interim interpretation pending dedicated historical fortress
+assets. Save schema and map coordinates remain unchanged.

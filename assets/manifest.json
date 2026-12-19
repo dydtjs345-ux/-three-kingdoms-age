@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "world-grounding-v2",
+  "revision": "world-grounding-v2-fort-fix",
   "assets": {
     "terrain.grass": {
       "src": "terrain/grass_tile.png",
@@ -3077,6 +3077,138 @@
         0.5,
         0.95
       ]
+    },
+    "world.perimeter.palisade.back": {
+      "src": "buildings/v06/fortification-perimeter.png",
+      "frame": {
+        "width": 320,
+        "height": 208
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            0
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.perimeter.palisade.front": {
+      "src": "buildings/v06/fortification-perimeter.png",
+      "frame": {
+        "width": 320,
+        "height": 208
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            3
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.perimeter.stone.back": {
+      "src": "buildings/v06/fortification-perimeter.png",
+      "frame": {
+        "width": 320,
+        "height": 208
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            1
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.perimeter.stone.front": {
+      "src": "buildings/v06/fortification-perimeter.png",
+      "frame": {
+        "width": 320,
+        "height": 208
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            4
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.perimeter.high.back": {
+      "src": "buildings/v06/fortification-perimeter.png",
+      "frame": {
+        "width": 320,
+        "height": 208
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            2
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
+    },
+    "world.perimeter.high.front": {
+      "src": "buildings/v06/fortification-perimeter.png",
+      "frame": {
+        "width": 320,
+        "height": 208
+      },
+      "columns": 3,
+      "rows": 2,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "animations": {
+        "idle": {
+          "frames": [
+            5
+          ],
+          "fps": 1
+        }
+      },
+      "sourceGroup": "buildings"
     }
   }
 }

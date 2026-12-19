@@ -20,7 +20,7 @@ export function terrainBlend(g,t) {
   if (!name) return false;
   const id="terrain.blend."+name;
   if (!assets.ready(id)) { assets.request(id); return false; }
-  g.save(); g.globalAlpha=.84;
+  g.save(); g.globalAlpha=t.terrain==="forest"?.70:.78;
   assets.draw(g,id,t.x-64,t.y-64,128,128);
   g.restore(); return true;
 }

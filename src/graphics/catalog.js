@@ -219,6 +219,10 @@ add("army.camp.goguryeo", "units", [192, 192], [0.5, 0.86]);
 add("army.camp.baekje", "units", [192, 192], [0.5, 0.86]);
 add("army.camp.silla", "units", [192, 192], [0.5, 0.86]);
 add("army.camp.gaya", "units", [192, 192], [0.5, 0.86]);
+// Layered, ground-scale fortifications around the existing settlement art.
+for (const tier of ["palisade", "stone", "high"])
+  for (const part of ["back", "front"])
+    add(`world.perimeter.${tier}.${part}`, "buildings", [320, 208], [0.5, 0.5]);
 export const aliases = (id) =>
   id.startsWith("unit.")
     ? [id, `unit.shared.${id.split(".")[2]}`]

@@ -26,7 +26,7 @@ test("v06 atlas sizes and new campaign animations match the validated manifest",
 test("Silla's Hwarang-inspired marker keeps the original atlas layout and does not replace battle art", async () => {
   const m = validateManifest(JSON.parse(await readFile("assets/manifest.json", "utf8")));
   const world = m.assets["army.silla"];
-  assert.equal(world.src, "units/v06/silla-silk-hwarang-raised-siege.png");
+  assert.equal(world.src, "units/v06/silla-unified-siege.png");
   assert.deepEqual(world.anchor, [0.5, 0.95]);
   assert.equal(m.assets["unit.silla.sword"].src, "units/v06/silla.png");
   assert.equal(m.assets["unit.silla.spear"].src, "units/v06/silla-spear.png");
@@ -35,4 +35,22 @@ test("Silla's Hwarang-inspired marker keeps the original atlas layout and does n
   assert.equal(png.readUInt32BE(16), 384);
   assert.equal(png.readUInt32BE(20), 480);
   assert.equal(png[25], 6);
+});
+
+test("all four final campaign markers retain the 96px animation contract and separate tactical art", async () => {
+  const m = validateManifest(JSON.parse(await readFile("assets/manifest.json", "utf8")));
+  const names = { goguryeo: "goguryeo-unified-siege.png", baekje: "baekje-unified-siege.png", silla: "silla-unified-siege.png", gaya: "gaya-heavy-iron-final.png" };
+  for (const [f,name] of Object.entries(names)) {
+    const world = m.assets["army."+f];
+    assert.equal(world.src, "units/v06/"+name);
+    assert.deepEqual(world.anchor, [0.5, 0.95]);
+    assert.deepEqual(world.animations.advance.frames, [4,5,6,7,8,9,10,11]);
+    assert.deepEqual(world.animations.siege.frames, [12,13,14,15,16,17,18,19]);
+    assert.equal(world.animations.siege.fps, 8);
+    assert.equal(m.assets["unit."+f+".sword"].src, "units/v06/"+f+".png");
+    const png = await readFile("assets/"+world.src);
+    assert.equal(png.readUInt32BE(16), 384);
+    assert.equal(png.readUInt32BE(20), 480);
+    assert.equal(png[25], 6);
+  }
 });

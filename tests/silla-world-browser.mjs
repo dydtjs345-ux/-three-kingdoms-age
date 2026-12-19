@@ -70,7 +70,7 @@ try {
     return { id: army.id, src: entry.src, states: Object.keys(entry.animations), ready: assets.ready("army.silla"),
       swordSrc: assets.manifest.assets["unit.silla.sword"].src };
   });
-  assert.equal(result.src,"units/v06/silla-silk-hwarang-raised-siege.png");
+  assert.equal(result.src,"units/v06/silla-unified-siege.png");
   assert.equal(result.swordSrc,"units/v06/silla.png");
   assert.deepEqual(result.states,["idle","advance","siege"]);
   assert.ok(result.ready);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "world-grounding-v2-silla-raised-siege",
+  "revision": "world-grounding-v2-four-factions-final",
   "assets": {
     "terrain.grass": {
       "src": "terrain/grass_tile.png",
@@ -266,7 +266,7 @@
       ]
     },
     "army.goguryeo": {
-      "src": "units/v06/goguryeo.png",
+      "src": "units/v06/goguryeo-unified-siege.png",
       "frame": {
         "width": 96,
         "height": 96
@@ -313,7 +313,7 @@
       }
     },
     "army.baekje": {
-      "src": "units/v06/baekje.png",
+      "src": "units/v06/baekje-unified-siege.png",
       "frame": {
         "width": 96,
         "height": 96
@@ -360,7 +360,7 @@
       }
     },
     "army.silla": {
-      "src": "units/v06/silla-silk-hwarang-raised-siege.png",
+      "src": "units/v06/silla-unified-siege.png",
       "frame": {
         "width": 96,
         "height": 96
@@ -407,7 +407,7 @@
       }
     },
     "army.gaya": {
-      "src": "units/v06/gaya.png",
+      "src": "units/v06/gaya-heavy-iron-final.png",
       "frame": {
         "width": 96,
         "height": 96

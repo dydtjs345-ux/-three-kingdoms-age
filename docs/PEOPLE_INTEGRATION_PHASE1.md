@@ -1,0 +1,9 @@
+# 인물 시스템 1차 통합 (읽기 전용)
+
+- Source: `age-of-dynasties-people-lab.zip` / `age-of-dynasties-people-lab(1).zip` SHA256 `845cbc1d86d8a48039158f96b43067fa1b96c19e4beba640bbc7f6042087f557` (identical copies). `traits.mjs` and `character-ai.mjs` are vendored unchanged.
+- Base v0.6 uses the sole authoritative campaign world. Do not initialize a separate lab world, fabricate relatives, or remap land owners by names.
+- `campaignPersonProfile(world,id)` returns detached real campaign IDs, known legal family, direct holdings, recognized trait IDs, and base/projected skill values. The existing personality labels 대담/신중/완고 map to brave/cautious/stubborn when no saved personality trait is known. Unknown traits remain in the save. No world/RNG/treasury mutation. Missing skill data is marked unknown, not invented; a commander DTO is not produced if required fields/stress are missing.
+- The court tab uses this projection. Values after trait modifiers are preview only; they do not modify tax, diplomacy, military decisions or encounter results.
+- Save schema 5 is unchanged. Existing saves preserve map, ownership, characters and custom trait IDs. No automatic migration to a new simulation, no new NPCs or events. Unknown family links stay unknown; no secret lineage is read.
+- Next: authoritative lifecycle/relationship adaptation with directional opinion, state migration and succession, then one transactional encounter command at a time; historical conditions and tactical action mapping must be validated independently. Do not use the people-lab command sandbox as the campaign authority.
+- Run `node --test tests/people-projection.test.js` and `npm test`. Browser UI should be checked in Chromium and WebKit before release; physical iPhone performance remains unmeasured. This branch is a draft integration, not a deployment.

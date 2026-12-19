@@ -238,7 +238,7 @@ test("old v2 orders preserve economy and original command while converting to he
   w.version = 2;
   const money = w.characters[0].treasury,
     copy = deserialize(serialize(w));
-  assert.equal(copy.version, 4);
+  assert.equal(copy.version, 5);
   assert.equal(copy.characters[0].treasury, money);
   assert.equal(copy.armies[0].migratedOrder.remaining, 2);
   assert.equal(copy.armies[0].order.kind, "hex");

@@ -40,9 +40,9 @@ try {
   await p.evaluate(() => window.__game.pauseWorld());
   await settled();
   const initial = await p.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1"),
-      { mapView } = await import("./src/presentation.js?v=0.5.1"),
-      { buildLandscape } = await import("./src/graphics/world-art.js?v=0.5.1");
+    const { assets } = await import("./src/resources.js?v=0.6.0"),
+      { mapView } = await import("./src/presentation.js?v=0.6.0"),
+      { buildLandscape } = await import("./src/graphics/world-art.js?v=0.6.0");
     const w = window.__game.world,
       before = JSON.stringify(w),
       v = mapView(w),
@@ -91,7 +91,7 @@ try {
     };
   });
   assert.ok(initial.unchanged && initial.noPeacetimeMarkers);
-  assert.equal(initial.schema, 4);
+  assert.equal(initial.schema, 5);
   assert.equal(initial.distinctSoldiers, 6);
   assert.equal(initial.treeVariants, 6);
   assert.equal(initial.atlasSources, 1);
@@ -111,7 +111,7 @@ try {
       labeled: sites.filter(o => o.label).length,
       capital: sites.find(o => o.id === "gungnae") };
   });
-  assert.equal(overview.total, 132);
+  assert.equal(overview.total, 200);
   assert.ok(overview.compact >= 110 && overview.labeled <= 15);
   assert.ok(overview.capital && !overview.capital.compact && overview.capital.label);
   await p.screenshot({ scale: "css", path: `artifacts/${engine.name()}-village-overview.png` });
@@ -146,11 +146,11 @@ try {
   await p.waitForTimeout(200);
   assert.equal(await p.evaluate(() => window.__game.map.debug.frames), frames);
   checks.push(
-    "132-settlement camera sweep, bounded caches, viewport/zoom culling and no idle redraw loop",
+    "200-settlement camera sweep, bounded caches, viewport/zoom culling and no idle redraw loop",
   );
   // Real muster command produces the representative; reserves never get sprites.
   const army = await p.evaluate(async () => {
-    const { muster } = await import("./src/forces.js?v=0.5.1"),
+    const { muster } = await import("./src/forces.js?v=0.6.0"),
       w = window.__game.world,
       s = w.settlements.find((s) => s.owner === w.player && s.manpower >= 50);
     const result = muster(w, w.player, {
@@ -242,7 +242,7 @@ try {
   assert.equal(await fallback.evaluate(() => window.__game.world.turn), 1);
   const missing = await fallback.evaluate(async () => {
     const { worldFallbackStats } = await import(
-      "./src/graphics/world-fallback.js?v=0.5.1"
+      "./src/graphics/world-fallback.js?v=0.6.0"
     );
     return worldFallbackStats();
   });

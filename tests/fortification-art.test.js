@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { defenseTier, perimeterBounds } from "../src/graphics/defenses.js?v=0.5.1";
-import { validateManifest } from "../src/graphics/asset-schema.js?v=0.5.1";
+import { defenseTier, perimeterBounds } from "../src/graphics/defenses.js?v=0.6.0";
+import { validateManifest } from "../src/graphics/asset-schema.js?v=0.6.0";
 test("layered fortification geometry encloses the 256x160 town footprint", () => {
   const a=perimeterBounds(160,104,256,160);
   assert.equal(a.x,0); assert.ok(Math.abs(a.y+9.6)<1e-6); assert.equal(a.width,320); assert.equal(a.height,208);

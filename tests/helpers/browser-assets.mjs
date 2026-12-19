@@ -5,7 +5,7 @@ export async function waitForAssets(
   { ready = [], failuresAtLeast = 0 } = {},
 ) {
   const manager = await page.evaluateHandle(async () => {
-    const { assets } = await import("./src/resources.js?v=0.5.1");
+    const { assets } = await import("./src/resources.js?v=0.6.0");
     return assets;
   });
   try {

@@ -20,7 +20,7 @@ const base = (process.env.TEST_URL || "http://127.0.0.1:3000").replace(
   /\/$/,
   "",
 );
-const old = createWorld();
+const old = createWorld("r0",400,{expanded:false});
 for (let i = 0; i < 6; i++)
   for (let j = i + 1; j < 6; j++)
     old.wars[[FACTIONS[i].id, FACTIONS[j].id].sort().join(":")] = true;
@@ -156,7 +156,7 @@ try {
   await p.locator("#modal").waitFor({ state: "hidden" });
   assert.equal(
     await p.evaluate(async () => {
-      const { readCampaignBackup } = await import("./src/save.js?v=0.5.1");
+      const { readCampaignBackup } = await import("./src/save.js?v=0.6.0");
       return (await readCampaignBackup()) === window.__expectedBackup;
     }),
     true,

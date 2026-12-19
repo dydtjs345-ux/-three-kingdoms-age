@@ -1,17 +1,53 @@
-import { nearestLand, tile } from "./hex.js?v=0.5.1";
-import { migrateHexOrders } from "./hex-movement.js?v=0.5.1";
-import { initializeTerritory, validateTerritory } from "./territory.js?v=0.5.1";
-import { applyGeography } from "./geography.js?v=0.5.1";
-import { normalizeMarch, marchPosition } from "./movement.js?v=0.5.1";
-import { createWorld, allUnits } from "./world.js?v=0.5.1";
-import { foundationFields, slotCapacity } from "./settlements.js?v=0.5.1";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.5.1";
+import { initializeHierarchy, validateHierarchy } from "./hierarchy.js?v=0.6.0";
+import { nearestLand, tile } from "./hex.js?v=0.6.0";
+import { migrateHexOrders } from "./hex-movement.js?v=0.6.0";
+import { initializeTerritory, validateTerritory } from "./territory.js?v=0.6.0";
+import { applyGeography } from "./geography.js?v=0.6.0";
+import { normalizeMarch, marchPosition } from "./movement.js?v=0.6.0";
+import { createWorld, allUnits } from "./world.js?v=0.6.0";
+import { foundationFields, slotCapacity } from "./settlements.js?v=0.6.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.6.0";
 export const SAVE_KEY = "age-of-dynasties-v1";
 export const serialize = (w) => JSON.stringify(w);
+// Table encoding removes repeated tile keys in browser storage; exports stay plain JSON.
+export function storageSerialize(w) {
+  if (!w.tiles?.length) return serialize(w);
+  const keys = [...new Set(w.tiles.flatMap((t) => Object.keys(t)))];
+  const stored = {};
+  for (const [k, v] of Object.entries(w))
+    stored[k] = k === "tiles" ? { tableEncoded: true } : v;
+  stored.tileTable = {
+    keys,
+    rows: w.tiles.map((t) => keys.map((k) => t[k] ?? null)),
+  };
+  return JSON.stringify(stored);
+}
+function unpackStorage(w) {
+  if (w.tileTable) {
+    const { keys, rows } = w.tileTable;
+    if (
+      !Array.isArray(keys) ||
+      !Array.isArray(rows) ||
+      keys.some((k) => ["__proto__", "constructor", "prototype"].includes(k))
+    )
+      throw Error("손상된 타일 표");
+    const tiles = rows.map((row) =>
+      Object.fromEntries(keys.map((k, i) => [k, row[i]])),
+    );
+    // Restore the original world key order too: legacy export comparisons use JSON strings.
+    const restored = {};
+    for (const [k, v] of Object.entries(w)) {
+      if (k !== "tileTable") restored[k] = k === "tiles" ? tiles : v;
+    }
+    if (!restored.tiles) restored.tiles = tiles;
+    return restored;
+  }
+  return w;
+}
 export function migrate(w) {
   const oldVersion = w.version;
   if (oldVersion >= 3) return w;
-  const base = createWorld(w.player);
+  const base = createWorld(w.player, 400, { expanded: false });
   w.treaties ??= {};
   w.regions = base.regions;
   w.dynasties = base.dynasties;
@@ -94,9 +130,9 @@ export function migrate(w) {
   return w;
 }
 export function deserialize(raw) {
-  const w = JSON.parse(raw);
+  const w = unpackStorage(JSON.parse(raw));
   if (
-    ![1, 2, 3, 4].includes(w.version) ||
+    ![1, 2, 3, 4, 5].includes(w.version) ||
     !Array.isArray(w.settlements) ||
     !Number.isFinite(w.rng) ||
     w.settlements.some((s) => !Array.isArray(s.slots) || s.slots.length < 4)
@@ -142,11 +178,13 @@ export function deserialize(raw) {
   const ids = allUnits(w).map((u) => u.id);
   if (new Set(ids).size !== ids.length)
     throw Error("병력 ID가 중복된 저장 파일");
+  initializeHierarchy(w);
+  validateHierarchy(w);
   return w;
 }
-export function save(w, storage = localStorage) {
+export function save(w, storage = localStorage, backedUp = false) {
   const previous = storage.getItem(SAVE_KEY);
-  if (previous) {
+  if (previous && !backedUp) {
     let old;
     try {
       old = JSON.parse(previous);
@@ -154,6 +192,16 @@ export function save(w, storage = localStorage) {
       if (!storage.getItem(`${SAVE_KEY}-unreadable-backup`))
         storage.setItem(`${SAVE_KEY}-unreadable-backup`, previous);
     }
+    if (old?.version < 5 && globalThis.indexedDB) {
+      return campaignBackup("readwrite", (store) =>
+        store.put(previous, "before-v5-upgrade"),
+      ).then(() => save(w, storage, true));
+    }
+    if (old?.version < 5 && !storage.getItem(`${SAVE_KEY}-pre-v5`))
+      storage.setItem(
+        `${SAVE_KEY}-pre-v5`,
+        storageSerialize(unpackStorage(JSON.parse(previous))),
+      );
     if (old?.version < 4 && !storage.getItem(`${SAVE_KEY}-pre-v4`))
       storage.setItem(`${SAVE_KEY}-pre-v4`, previous);
     if (old?.version < 3 && !storage.getItem(`${SAVE_KEY}-pre-v3`))
@@ -161,7 +209,7 @@ export function save(w, storage = localStorage) {
     if (old?.version === 1 && !storage.getItem(`${SAVE_KEY}-backup`))
       storage.setItem(`${SAVE_KEY}-backup`, previous);
   }
-  storage.setItem(SAVE_KEY, serialize(w));
+  storage.setItem(SAVE_KEY, storageSerialize(w));
 }
 export function load(storage = localStorage) {
   const raw = storage.getItem(SAVE_KEY);
@@ -214,4 +262,10 @@ export async function readCampaignBackup(storage = localStorage) {
       )) || storage.getItem(`${SAVE_KEY}-before-new-campaign`)
     );
   return storage.getItem(`${SAVE_KEY}-before-new-campaign`);
+}
+
+export async function readUpgradeBackup() {
+  return globalThis.indexedDB
+    ? campaignBackup("readonly", (store) => store.get("before-v5-upgrade"))
+    : localStorage.getItem(`${SAVE_KEY}-pre-v5`);
 }

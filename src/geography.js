@@ -1,9 +1,9 @@
-import { COAST } from "./map-data.js?v=0.5.1";
+import { COAST, ISLAND_COASTS } from "./map-data.js?v=0.6.0";
 // Approximate settlement locations; political territories remain alternate-history gameplay.
-export const MAP_W = 4800,
-  MAP_H = 4032;
-export const GEO_SCALE_X = MAP_W / 19,
-  GEO_SCALE_Y = MAP_H / 14.7;
+export const MAP_W = 5808,
+  MAP_H = 4550;
+export const GEO_SCALE_X = 4800 / 19,
+  GEO_SCALE_Y = 4032 / 14.7;
 export const unproject = ([x, y]) => [
   115.5 + x / GEO_SCALE_X,
   47.5 - y / GEO_SCALE_Y,
@@ -12,7 +12,9 @@ export const project = ([lon, lat]) => [
   (lon - 115.5) * GEO_SCALE_X,
   (47.5 - lat) * GEO_SCALE_Y,
 ];
-const LAND = COAST.map(project);
+export const LAND_POLYGONS = [COAST, ...ISLAND_COASTS].map((p) =>
+  p.map(project),
+);
 export const LOCATIONS = {
   gungnae: [126.18, 41.13],
   hwando: [126.14, 41.19],
@@ -55,17 +57,19 @@ export const CAPITALS = [
   "gimhae",
   "longcheng",
   "buyeo",
+  "site:yamato",
 ];
 export function landContains(x, y) {
-  const p = LAND;
-  let inside = false;
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i],
-      [c, d] = p[j];
-    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a)
-      inside = !inside;
-  }
-  return inside;
+  return LAND_POLYGONS.some((p) => {
+    let inside = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [a, b] = p[i],
+        [c, d] = p[j];
+      if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a)
+        inside = !inside;
+    }
+    return inside;
+  });
 }
 export function applyGeography(w) {
   for (const s of w.settlements) {
@@ -74,8 +78,8 @@ export function applyGeography(w) {
     const [x, y] = project(xy),
       o = OFFSET[s.id] || [0, 0];
     s.geo = [...xy];
-    s.x = x + o[0] * (MAP_W / 1235);
-    s.y = y + o[1] * (MAP_H / 1029);
+    s.x = x + o[0] * (4800 / 1235);
+    s.y = y + o[1] * (4032 / 1029);
     delete s.cartographicOffset;
     if (!landContains(s.x, s.y)) {
       const origin = { x: s.x, y: s.y };

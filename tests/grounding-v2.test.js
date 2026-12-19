@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { validateManifest, animationFrame } from "../src/graphics/asset-schema.js?v=0.5.1";
+import { validateManifest, animationFrame } from "../src/graphics/asset-schema.js?v=0.6.0";
 test("v06 atlas sizes and new campaign animations match the validated manifest", async () => {
   const m=validateManifest(JSON.parse(await readFile("assets/manifest.json","utf8")));
   for (const [id,e] of Object.entries(m.assets)) {

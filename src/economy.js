@@ -1,20 +1,20 @@
-import { tile } from "./hex.js?v=0.5.1";
-import { estateResources, buildSite } from "./territory.js?v=0.5.1";
-import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.5.1";
-import { commander, atWar } from "./characters.js?v=0.5.1";
+import { tile } from "./hex.js?v=0.6.0";
+import { estateResources, buildSite } from "./territory.js?v=0.6.0";
+import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.6.0";
+import { commander, atWar } from "./characters.js?v=0.6.0";
 import {
   armyAt,
   availablePopulation,
   ownerFaction,
   canManage,
-} from "./world.js?v=0.5.1";
-import { militaryUpkeep } from "./forces.js?v=0.5.1";
+} from "./world.js?v=0.6.0";
+import { militaryUpkeep } from "./forces.js?v=0.6.0";
 import {
   slotCapacity,
   estateBuildings,
   buildingAt,
   putBuilding,
-} from "./settlements.js?v=0.5.1";
+} from "./settlements.js?v=0.6.0";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
   w.settlements.some(
@@ -188,7 +188,16 @@ export function economyTurn(w) {
           2,
     );
     const production = {
-      grain: Math.floor(35 * seasonal * labor * (f.farm || 1)),
+      grain: Math.floor(
+        35 *
+          seasonal *
+          labor *
+          (f.farm || 1) *
+          (w.worldEdition === "expanded-400-v1"
+            ? Math.max(0.5, s.population / 4000) *
+              (s.natural.includes("grain") ? 1.2 : 0.6)
+            : 1),
+      ),
     };
     for (const b of estateBuildings(s)) {
       if (!b) continue;
@@ -202,6 +211,10 @@ export function economyTurn(w) {
         s.stock[d.input] -= need;
       }
       let amount = d.amount * b.level;
+      if (w.worldEdition === "expanded-400-v1")
+        amount *=
+          Math.min(1.5, Math.max(0.5, s.population / 4000)) *
+          (1 + (s.development?.stage || 0) * 0.05);
       if (d.produces === "grain") amount *= seasonal * labor * (f.farm || 1);
       if (output === "iron") amount *= f.iron || 1;
       if (output === "horses") amount *= f.horses || 1;
@@ -217,11 +230,14 @@ export function economyTurn(w) {
       administrator = commander(w, s.administrator);
     s.economy.tax = tax;
     s.economy.food = production.grain || 0;
+    const localBudget =
+      w.worldEdition === "expanded-400-v1" ? Math.floor(tax * 0.1) : 0;
+    s.treasury = (s.treasury || 0) + localBudget;
     if (administrator && administrator.id !== c.id) {
       const salary = Math.floor(tax * 0.25);
       administrator.treasury += salary;
-      c.treasury += tax - salary;
-    } else c.treasury += tax;
+      c.treasury += tax - salary - localBudget;
+    } else c.treasury += tax - localBudget;
     if (s.queue && --s.queue.remaining <= 0) {
       const q = s.queue;
       if (q.kind === "fort") {
@@ -317,4 +333,20 @@ export function economyTurn(w) {
 
 function settlementHome(w, id) {
   return w.settlements.find((s) => s.id === id);
+}
+
+// Positive: personal money -> estate budget; negative: estate -> personal.
+export function transferEstateFunds(w, actor, id, amount) {
+  const s = w.settlements.find((s) => s.id === id),
+    c = commander(w, actor);
+  if (
+    !canManage(w, actor, s) ||
+    !Number.isInteger(amount) ||
+    !amount ||
+    (amount > 0 ? c.treasury < amount : (s.treasury || 0) < -amount)
+  )
+    return fail("관리 권한 또는 이체 금액이 부족합니다.");
+  c.treasury -= amount;
+  s.treasury = (s.treasury || 0) + amount;
+  return { ok: true };
 }

@@ -1,13 +1,13 @@
-import { tile } from "./hex.js?v=0.5.1";
-import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.5.1";
-import { syncTerritory } from "./territory.js?v=0.5.1";
+import { tile } from "./hex.js?v=0.6.0";
+import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.6.0";
+import { syncTerritory } from "./territory.js?v=0.6.0";
 import {
   commander,
   atWar,
   relation,
   succession,
   allied,
-} from "./characters.js?v=0.5.1";
+} from "./characters.js?v=0.6.0";
 import {
   army,
   settlement,
@@ -16,14 +16,14 @@ import {
   sameRealm,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.5.1";
-import { economyTurn, build, fail } from "./economy.js?v=0.5.1";
-import { recruitmentTurn } from "./recruitment.js?v=0.5.1";
-import { marchPlan } from "./orders.js?v=0.5.1";
-import { createBattle } from "./battle.js?v=0.5.1";
-import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.5.1";
-import { settlementsTurn } from "./settlements.js?v=0.5.1";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.5.1";
+} from "./world.js?v=0.6.0";
+import { economyTurn, build, fail } from "./economy.js?v=0.6.0";
+import { recruitmentTurn } from "./recruitment.js?v=0.6.0";
+import { marchPlan } from "./orders.js?v=0.6.0";
+import { createBattle } from "./battle.js?v=0.6.0";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.6.0";
+import { settlementsTurn } from "./settlements.js?v=0.6.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.6.0";
 export function move(w, owner, armyId, to) {
   const plan = marchPlan(w, owner, armyId, to);
   if (!plan.ok) return plan;
@@ -35,6 +35,7 @@ export function capture(w, s, owner) {
   const previous = s.owner;
   s.owner = owner;
   s.administrator = owner;
+  if(w.hierarchyRevision) s.castellanId=owner;
   for (const key of ["reserve", "garrison"]) {
     const kept = [];
     for (const u of s.forces[key]) {

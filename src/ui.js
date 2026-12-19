@@ -1,7 +1,18 @@
-import { tile } from "./hex.js?v=0.5.1";
-import { tilePanel } from "./tile-ui.js?v=0.5.1";
-import { TERRAIN_NAMES, placeName, syncTerritory } from "./territory.js?v=0.5.1";
-import { estateBuildings, buildingAt } from "./settlements.js?v=0.5.1";
+import {
+  canGovernNation,
+  sovereign,
+  canAppointAdministrator,
+  appointAdministrator,
+} from "./hierarchy.js?v=0.6.0";
+import { villageSnapshot } from "./integration.js?v=0.6.0";
+import { tile } from "./hex.js?v=0.6.0";
+import { tilePanel } from "./tile-ui.js?v=0.6.0";
+import {
+  TERRAIN_NAMES,
+  placeName,
+  syncTerritory,
+} from "./territory.js?v=0.6.0";
+import { estateBuildings, buildingAt } from "./settlements.js?v=0.6.0";
 import {
   FACTIONS,
   faction,
@@ -10,14 +21,14 @@ import {
   RESOURCE_NAMES,
   RESOURCES,
   PRICE,
-} from "./data.js?v=0.5.1";
+} from "./data.js?v=0.6.0";
 import {
   createWorld,
   settlement,
   army,
   ownerFaction,
   strength,
-} from "./world.js?v=0.5.1";
+} from "./world.js?v=0.6.0";
 import {
   commander,
   stars,
@@ -25,30 +36,36 @@ import {
   atWar,
   allied,
   treaty,
-} from "./characters.js?v=0.5.1";
+} from "./characters.js?v=0.6.0";
 import {
   build,
   demolish,
   fortify,
   trade,
   incomePreview,
+  transferEstateFunds,
   upkeep,
-} from "./economy.js?v=0.5.1";
+} from "./economy.js?v=0.6.0";
 import {
   recruit,
   hireMercenary,
   replenish,
   disband,
-} from "./recruitment.js?v=0.5.1";
+} from "./recruitment.js?v=0.6.0";
 import {
   assignCommander,
   detach,
   mergeArmies,
   cancelMarch,
   marchPlan,
-} from "./orders.js?v=0.5.1";
-import { nextTurn, move, findEngagement } from "./campaign.js?v=0.5.1";
-import { stepBattle, finishBattle, applyBattle, STEP } from "./battle.js?v=0.5.1";
+} from "./orders.js?v=0.6.0";
+import { nextTurn, move, findEngagement } from "./campaign.js?v=0.6.0";
+import {
+  stepBattle,
+  finishBattle,
+  applyBattle,
+  STEP,
+} from "./battle.js?v=0.6.0";
 import {
   save,
   load,
@@ -56,22 +73,27 @@ import {
   deserialize,
   backupBeforeNewCampaign,
   readCampaignBackup,
-} from "./save.js?v=0.5.1";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.5.1";
-import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.5.1";
-import { mapView, battleView } from "./presentation.js?v=0.5.1";
-import { assets, initializeAssets, paintUIAssets } from "./resources.js?v=0.5.1";
-import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.5.1";
-import { canManage } from "./world.js?v=0.5.1";
-import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.5.1";
-import { territoryForces, musterForm } from "./military-ui.js?v=0.5.1";
+  readUpgradeBackup,
+} from "./save.js?v=0.6.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.6.0";
+import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.6.0";
+import { mapView, battleView } from "./presentation.js?v=0.6.0";
+import {
+  assets,
+  initializeAssets,
+  paintUIAssets,
+} from "./resources.js?v=0.6.0";
+import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.6.0";
+import { canManage } from "./world.js?v=0.6.0";
+import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.6.0";
+import { territoryForces, musterForm } from "./military-ui.js?v=0.6.0";
 import {
   promoteSettlement,
   investSettlement,
   DEVELOPMENT,
   SETTLEMENT_TYPES,
   OFFICE_TYPES,
-} from "./settlements.js?v=0.5.1";
+} from "./settlements.js?v=0.6.0";
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),
@@ -153,12 +175,12 @@ function toast(msg) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => $("toast").classList.remove("show"), 3500);
 }
-function persist() {
+async function persist() {
   // Merely opening/closing the start screen must not overwrite an old save.
   if (!campaignActive) return;
   try {
     world.view = { selected, mode: map.mode };
-    save(world);
+    await save(world);
   } catch {
     toast(
       "브라우저 저장 공간을 사용할 수 없습니다. 파일 내보내기를 이용하세요.",
@@ -330,7 +352,8 @@ function refresh() {
     .querySelectorAll("[data-mode]")
     .forEach((b) => b.classList.toggle("active", b.dataset.mode === map.mode));
   $("modeHint").textContent = {
-    political: "굵게: 국가 · 중간: 지방/영지 · 가늘게: 육각 타일",
+    political:
+      "국가 경계 · 영지 모드에서 지방/성 경계 · 확대하면 소속 마을 표시",
     holdings: "영지별 관리자 · 금색: 소유/관리 영지",
     resources: "산지 표시는 건설 권한 · 수입은 권한 미해제",
     terrain: "실제 해안선 · 산맥/하천은 개략 배치",
@@ -379,10 +402,55 @@ function refresh() {
   map.update(selected);
   paintUIAssets();
 }
+function hierarchyPanel(s) {
+  const p = world.regions.find((p) => p.id === s.regionId),
+    f = faction(ownerFaction(world, s.owner));
+  const cities = world.settlements.filter((t) => t.regionId === s.regionId);
+  return `<div class="world-summary"><b>${f.name} → ${p?.name || s.regionId} → ${s.name}</b><br>
+    지방 통치관: ${commander(world, p?.governor)?.name || "없음"} · 성주: ${commander(world, s.castellanId)?.name || "없음"}<br>
+    소유자: ${commander(world, s.owner)?.name} · 관리자: ${commander(world, s.administrator)?.name}<br>
+    민심 ${s.satisfaction} · 개발도 ${s.development.stage} · 특산품 ${(s.specialties || []).map((r) => RESOURCE_NAMES[r]).join(" / ") || "없음"}<br>
+    지방 인구 ${fmt(cities.reduce((n, t) => n + t.population, 0))} · 지방 가용 인구 ${fmt(cities.reduce((n, t) => n + t.manpower, 0))}</div>
+    ${
+      canAppointAdministrator(world, world.player, s.id)
+        ? `<label class="build-site">관리자 임명<select id="officialTarget">${world.characters
+            .filter(
+              (c) =>
+                c.alive &&
+                c.faction === f.id &&
+                (c.liege === world.player ||
+                  c.id === world.player ||
+                  c.id === s.administrator),
+            )
+            .map(
+              (c) =>
+                `<option value="${c.id}" ${c.id === s.administrator ? "selected" : ""}>${c.name}</option>`,
+            )
+            .join(
+              "",
+            )}</select></label><button data-action="appointOfficial">임명 · 소유권 유지</button>`
+        : ""
+    }
+    <p class="rule-note">영지 금고 ${fmt(s.treasury || 0)}금 · 월 세입의 10% 적립 (확장 캠페인). 개인 재산과 별도입니다.</p>
+    <details><summary>지방 관할 성·도시 ${cities.length}개</summary><div class="estate-list">${cities.map((t) => `<button data-action="tileEstate" data-estate="${t.id}">${t.name}</button>`).join("")}</div></details>
+    <details><summary>소속 마을 ${(s.villageIds || []).length}개 · 가상 취락</summary><p class="rule-note">인구·물자는 영지 총계의 배분값이며 중복 합산하지 않습니다. 마을의 건설·모집은 부모 성에서 관리합니다.</p>
+    ${(s.villageIds || [])
+      .map((id) => {
+        const v = villageSnapshot(world, id);
+        return `<p class="rule-note">${v.name}<br>인구 ${fmt(v.population)} · 가용 ${v.manpower} · 곡물 ${v.stock.grain} · 철 ${v.stock.iron} · 목재 ${v.stock.timber} · 민심 ${v.satisfaction}</p>`;
+      })
+      .join("")}</details>
+    <p class="rule-note">${s.history.note} · 경계/정치 소속: 역사적 추정. 작위·관직·소유권은 별개입니다.</p>`;
+}
 function estatePanel(s, own) {
   if (constructionTileId && tile(world, constructionTileId)?.estateId !== s.id)
     constructionTileId = null;
-  return `<div class="stats-grid"><div class="stat"><small>영지 인구</small><b>${fmt(s.population)}</b></div><div class="stat"><small>가용 인구</small><b>${fmt(s.manpower)}</b><em>10% 한도</em></div><div class="stat"><small>월 세입</small><b>${incomePreview(world, s)}</b><em>금</em></div><div class="stat"><small>군량 비축</small><b>${fmt(s.stock.grain)}</b></div></div>
+  return (
+    hierarchyPanel(s) +
+    (own
+      ? `<div class="buttons"><button data-action="fundEstate" data-amount="100">개인 → 영지 100금</button><button data-action="fundEstate" data-amount="-100">영지 → 개인 100금</button></div>`
+      : "") +
+    `<div class="stats-grid"><div class="stat"><small>영지 인구</small><b>${fmt(s.population)}</b></div><div class="stat"><small>가용 인구</small><b>${fmt(s.manpower)}</b><em>10% 한도</em></div><div class="stat"><small>월 세입</small><b>${incomePreview(world, s)}</b><em>금</em></div><div class="stat"><small>군량 비축</small><b>${fmt(s.stock.grain)}</b></div></div>
  ${
    own && world.territory
      ? `<label class="build-site">건설 위치<select id="buildSiteSelect"><option value="">조건에 맞는 영지 타일 자동 선택</option>${s.tileIds
@@ -406,7 +474,8 @@ function estatePanel(s, own) {
        `<div>${RESOURCE_NAMES[r]}<b>${fmt(s.stock[r])}${s.production?.[r] ? ` <small>+${s.production[r]}</small>` : ""}</b></div>`,
    )
    .join("")}</div>
- ${own ? '<button class="wide" data-action="trade">물자 교역 ↗</button>' : '<p class="rule-note">다른 영주의 영지는 직접 관리할 수 없습니다. 봉신의 자원도 개인 소유로 취급하지 않습니다.</p>'}<p class="rule-note">봄·겨울에는 수확량이 줄고, 가을에 증가합니다. 훈련 중인 병사도 유지비를 받습니다.</p>`;
+ ${own ? '<button class="wide" data-action="trade">물자 교역 ↗</button>' : '<p class="rule-note">다른 영주의 영지는 직접 관리할 수 없습니다. 봉신의 자원도 개인 소유로 취급하지 않습니다.</p>'}<p class="rule-note">봄·겨울에는 수확량이 줄고, 가을에 증가합니다. 훈련 중인 병사도 유지비를 받습니다.</p>`
+  );
 }
 function recruitPanel(s, own, c) {
   if (!own)
@@ -467,13 +536,11 @@ function armyOverview() {
   return `<div class="world-summary"><b>직속 군대 ${armies.length}개 · ${armies.reduce((n, a) => n + strength(a), 0)}명</b><br>군대 선택 → 지도 목적지 지정 · 선택 부대 분리/합류</div><div class="estate-list">${armies.map((a) => `<button data-action="selectArmy" data-army="${a.id}">⚑ ${settlement(world, a.location).name} ${strength(a)}명</button>`).join("")}</div><div class="section-tools"><button data-action="demobilize">소집 향병 전체 해산</button></div>`;
 }
 function diplomacyPanel(c) {
-  return `<div class="world-summary">전쟁: 적 목적지 진입 가능 · 동맹: 상호 영지 통과<br>휴전: 6개월 재선전포고 금지 · 동맹은 관계 +20 이상과 평화 필요<br>선물/동맹 사절: 200금 · 휴전 조건: 상대 관계 0 이상</div>${FACTIONS.filter(
+  return `<div class="world-summary">${canGovernNation(world, c.id, c.faction) ? "국가 외교 권한 보유" : "일반 영주: 개인 선물만 가능, 국가 동맹·전쟁·휴전 권한 없음"}<br>${world.historicalContext?.note || "기존 캠페인 외교 상태 보존"}<br>전쟁: 적 목적지 진입 가능 · 동맹: 상호 영지 통과<br>휴전: 6개월 재선전포고 금지 · 동맹은 관계 +20 이상과 평화 필요<br>선물/동맹 사절: 200금 · 휴전 조건: 상대 관계 0 이상</div>${FACTIONS.filter(
     (f) => f.id !== c.faction,
   )
     .map((f) => {
-      const o = world.characters.find(
-        (x) => x.alive && x.faction === f.id && !x.liege,
-      );
+      const o = world.characters.find((x) => x.id === sovereign(world, f.id));
       if (!o) return "";
       const t = treaty(world, c.faction, f.id),
         war = atWar(world, c.faction, f.id),
@@ -484,14 +551,14 @@ function diplomacyPanel(c) {
             : t?.kind === "truce" && t.until > world.turn
               ? `휴전 ${t.until - world.turn}개월`
               : "평화";
-      return `<article class="character-card"><b style="color:${f.color}">${f.name} · ${o.name}</b><span class="diplo-state">${status}</span><p>상대 관계 ${world.relations[`${o.id}>${c.id}`] || 0} · 전통 ${f.name}</p><div class="buttons"><button data-action="gift" data-to="${o.id}">관계 개선 · 200금</button><button data-action="truce" data-to="${o.id}">휴전</button><button data-action="alliance" data-to="${o.id}">동맹 · 200금</button><button data-action="war" data-to="${o.id}" class="danger">선전포고</button></div></article>`;
+      return `<article class="character-card"><b style="color:${f.color}">${f.name} · ${o.name}</b><span class="diplo-state">${status}</span><p>상대 관계 ${world.relations[`${o.id}>${c.id}`] || 0} · 전통 ${f.name}</p><div class="buttons"><button data-action="gift" data-to="${o.id}">관계 개선 · 200금</button><button data-action="truce" ${canGovernNation(world, c.id, c.faction) ? "" : "disabled"} data-to="${o.id}">휴전</button><button data-action="alliance" ${canGovernNation(world, c.id, c.faction) ? "" : "disabled"} data-to="${o.id}">동맹 · 200금</button><button data-action="war" ${canGovernNation(world, c.id, c.faction) ? "" : "disabled"} data-to="${o.id}" class="danger">선전포고</button></div></article>`;
     })
     .join(
       "",
     )}<p class="rule-note">AI도 같은 비용과 수락 조건을 사용합니다. 동맹은 통행권이며 자동 참전·군대 공동 지휘는 아직 지원하지 않습니다.</p>`;
 }
 function recordsPanel() {
-  return `<div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v1/v2/v3→v4 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${world.log.map((l) => `<div class="log-entry">${l}</div>`).join("")}`;
+  return `<button class="wide" data-action="exportUpgrade">v5 이전 원본 저장 내보내기</button><div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v1–v4→v5 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${world.log.map((l) => `<div class="log-entry">${l}</div>`).join("")}`;
 }
 
 function courtPanel(c) {
@@ -522,7 +589,7 @@ function openStart() {
       : "";
   modal(
     "왕조의 첫 장을 쓰다",
-    `${resume}<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">새 캠페인 · 서기400년, 군단과 이동 명령0개.<br>병력을 훈련해도 직접 동원할 때까지 영지 내부에 머뭅니다.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option></select></label><div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">132개 거점 · 네 신분 · 평화로운 영지 성장 · 완전 자동전투<br>현재 군사AI의 모집·동원·행군·침공·선전포고는 중단되어 있습니다. 내정AI와 경제·인구는 진행합니다.<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
+    `${resume}<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">새 캠페인 · 서기400년, 군단과 이동 명령0개.<br>병력을 훈련해도 직접 동원할 때까지 영지 내부에 머뭅니다.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option></select></label><div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北", "倭"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들", "서부 열도의 연합 세력"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">50개 지방 · 200개 성·도시 관할 · 소속 마을 1,000개 · 네 신분 · 평화로운 영지 성장 · 완전 자동전투<br>현재 군사AI의 모집·동원·행군·침공·선전포고는 중단되어 있습니다. 내정AI와 경제·인구는 진행합니다.<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
   );
   if (!campaignActive)
     $("modalContent").querySelector('[data-action="close"]').disabled = true;
@@ -559,6 +626,18 @@ document.addEventListener("click", async (e) => {
     s = settlement(world, selected),
     owner = world.player;
   switch (d.action) {
+    case "fundEstate":
+      action(
+        transferEstateFunds(world, owner, selected, Number(d.amount)),
+        "영지 금고와 개인 재산 사이에 이체했습니다.",
+      );
+      break;
+    case "appointOfficial":
+      action(
+        appointAdministrator(world, owner, selected, $("officialTarget").value),
+        "관리자를 임명했습니다.",
+      );
+      break;
     case "invest":
       action(
         investSettlement(world, owner, selected),
@@ -679,16 +758,23 @@ document.addEventListener("click", async (e) => {
       startingCampaign = false;
       break;
     }
+    case "exportUpgrade":
     case "exportPrevious": {
       try {
-        const raw = await readCampaignBackup();
+        const raw =
+          d.action === "exportUpgrade"
+            ? await readUpgradeBackup()
+            : await readCampaignBackup();
         if (!raw) return toast("이전 캠페인 백업이 없습니다.");
         const url = URL.createObjectURL(
           new Blob([raw], { type: "application/json" }),
         );
         const link = document.createElement("a");
         link.href = url;
-        link.download = "dynasties-before-new-campaign.json";
+        link.download =
+          d.action === "exportUpgrade"
+            ? "dynasties-before-v5.json"
+            : "dynasties-before-new-campaign.json";
         link.click();
         URL.revokeObjectURL(url);
       } catch {

@@ -1,3 +1,4 @@
+import { TacticalEngine } from "./tactical/runtime.js?v=0.5.1";
 import { reachableHexes } from "./hex-movement.js?v=0.5.1";
 // Read-only boundary: rule-derived values are computed here, never by a renderer.
 import { ownerFaction, strength } from "./world.js?v=0.5.1";
@@ -109,9 +110,38 @@ export function battleView(b) {
   previousFinished = b.finished;
   return (previousView = {
     id: b.id,
+    finished: b.finished,
+    tactical: b.tactical ? tacticalView(b) : null,
     time: b.time,
     terrain: b.terrain,
     sides: b.sides.map((s) => ({ faction: s.faction })),
     units: b.units.map((u) => ({ ...u, merc: u.merc ? { ...u.merc } : null })),
   });
+}
+
+const tacticalRigs = new WeakMap();
+function tacticalView(b) {
+  // Reuse the original static rig, but return detached dynamic display records.
+  let rig = tacticalRigs.get(b);
+  if (!rig) {
+    rig = TacticalEngine.restore(b.tactical).actors;
+    tacticalRigs.set(b, rig);
+  }
+  const formations = structuredClone(b.tactical.formations).map((f) => ({
+    ...f,
+    units: [],
+  }));
+  for (let i = 0; i < rig.length; i++) {
+    const actor = TacticalEngine.displayActor(
+      rig[i],
+      b.tactical.actors[i],
+      b.tactical.actorFormat,
+    );
+    formations[actor.formation].units.push(actor);
+  }
+  return {
+    time: b.time,
+    formations,
+    effects: structuredClone(b.tactical.fields.effects),
+  };
 }

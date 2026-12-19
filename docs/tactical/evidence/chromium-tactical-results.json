@@ -1,0 +1,34 @@
+{
+  "results": [
+    {
+      "width": 390,
+      "height": 844,
+      "dpr": 3,
+      "passed": true,
+      "originalAssets": [
+        "/assets/tactical/sasha/units.json",
+        "/assets/tactical/sasha/fx.json",
+        "/assets/tactical/sasha/units-goguryeo.png",
+        "/assets/tactical/sasha/units-baekje.png",
+        "/assets/tactical/sasha/battlefield.webp",
+        "/assets/tactical/sasha/fx-atlas.png"
+      ],
+      "errors": []
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "dpr": 3,
+      "passed": true,
+      "originalAssets": [
+        "/assets/tactical/sasha/units.json",
+        "/assets/tactical/sasha/fx.json",
+        "/assets/tactical/sasha/units-goguryeo.png",
+        "/assets/tactical/sasha/units-baekje.png",
+        "/assets/tactical/sasha/battlefield.webp",
+        "/assets/tactical/sasha/fx-atlas.png"
+      ],
+      "errors": []
+    }
+  ]
+}

@@ -1,3 +1,7 @@
+import {
+  initializeTactical,
+  stepTactical,
+} from "./tactical/adapter.js?v=0.5.1";
 import { syncTerritory } from "./territory.js?v=0.5.1";
 import { tile } from "./hex.js?v=0.5.1";
 import { UNITS, faction } from "./data.js?v=0.5.1";
@@ -69,6 +73,7 @@ export function createBattle(w, attackers, defenders, location) {
           });
         }
   });
+  initializeTactical(b, MAX_BATTLE_TIME);
   return b;
 }
 function distance(a, b) {
@@ -106,6 +111,7 @@ function choose(b, u, enemies) {
 }
 export function stepBattle(b, dt = STEP) {
   if (b.finished) return b;
+  if (b.tactical) return stepTactical(b, dt);
   b.time = Math.round((b.time + dt) * 10000) / 10000;
   b.tick++;
   for (const u of b.units) {

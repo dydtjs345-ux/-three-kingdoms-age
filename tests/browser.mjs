@@ -112,6 +112,7 @@ try {
       k++
     ) {
       await page.locator('[data-action="resolveBattle"]').click();
+    await page.locator('[data-action="acceptBattle"]').waitFor({state:"visible",timeout:60000});
       await page.locator('[data-action="acceptBattle"]').click();
     }
     assert.equal(
@@ -182,6 +183,7 @@ try {
       fullPage: true,
     });
     await page.locator('[data-action="resolveBattle"]').click();
+    await page.locator('[data-action="acceptBattle"]').waitFor({state:"visible",timeout:60000});
     assert.match(await page.locator("#battleBottom").innerText(), /전사/);
     await page.locator('[data-action="acceptBattle"]').click();
     assert.equal(

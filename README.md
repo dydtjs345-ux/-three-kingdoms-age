@@ -92,3 +92,7 @@ Grass and woodland samples are subtly greener, woodland fringes denser,
 and riverbanks less stark. All adjustments are presentation-only; the wall
 art is a stylized interim interpretation pending dedicated historical fortress
 assets. Save schema and map coordinates remain unchanged.
+
+## 샤샤 전술 엔진 통합 브랜치
+
+장군 AI가 지휘하고 플레이어가 관전하는 전술 엔진을 별도 기능 브랜치에 통합하고 검증했습니다. 원본 아틀라스·애니메이션을 유지하며 기존 세이브 스키마 4와 결과 1회 적용 경계를 사용합니다. 메인 병합·배포 전 검토용 변경입니다. [통합 구조와 지원 범위](docs/tactical/INTEGRATION.md), [검증 결과와 제한](docs/tactical/VALIDATION.md)을 참조하세요.

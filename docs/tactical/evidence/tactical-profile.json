@@ -1,0 +1,141 @@
+{
+  "browser": "156.0.8078.79",
+  "note": "Cloud Chromium mobile emulation, no iPhone/Safari hardware or thermal certification",
+  "cases": [
+    {
+      "width": 844,
+      "height": 390,
+      "sizePerSide": 300,
+      "dpr": 3,
+      "quota": {
+        "characters": 1898010,
+        "utf16Bytes": 3796020,
+        "roundtrip": true
+      },
+      "timing": {
+        "costs": {
+          "fixed": {
+            "samples": 77,
+            "p95": 2.7000000001862645
+          },
+          "draw": {
+            "samples": 59,
+            "p95": 2.5
+          },
+          "restore": {
+            "samples": 0,
+            "p95": 0
+          }
+        },
+        "samples": 90,
+        "avgFps": 60.00400026668443,
+        "frameMsMedian": 16.699999999999818,
+        "frameMsP95": 16.799999999999272,
+        "time": 18.4333
+      },
+      "layout": {
+        "canvas": [
+          808,
+          185
+        ],
+        "backing": [
+          1212,
+          278
+        ],
+        "bottom": 381.1875,
+        "viewport": 390
+      },
+      "errors": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "sizePerSide": 1000,
+      "dpr": 3,
+      "quota": {
+        "characters": 2311263,
+        "utf16Bytes": 4622526,
+        "roundtrip": true
+      },
+      "timing": {
+        "costs": {
+          "fixed": {
+            "samples": 94,
+            "p95": 9.199999999720603
+          },
+          "draw": {
+            "samples": 69,
+            "p95": 5.899999999906868
+          },
+          "restore": {
+            "samples": 0,
+            "p95": 0
+          }
+        },
+        "samples": 90,
+        "avgFps": 44.263020705257475,
+        "frameMsMedian": 16.700000000000728,
+        "frameMsP95": 50.10000000000218,
+        "time": 19.1667
+      },
+      "layout": {
+        "canvas": [
+          358,
+          609
+        ],
+        "backing": [
+          537,
+          914
+        ],
+        "bottom": 826.109375,
+        "viewport": 844
+      },
+      "errors": []
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "sizePerSide": 1000,
+      "dpr": 3,
+      "quota": {
+        "characters": 2311609,
+        "utf16Bytes": 4623218,
+        "roundtrip": true
+      },
+      "timing": {
+        "costs": {
+          "fixed": {
+            "samples": 101,
+            "p95": 9
+          },
+          "draw": {
+            "samples": 76,
+            "p95": 6.300000000279397
+          },
+          "restore": {
+            "samples": 0,
+            "p95": 0
+          }
+        },
+        "samples": 90,
+        "avgFps": 41.539739684298006,
+        "frameMsMedian": 16.700000000000728,
+        "frameMsP95": 50,
+        "time": 19.3
+      },
+      "layout": {
+        "canvas": [
+          808,
+          185
+        ],
+        "backing": [
+          1212,
+          278
+        ],
+        "bottom": 381.1875,
+        "viewport": 390
+      },
+      "errors": []
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { createWorld } from "../src/world.js";
+import { createWorld, makeUnit } from "../src/world.js";
 import { muster } from "../src/forces.js";
 import {
   createBattle,
@@ -260,4 +260,29 @@ test("latest main Hwarang sword morale resistance reaches tactical casualties an
     globalThis.BattleMorale.update(ordinary, 1 / 30);
   }
   assert(a.formations[0].morale > ordinary.formations[0].morale);
+});
+
+test("all current campaign troop types run through actual tactical combat with conserved IDs and counts", () => {
+  const w = initialBattle(),
+    types = Object.keys(UNITS);
+  for (const a of w.armies)
+    a.units = types.map((type) =>
+      makeUnit(w, type, a.location, { owner: a.owner, strength: 3 }),
+    );
+  const b = createBattle(w, [w.armies[0]], [w.armies[1]], "hanseong"),
+    ids = b.units.map((u) => u.id);
+  finishBattle(b);
+  assert.deepEqual(
+    b.units.map((u) => u.id),
+    ids,
+  );
+  assert.equal(b.tactical.formations.length, types.length * 2);
+  assert(
+    b.units.every(
+      (u) =>
+        u.start === u.strength + u.dead + u.battleWounded &&
+        u.strength >= 0 &&
+        u.ammo >= 0,
+    ),
+  );
 });

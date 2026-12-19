@@ -1,0 +1,116 @@
+{
+  "platform": "linux",
+  "node": "v24.22.3",
+  "note": "Cloud CPU simulation only; not mobile hardware performance",
+  "cases": [
+    {
+      "sizePerSide": 200,
+      "seed": 123,
+      "terrain": "forest",
+      "simulationSeconds": 37.1333,
+      "ticks": 1114,
+      "winner": 0,
+      "reason": "rout",
+      "loss": [
+        28,
+        67
+      ],
+      "samples": 3,
+      "overlaps": 0,
+      "wallMs": 4968
+    },
+    {
+      "sizePerSide": 200,
+      "seed": 8817,
+      "terrain": "mountain",
+      "simulationSeconds": 51.7,
+      "ticks": 1551,
+      "winner": 0,
+      "reason": "rout",
+      "loss": [
+        38,
+        70
+      ],
+      "samples": 5,
+      "overlaps": 0,
+      "wallMs": 7118
+    },
+    {
+      "sizePerSide": 500,
+      "seed": 123,
+      "terrain": "forest",
+      "simulationSeconds": 63.6333,
+      "ticks": 1909,
+      "winner": 1,
+      "reason": "rout",
+      "loss": [
+        182,
+        96
+      ],
+      "samples": 6,
+      "overlaps": 0,
+      "wallMs": 24638
+    },
+    {
+      "sizePerSide": 500,
+      "seed": 8817,
+      "terrain": "mountain",
+      "simulationSeconds": 55,
+      "ticks": 1650,
+      "winner": 1,
+      "reason": "rout",
+      "loss": [
+        209,
+        77
+      ],
+      "samples": 5,
+      "overlaps": 0,
+      "wallMs": 10934
+    },
+    {
+      "sizePerSide": 1000,
+      "seed": 123,
+      "terrain": "forest",
+      "simulationSeconds": 119.7667,
+      "ticks": 3593,
+      "winner": 1,
+      "reason": "rout",
+      "loss": [
+        396,
+        203
+      ],
+      "samples": 11,
+      "overlaps": 0,
+      "wallMs": 67322
+    },
+    {
+      "sizePerSide": 1000,
+      "seed": 8817,
+      "terrain": "mountain",
+      "simulationSeconds": 85.4333,
+      "ticks": 2563,
+      "winner": 1,
+      "reason": "rout",
+      "loss": [
+        314,
+        256
+      ],
+      "samples": 8,
+      "overlaps": 0,
+      "wallMs": 32010
+    },
+    {
+      "case": "continuous-engine-soak",
+      "sizePerSide": 1000,
+      "simulationSeconds": 600.0000000001116,
+      "ticks": 18000,
+      "winner": "draw",
+      "reason": "time-limit",
+      "samples": 20,
+      "loss": [
+        365,
+        360
+      ]
+    }
+  ]
+}

@@ -22,3 +22,17 @@ test("v06 atlas sizes and new campaign animations match the validated manifest",
   assert.equal(Object.keys(m.assets).filter(k=>k.startsWith("world.civil.")).length,24);
   assert.equal(Object.keys(m.assets).filter(k=>k.startsWith("world.stage.")).length,4);
 });
+
+test("Silla's Hwarang-inspired marker keeps the original atlas layout and does not replace battle art", async () => {
+  const m = validateManifest(JSON.parse(await readFile("assets/manifest.json", "utf8")));
+  const world = m.assets["army.silla"];
+  assert.equal(world.src, "units/v06/silla-silk-hwarang-raised-siege.png");
+  assert.deepEqual(world.anchor, [0.5, 0.95]);
+  assert.equal(m.assets["unit.silla.sword"].src, "units/v06/silla.png");
+  assert.equal(m.assets["unit.silla.spear"].src, "units/v06/silla-spear.png");
+  assert.equal(m.assets["army.camp.silla"].src, "units/v06/silla-camp.png");
+  const png = await readFile("assets/" + world.src);
+  assert.equal(png.readUInt32BE(16), 384);
+  assert.equal(png.readUInt32BE(20), 480);
+  assert.equal(png[25], 6);
+});

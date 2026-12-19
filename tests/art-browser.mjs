@@ -264,3 +264,6 @@ try {
 } finally {
   await browser.close();
 }
+
+// Verify the Silla campaign marker through the same browser matrix.
+await import("./silla-world-browser.mjs");

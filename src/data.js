@@ -174,6 +174,12 @@ export const UNITS = {
     facility: "stable",
     tradition: "silla",
   }),
+  hwarangSword: unit("화랑 검병", 3, 780, 95, "sword", 34, 9, 2.8, {
+    iron: 10,
+    tradition: "silla",
+    moraleLoss: 0.72,
+    loyalty: 90, // Future campaign allegiance. Not armor or battle morale.
+  }),
   eliteBow: unit("백제 정예궁병", 3, 700, 85, "bow", 29, 8, 2.2, {
     timber: 18,
     range: 34,

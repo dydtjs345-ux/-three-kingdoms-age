@@ -14,6 +14,7 @@ import {
   settlementArtStats,
   clearSettlementArt,
 } from "./graphics/settlement-art.js?v=0.5.1";
+import { settlementDisplay } from "./graphics/settlement-lod.js?v=0.5.1";
 import { style as faction } from "./graphics/catalog.js?v=0.5.1";
 import { assets } from "./resources.js?v=0.5.1";
 import { COAST } from "./map-data.js?v=0.5.1";
@@ -22,7 +23,6 @@ import {
   MAP_H as H,
   project,
   RIVERS,
-  CAPITALS,
 } from "./geography.js?v=0.5.1";
 import { drawNature } from "./atlas.js?v=0.5.1";
 import {
@@ -633,16 +633,9 @@ export function createMapRenderer(
         )
         .map((d) => ({ ...d, type: "decor" })),
       ...w.settlements
-        .filter(
-          (s) =>
-            visible(s.x, s.y) &&
-            (s.id === selected ||
-              CAPITALS.includes(s.id) ||
-              scale > 0.65 ||
-              s.stage >= 2 ||
-              (scale > 0.35 && s.site)),
-        )
-        .map((s) => ({ ...s, type: "settlement" })),
+        .filter((s) => visible(s.x, s.y))
+        .map((s) => ({ ...s, type: "settlement",
+          display: settlementDisplay(s, scale, s.id === selected, mode) })),
       ...markers.map((marker) => ({
         id: marker.a.id,
         x: marker.x,
@@ -654,7 +647,7 @@ export function createMapRenderer(
     objectOrder = depthSort(objects);
     for (const o of objectOrder) {
       if(o.type === "decor" && o.sprite) groundContact(g,o.x,o.y,o.size,o.kind);
-      if(o.type === "settlement") groundContact(g,o.x,o.y,Math.max(58,66+(o.stage||0)*17),"settlement");
+      if(o.type === "settlement") groundContact(g,o.x,o.y,o.display.size,o.display.compact ? "village" : "settlement");
     }
     for (const o of objectOrder) {
       if (o.type === "decor") {
@@ -724,23 +717,8 @@ export function createMapRenderer(
         continue;
       }
       const s = o,
-        f = faction(s.faction),
-        capital = CAPITALS.includes(s.id),
         chosen = s.id === selected,
-        baseSize = capital
-          ? 110
-          : s.stage >= 4
-            ? 128
-            : s.stage >= 3
-              ? 104
-              : s.stage >= 2
-                ? 84
-                : s.site
-                  ? 72
-                  : s.stage === 1
-                    ? 64
-                    : 48,
-        iconSize = chosen ? Math.max(baseSize, 22 / scale) : baseSize;
+        { capital, compact, size: iconSize } = s.display;
       if (
         active &&
         (w.reachable.has(s.id) || w.reachable.has(s.centerTileId))
@@ -765,27 +743,29 @@ export function createMapRenderer(
         );
         g.stroke();
       }
-      drawSettlement(g, s, iconSize, scale, capital);
+      if (compact) {
+        // A tiny roof cluster instead of another walled town at overview zoom.
+        const count = scale < 0.3 ? 1 : 2;
+        if (count === 1) drawWorldPiece(g, "world.cottage", s.x, s.y, iconSize);
+        else {
+          drawWorldPiece(g, "world.cottage", s.x - iconSize * 0.2, s.y - iconSize * 0.10, iconSize * 0.77);
+          drawWorldPiece(g, "world.house", s.x + iconSize * 0.2, s.y + iconSize * 0.06, iconSize * 0.75);
+        }
+      } else drawSettlement(g, s, iconSize, scale, capital);
     }
     const labelRects = [];
     // Labels are a separate HUD pass so an object cannot paint over text.
-    for (const s of objects.filter((o) => o.type === "settlement")) {
-      const capital = CAPITALS.includes(s.id),
+    for (const s of objects.filter((o) => o.type === "settlement")
+      .sort((a,b) => a.display.priority - b.display.priority)) {
+      const { capital, label: showLabel, size: visualSize, compact, major } = s.display,
         chosen = s.id === selected;
-      if (
-        capital ||
-        chosen ||
-        scale > 1 ||
-        (s.stage >= 2 && scale > 0.3) ||
-        (s.site && scale > 0.7)
-      ) {
+      if (showLabel) {
         const fs = 11 / scale;
         g.font = `600 ${fs}px system-ui`;
         g.textAlign = "center";
         const label = `${capital ? "· " : ""}${s.name}`,
           tw = g.measureText(label).width + 8 / scale,
-          visualSize = capital ? 110 : s.stage >= 4 ? 128 : s.stage >= 3 ? 104 : s.stage >= 2 ? 84 : s.site ? 72 : s.stage === 1 ? 64 : 48,
-          y = s.y + Math.max(14 / scale, visualSize*(s.fortLevel ? .40 : .29));
+          y = s.y + Math.max(14 / scale, visualSize*(s.fortLevel && !compact ? .40 : .29));
         const rect = {
           x: (s.x - tw / 2) * scale + m.ox,
           y: y * scale + m.oy,
@@ -804,12 +784,12 @@ export function createMapRenderer(
         )
           continue;
         labelRects.push(rect);
-        g.fillStyle = chosen ? "#30352deb" : "#cbc5b0df";
+        g.fillStyle = chosen ? "#30352deb" : major ? "#cbc5b0df" : "#343b2ab5";
         g.fillRect(s.x - tw / 2, y, tw, 15 / scale);
-        g.fillStyle = chosen ? "#e4d6af" : "#30352d";
+        g.fillStyle = chosen || !major ? "#e4d6af" : "#30352d";
         g.fillText(label, s.x, y + 11 / scale);
       }
-      if (mode === "resources" || mode === "terrain") {
+      if ((mode === "resources" || mode === "terrain") && (major || chosen || scale >= 0.75)) {
         g.font = `600 ${10 / scale}px system-ui`;
         g.fillStyle = "#fcf1c2";
         g.textAlign = "center";
@@ -1126,6 +1106,7 @@ export function createMapRenderer(
           type: o.type,
           x: o.x,
           y: o.y,
+          ...(o.display ? { compact: o.display.compact, label: o.display.label, size: o.display.size } : {}),
         })),
         riverCells: rivers.length,
         tileCount: tiles.length,

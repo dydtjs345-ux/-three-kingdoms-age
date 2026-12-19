@@ -106,7 +106,8 @@ export function drawHexBorders(g, w, m, width, height, selected, mode = "terrain
     counts = { national: 0, province: 0, estate: 0, tile: 0 };
   for (const kind of ["tile", "estate", "province", "national"]) {
     if (kind === "tile" && (m.scale < 0.55 || !["terrain","holdings","resources"].includes(mode))) continue;
-    if (kind === "estate" && m.scale < 0.24) continue;
+    if (kind === "estate" && (m.scale < 0.24 || mode === "political" || mode === "military")) continue;
+    if (kind === "province" && (mode === "political" || mode === "military")) continue;
     g.beginPath();
     for (const t of visible) {
       const p = hexCorners(t);
@@ -130,8 +131,8 @@ export function drawHexBorders(g, w, m, width, height, selected, mode = "terrain
     }
     g.strokeStyle = {
       tile: "#31433e40",
-      estate: "#b6b99b9c",
-      province: "#d2c49bba",
+      estate: "#aca99765",
+      province: "#c5b88a90",
       national: "#182e28",
     }[kind];
     g.lineWidth =

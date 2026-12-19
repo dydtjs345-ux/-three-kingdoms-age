@@ -151,13 +151,12 @@ function paintTerrain(g, bounds, landscape) {
       g.lineCap = "round";
       g.lineJoin = "round";
       for (const [width, color] of [
-        [15, "#525c4c65"],
-        [10, "#9b9b80"],
-        [6.5, "#617b7a"],
-        [2, "#91a39c70"],
+        [15, "#4e594430"],
+        [11, "#80796088"],
+        [8.5, "#526d70"],
       ]) {
         course();
-        g.strokeStyle = width === 6.5 ? texture(g,"river-water") || color : color;
+        g.strokeStyle = width === 8.5 ? texture(g,"river-water") || color : color;
         g.lineWidth = width;
         g.stroke();
       }
@@ -785,7 +784,8 @@ export function createMapRenderer(
         g.textAlign = "center";
         const label = `${capital ? "· " : ""}${s.name}`,
           tw = g.measureText(label).width + 8 / scale,
-          y = s.y + 14 / scale;
+          visualSize = capital ? 110 : s.stage >= 4 ? 128 : s.stage >= 3 ? 104 : s.stage >= 2 ? 84 : s.site ? 72 : s.stage === 1 ? 64 : 48,
+          y = s.y + Math.max(14 / scale, visualSize*(s.fortLevel ? .40 : .29));
         const rect = {
           x: (s.x - tw / 2) * scale + m.ox,
           y: y * scale + m.oy,

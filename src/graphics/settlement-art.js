@@ -1,7 +1,7 @@
 import { assets } from "../resources.js?v=0.5.1";
 import { style } from "./catalog.js?v=0.5.1";
 import { artHash, drawWorldPiece } from "./world-art.js?v=0.5.1";
-import { drawDefense } from "./defenses.js?v=0.5.1";
+import { drawDefense, drawDefenseLayer, externalDefenseId } from "./defenses.js?v=0.5.1";
 const cache = new Map(),
   limit = 32;
 let bakes = 0;
@@ -248,6 +248,8 @@ export function drawSettlement(g, s, size, scale, capital) {
   const stageSprite = "world.stage." + Math.max(1, Math.min(4, s.stage || 1));
   if (!assets.resolve(whole) && assets.ready(stageSprite)) {
     const w=Math.max(size,14/scale), h=w*160/256;
+    const external = assets.resolve(externalDefenseId(s.faction, s.site));
+    if (s.fortLevel && !external) drawDefenseLayer(g,s.site,s.fortLevel,s.x,s.y,w,h,"back");
     assets.draw(g,stageSprite,s.x-w/2,s.y-h*.56,w,h);
     const local=(s.facilities||[]).filter(b=>!b.tileId || b.tileId===s.centerTileId);
     const types={farm:"granary",market:"marketplace",smithy:"blacksmith",smelter:"blacksmith",barracks:"barracks",stable:"stable",administration:"administrative-hall",irrigation:"granary"};
@@ -256,7 +258,10 @@ export function drawSettlement(g, s, size, scale, capital) {
       const d=w*.36, x=s.x+(i%2?1:-1)*w*(.29+Math.floor(i/2)*.08), y=s.y+h*.23;
       assets.draw(g,"world.civil."+types[b.type]+"."+(1+i%2),x-d/2,y-d*.65,d,d);
     });
-    if (s.fortLevel) drawDefense(g,s.faction,s.site,s.fortLevel,s.x,s.y+h*.24,w*1.05);
+    if (s.fortLevel) {
+      if (external) drawDefense(g,s.faction,s.site,s.fortLevel,s.x,s.y+h*.24,w*1.05);
+      else drawDefenseLayer(g,s.site,s.fortLevel,s.x,s.y,w,h,"front");
+    }
     return;
   }
   if (!assets.resolve(whole)) assets.request(stageSprite);

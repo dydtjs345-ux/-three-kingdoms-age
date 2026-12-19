@@ -47,14 +47,14 @@ function update(engine,h){
   fatigue=clip(fatigue+(heat-rest)*h);
   f.fatigue=fatigue;
 
-  let morale=clip(num(f.morale,.87));
+  let morale=clip(num(f.morale,.87)/(f.moraleScale||1));
   const aim=clip(.94-ownLoss*.68-sideLoss*.15-fatigue*.24+(nearbyAllies?.036:0),.15,.98);
   const loss=recent*1.14+ranged*.026+p*(.020+fatigue*.043)+
    Math.min(1.7,allyRouteWeight)*.034+(nearbyHostile&&p>.38&&nearbyAllies===0?.019:0);
   const rate=recovering?(rallying?.24:withdrawing?.106:.067):.039;
   const rebound=(aim-morale)*rate;
   morale=clip(morale+(rebound-loss*(braced?.78:1))*h);
-  f.morale=morale;
+  f.morale=morale*(f.moraleScale||1);
   const floor=.27+fatigue*.10;
   if(!routed[i]){
    if((morale<floor&&(p>.09||recent>.025||ranged>.32||nearbyHostile))||morale<.13){

@@ -27,6 +27,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run test:tactical
+      - name: Long automatic battle regression
+        if: matrix.browser == 'chromium'
+        run: npm run test:tactical:stress
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser integration tests
         run: |
@@ -40,6 +44,7 @@ jobs:
           npm run test:foundation
           npm run test:hex
           npm run test:art
+          npm run test:tactical:browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

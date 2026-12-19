@@ -97,6 +97,7 @@ let world = createWorld(),
   inspected = null,
   automaticResultId = null,
   automaticResultAt = 0;
+let resolvingBattle = null;
 const icons = Object.fromEntries(
   Object.entries(buildingGlyphs).map(([id, g]) => [
     id,
@@ -106,7 +107,10 @@ const icons = Object.fromEntries(
 const glyph = unitGlyph;
 let mapScene, sceneArmy;
 function replaceWorld(next) {
-  if ($("battleDialog").open) $("battleDialog").close();
+  if ($("battleDialog").open) {
+    $("battleDialog").close();
+    battleRenderer.release();
+  }
   $("battleBottom").dataset.view = "";
   paused = false;
   battleAccumulator = 0;
@@ -137,6 +141,16 @@ const fortName = (t) =>
   ({ earthen: "토성", stone: "석성", mountain: "산성" })[t];
 const stateName = (t) =>
   ({
+    hold: "대형 유지",
+    defend: "방어",
+    assault: "공격",
+    "flank-left": "좌측 우회",
+    "flank-right": "우측 우회",
+    encircle: "포위",
+    "deploy-reserve": "예비대 투입",
+    withdraw: "후퇴",
+    regroup: "재정렬",
+    pursuit: "추격",
     rout: "패주",
     reserve: "예비대",
     advance: "전진",
@@ -194,6 +208,7 @@ function setPanel(section) {
 function resetCommands() {
   automaticResultId = null;
   automaticResultAt = 0;
+  resolvingBattle = null;
   moving = null;
   pendingDestination = null;
   selectedArmy = null;
@@ -933,8 +948,7 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "resolveBattle":
-      finishBattle(world.pendingBattle);
-      battleHUD();
+      await resolveWatchedBattle();
       break;
     case "acceptBattle":
       acceptResult();
@@ -1074,11 +1088,38 @@ function handleBattles() {
   persist();
   refresh();
 }
+// Keep touch/camera/painting responsive while a large battle is fast-forwarded.
+async function resolveWatchedBattle() {
+  const b = world.pendingBattle;
+  if (!b || b.finished || resolvingBattle) return;
+  const wasPaused = paused;
+  resolvingBattle = b;
+  paused = true;
+  try {
+    while (world.pendingBattle === b && !b.finished) {
+      if (!document.hidden) {
+        const deadline = performance.now() + 8;
+        do {
+          stepBattle(b, b.tactical ? 1 / 30 : STEP);
+        } while (!b.finished && performance.now() < deadline);
+        battleHUD();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  } finally {
+    if (resolvingBattle === b) resolvingBattle = null;
+    if (world.pendingBattle === b) {
+      paused = wasPaused;
+      battleHUD();
+    }
+  }
+}
 function acceptResult() {
   const b = world.pendingBattle;
   if (!b?.finished) return;
   applyBattle(world, b);
   $("battleDialog").close();
+  battleRenderer.release();
   persist();
   refresh();
   findEngagement(world);
@@ -1128,6 +1169,14 @@ function battleHUD() {
     const u = b.units.find((u) => u.id === inspected);
     if (u) $("unitInspect").textContent = inspectText(u);
   }
+  $("pauseBattle").disabled = !!resolvingBattle;
+  const resolveButton = bottom.querySelector('[data-action="resolveBattle"]');
+  if (resolveButton) {
+    resolveButton.disabled = !!resolvingBattle;
+    resolveButton.textContent = resolvingBattle
+      ? "전투 계산 중…"
+      : "결과까지 진행 →";
+  }
   $("pauseBattle").textContent = paused ? "계속" : "일시정지";
   document
     .querySelectorAll("[data-speed]")
@@ -1145,6 +1194,15 @@ document.querySelectorAll("[data-speed]").forEach(
     }),
 );
 $("battleDialog").addEventListener("cancel", (e) => e.preventDefault());
+document.querySelectorAll("[data-camera]").forEach(
+  (button) =>
+    (button.onclick = () => {
+      const mode = button.dataset.camera;
+      if (mode === "fit") battleRenderer.fit();
+      else if (mode === "focus") battleRenderer.focus();
+      else battleRenderer.zoom(mode === "in" ? 1.34 : 1 / 1.34);
+    }),
+);
 $("battleCanvas").onclick = (e) => {
   const b = world.pendingBattle;
   if (!b) return;
@@ -1161,9 +1219,10 @@ function frame(now) {
   if (b && $("battleDialog").open && !document.hidden) {
     if (!paused && !b.finished) {
       battleAccumulator += dt * speed;
-      while (battleAccumulator >= STEP) {
-        stepBattle(b);
-        battleAccumulator -= STEP;
+      const fixedStep = b.tactical ? 1 / 30 : STEP;
+      while (battleAccumulator >= fixedStep) {
+        stepBattle(b, fixedStep);
+        battleAccumulator -= fixedStep;
       }
     }
     battleRenderer.draw(battleView(b));

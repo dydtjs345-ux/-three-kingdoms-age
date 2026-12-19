@@ -20,7 +20,7 @@ function bodyReach(f,v,dx,dy){
 }
 function close(f,v,type){
  const dx=v.x-f.x,dy=v.y-f.y,d=Math.hypot(dx,dy);
- const reach=f.role==="archer"&&type!=="charge"?184:bodyReach(f,v,dx,dy);
+ const reach=f.ranged&&f.ammo>0&&type!=="charge"?184:bodyReach(f,v,dx,dy);
  const stop=Math.max(0,d-reach);
  return point(f.x+dx/(d||1)*stop,f.y+dy/(d||1)*stop,type);
 }
@@ -79,8 +79,8 @@ function move(engine,h){
   if(!f.alive)continue;
   const q=resolve(engine,f), deltaX=q.x-f.x,deltaY=q.y-f.y,l=Math.hypot(deltaX,deltaY);
   if(l<1){f.vx*=.8;f.vy*=.8;f.moving=false;f.moveIntent=q.type;continue;}
-  const terrain=typeof engine.terrainAt==="function"?engine.terrainAt(f.x,f.y):1;
-  const ground=Number.isFinite(terrain)?clamp(terrain,.38,1.1):1;
+  const terrain=typeof engine.groundAt==="function"?engine.groundAt(f.x,f.y):typeof engine.terrainAt==="function"?engine.terrainAt(f.x,f.y):1;
+  const ground=Number.isFinite(terrain)?clamp(terrain,0,1.1):1;
   const speed=f.speed*ground*(q.type==="charge"&&f.cavalry?1.28:q.type==="withdraw"?1.13:1);
   const desired=Math.min(speed,l/h);
   const mix=Math.min(1,h*(f.cavalry?4:6));
@@ -88,6 +88,7 @@ function move(engine,h){
   let dx=f.vx*h,dy=f.vy*h;
   const d=Math.hypot(dx,dy);
   if(d>l){dx=deltaX;dy=deltaY}
+  if(engine.traversable&&!engine.traversable(f.x,f.y,f.x+dx,f.y+dy)){f.vx=0;f.vy=0;f.moving=false;f.moveIntent=q.type;continue;}
   f.x=clamp(f.x+dx,75,(engine.width||2400)-75);f.y=clamp(f.y+dy,65,(engine.height||1400)-65);
   f.moving=d>.14;
   if(f.moving)f.dir=F.direction(dx,dy);

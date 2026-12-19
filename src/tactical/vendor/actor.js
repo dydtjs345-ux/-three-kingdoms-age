@@ -63,7 +63,7 @@ function update(engine,h){
   const reach=u.cavalry?16:f.role==="spear"?13:9.5;
   let gap=v?Math.hypot(v.x-u.x,(v.y-u.y)*1.13):Infinity;
   let tx=f.x+u.offsetX*f.face,ty=f.y+u.offsetY;
-  if(v&&!withdrawing&&u.rank<3&&offensive&&(u.role!=="archer"||gap<16)){
+  if(v&&!withdrawing&&u.rank<3&&offensive&&(!f.ranged||gap<16)){
    const dx=v.x-u.x,dy=v.y-u.y,d=Math.hypot(dx,dy)||1;
    if(gap<=reach){tx=u.x;ty=u.y;}
    else if(gap<29){tx=v.x-reach*.7*dx/d;ty=v.y-reach*.7*dy/d;}
@@ -79,6 +79,7 @@ function update(engine,h){
    for(const [a,b] of steps){
     if(a*dx+b*dy<=0||Math.hypot(a,b)<.06)continue;
     const nx=xyClamp(u.x+a,18,(engine.width||2400)-18),ny=xyClamp(u.y+b,16,(engine.height||1400)-16);
+    if(engine.traversable&&!engine.traversable(u.x,u.y,nx,ny,u.rx,u.ry))continue;
     if(grid.occupied(nx,ny,u))continue;
     mdx=nx-u.x;mdy=ny-u.y;u.x=nx;u.y=ny;moved=Math.hypot(mdx,mdy);grid.update(u);break;
    }
@@ -86,7 +87,7 @@ function update(engine,h){
   const enemy=grid.enemy(u);
   gap=enemy?Math.hypot(enemy.x-u.x,(enemy.y-u.y)*1.13):Infinity;
   u.nearEnemy=enemy?.id??-1;u.engaged=Boolean(enemy&&gap<=reach&&!withdrawing);
-  if(u.role==="archer")u.weapon=!withdrawing&&gap<=(u.weapon==="dagger"?19:12)?"dagger":"bow";
+  if(f.ranged)u.weapon=!withdrawing&&gap<=(u.weapon==="dagger"?19:12)?"dagger":"bow";
   let next="idle";
   if(u.engaged){
    f.localEngaged++;u.dir=F.direction(enemy.x-u.x,enemy.y-u.y);
@@ -97,7 +98,7 @@ function update(engine,h){
   }else{
    if(enemy&&gap<24)u.dir=F.direction(enemy.x-u.x,enemy.y-u.y);
    if(order==="hold"&&enemy&&gap<25)next="defend";
-   if(u.role==="archer"&&(f.volleyUntil||0)>engine.time&&((engine.time+u.phase)%1)<.75)next="attack";
+   if(f.ranged&&(f.volleyUntil||0)>engine.time&&((engine.time+u.phase)%1)<.75)next="attack";
   }
   if(!u.dying&&u.hitUntil>0){u.hitUntil-=h;next="hit";}
   state(u,next,h);

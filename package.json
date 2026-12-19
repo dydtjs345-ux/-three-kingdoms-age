@@ -13,7 +13,10 @@
     "test:foundation": "node tests/foundation-browser.mjs",
     "test:hex": "node tests/hex-browser.mjs",
     "test:art": "node tests/art-browser.mjs",
-    "test:peace": "node tests/peaceful-start-browser.mjs"
+    "test:peace": "node tests/peaceful-start-browser.mjs",
+    "test:tactical": "node --test src/tactical/vendor/*.test.cjs tests/tactical.test.js",
+    "test:tactical:stress": "node tests/tactical-stress.mjs",
+    "test:tactical:browser": "node tests/tactical-browser.mjs"
   },
   "devDependencies": {
     "playwright": "^1.58.2",

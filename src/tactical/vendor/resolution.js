@@ -37,20 +37,20 @@ function update(engine,h){
   const u=engine.actors[p.target];
   if(alive(u)&&Math.hypot(p.x-u.x,p.y-u.y)<51){
    const f=engine.formations[u.formation];f.underRanged=Math.min(1,(f.underRanged||0)+.17);
-   apply(engine,u,p.power);
+   apply(engine,u,p.power*(p.attackMultiplier||1)/(f.defenseMultiplier||1));
   }
  }
  const hits=[];
  for(const f of engine.formations){
   f.recentLoss=(f.recentLoss||0)*Math.exp(-h*.42);
   f.underRanged=(f.underRanged||0)*Math.exp(-h*.7);
-  f.pressure=0;
+  const wasInContact=!!f.inContact;f.pressure=0;f.inContact=false;
   if(f.routed||!f.alive||f.order?.type==='withdraw')continue;
-  const archer=f.role==='archer';
-  if(archer){
+  const archer=f.ranged??f.role==='archer';
+  if(archer&&(f.ammo??Number.MAX_SAFE_INTEGER)>0){
    f.volleyClock=(f.volleyClock??1)-h;
    if(f.volleyClock<=0){
-    const g=targetFormation(engine,f,375);
+    const g=targetFormation(engine,f,f.rangedRange||375);
     if(g){
      f.volleyClock=2.65+engine.rng()*.65;
      const targets=g.units.filter(alive), shooters=f.units.filter(alive);
@@ -60,20 +60,20 @@ function update(engine,h){
       const u=shooters[Math.floor(j*shooters.length/n)];
       const v=targets[(Math.floor(engine.rng()*targets.length))];
       const d=Math.hypot(v.x-u.x,v.y-u.y);
-      if(d<42||d>365||u.engaged||u.weapon==='dagger')continue;
+      if(d<42||d>(f.rangedRange||365)||u.engaged||u.weapon==='dagger')continue;
       shots++;if(u.state!=='attack')u.stateAge=0;u.state='attack';u.shotUntil=engine.time+.25;
       const ttl=.56+d*.0016;
-      queue.push({ttl,target:v.id,x:v.x,y:v.y,power:.34+engine.rng()*.30});
+      queue.push({ttl,target:v.id,x:v.x,y:v.y,attackMultiplier:f.attackMultiplier||1,power:.34+engine.rng()*.30});
       engine.emit('arrow',u.x,u.y-13,{tx:v.x,ty:v.y-4,life:ttl});
      }
-     if(shots){f.volleyUntil=engine.time+.40;engine.total.arrows++;engine.event('volley',f,g);}
+     if(shots){if(Number.isFinite(f.ammo))f.ammo--;f.volleyUntil=engine.time+.40;engine.total.arrows++;engine.event('volley',f,g);}
     }else f.volleyClock=.40;
    }
   }
   const charging=f.cavalry&&f.order?.type==='charge';
   f.chargeCooldown=Math.max(0,(f.chargeCooldown||0)-h);
   if(!charging)f.chargeMomentum=0;
-  if(charging&&!f.inContact&&f.physicalSpeed>22)f.chargeMomentum=Math.min(1,(f.chargeMomentum||0)+h*.72);
+  if(charging&&!wasInContact&&f.physicalSpeed>22)f.chargeMomentum=Math.min(1,(f.chargeMomentum||0)+h*.72);
   if((f.order?.intent==='regroup'||f.order?.intent==='hold')&&f.fatigue<.45&&f.chargeCooldown<=0)f.spentCharge=false;
   f.rushWindow=Math.max(0,(f.rushWindow||0)-h);
   let contacts=0;
@@ -94,10 +94,10 @@ function update(engine,h){
    const rush=f.rushWindow>0;
    const base=power[f.role]||.23, morale=clamp(f.morale||0,.25,1);
    const p=(.60+engine.rng()*.8)*base*(.65+morale*.48)*(rush?1.50:1)*(g.order?.intent==='defend'?.75:v.state==='defend'?.82:1)*(g.role==='heavy'?.82:1);
-   hits.push([v,p]);
+   hits.push([v,p*(f.attackMultiplier||1)*(v.cavalry?(f.antiCavalry||1):1)/(g.defenseMultiplier||1)]);
    u.attackClock=.65+engine.rng()*.85;
   }
-  if(contacts>0&&!f.inContact){
+  if(contacts>0&&!wasInContact){
    engine.total.melees++;engine.event('melee',f);
   }
   f.inContact=contacts>0;

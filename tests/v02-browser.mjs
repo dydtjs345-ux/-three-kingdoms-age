@@ -50,6 +50,7 @@ async function monthly() {
   ) {
     const done = await page.locator('[data-action="acceptBattle"]').count();
     if (!done) await page.locator('[data-action="resolveBattle"]').click();
+    await page.locator('[data-action="acceptBattle"]').waitFor({state:"visible",timeout:60000});
     await page.locator('[data-action="acceptBattle"]').click();
   }
 }
@@ -220,6 +221,7 @@ try {
   await page.locator("#battleDialog").waitFor({ state: "visible" });
   assert.match(await page.locator("#battleScore").innerText(), /후계/);
   await page.locator("[data-action=resolveBattle]").click();
+  await page.locator("[data-action=acceptBattle]").waitFor({state:"visible",timeout:60000});
   await page.locator("[data-action=acceptBattle]").click();
   assert.equal(
     await state(() => window.__game.world.resolvedBattles.length),
@@ -279,6 +281,7 @@ try {
   });
   const battleId = await state(() => window.__game.world.pendingBattle.id);
   await page.locator("[data-action=resolveBattle]").click();
+  await page.locator("[data-action=acceptBattle]").waitFor({state:"visible",timeout:60000});
   await page.waitForFunction(
     (id) => window.__game.world.resolvedBattles.includes(id),
     battleId,

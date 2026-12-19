@@ -14,7 +14,7 @@ import {
 export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.5.1";
 import { drawTree as tree } from "./atlas.js?v=0.5.1";
 export { createMapRenderer } from "./strategy-map.js?v=0.5.1";
-export function createBattleRenderer(canvas) {
+function createLegacyBattleRenderer(canvas) {
   const c = canvas.getContext("2d", { alpha: false });
   let width = 1,
     height = 1,
@@ -185,6 +185,42 @@ export function createBattleRenderer(canvas) {
     },
     get spriteCount() {
       return soldierSpriteCount();
+    },
+  };
+}
+
+import { createTacticalRenderer } from "./graphics/tactical-renderer.js?v=0.5.1";
+export function createBattleRenderer(canvas) {
+  const legacy = createLegacyBattleRenderer(canvas),
+    tactical = createTacticalRenderer(canvas);
+  return {
+    draw(b) {
+      if (b.tactical) tactical.draw(b);
+      else legacy.draw(b);
+    },
+    inspect(b, x, y) {
+      return b.tactical ? tactical.inspect(b, x, y) : legacy.inspect(b, x, y);
+    },
+    zoom(amount) {
+      tactical.zoom(amount);
+    },
+    fit() {
+      tactical.fit();
+    },
+    focus() {
+      tactical.focus();
+    },
+    release() {
+      tactical.release();
+    },
+    dispose() {
+      tactical.dispose();
+    },
+    get ready() {
+      return tactical.ready;
+    },
+    get spriteCount() {
+      return legacy.spriteCount;
     },
   };
 }

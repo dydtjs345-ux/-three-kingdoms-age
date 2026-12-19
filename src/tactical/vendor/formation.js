@@ -14,6 +14,7 @@ function create(engine,{side,faction,role,index,count,x,y,id}){
  const f={id:id??engine.formations.length,index:i,side,faction,role,x:cx,y:cy,
   initial:count,alive:count,state:"idle",dir:face===1?"e":"w",face,cols:columns,rows,
   spacingX,spacingY,cavalry,speed:roles[role]||48,
+  ranged:role==="archer",ammo:Number.MAX_SAFE_INTEGER,
   front:(rows-1)*spacingX/2,morale:1,cohesion:1,stamina:1,units:[],
   vx:0,vy:0,order:{type:"hold",x:cx,y:cy},routed:false,hold:false,localEngaged:0,visualFront:(rows-1)*spacingX/2};
  for(let j=0;j<count;j++){

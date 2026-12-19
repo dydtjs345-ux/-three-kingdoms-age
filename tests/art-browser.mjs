@@ -103,6 +103,19 @@ try {
   checks.push(
     "six 96px human-proportion faction sprites, transparency, shared source, state/RNG preserved, peacetime empty",
   );
+  const overview = await p.evaluate(() => {
+    const map = window.__game.map;
+    map.reset();
+    const sites = map.debug.objectOrder.filter(o => o.type === "settlement");
+    return { total: sites.length, compact: sites.filter(o => o.compact).length,
+      labeled: sites.filter(o => o.label).length,
+      capital: sites.find(o => o.id === "gungnae") };
+  });
+  assert.equal(overview.total, 132);
+  assert.ok(overview.compact >= 110 && overview.labeled <= 15);
+  assert.ok(overview.capital && !overview.capital.compact && overview.capital.label);
+  await p.screenshot({ scale: "css", path: `artifacts/${engine.name()}-village-overview.png` });
+  checks.push("all villages remain visible as small roof clusters; only major sites have overview labels");
   await p.evaluate(() => {
     window.__game.map.focus("gungnae");
     window.__game.map.zoom(1.7);
@@ -264,3 +277,6 @@ try {
 } finally {
   await browser.close();
 }
+
+// Verify the Silla campaign marker through the same browser matrix.
+await import("./silla-world-browser.mjs");

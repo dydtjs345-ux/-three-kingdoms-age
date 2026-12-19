@@ -128,7 +128,8 @@ export function stepBattle(b, dt = STEP) {
       u.state = "rout";
       b.events.unshift(`${d.name} 패주`);
       for (const n of b.units)
-        if (n.side === u.side && distance(n, u) < 24) n.morale -= 7;
+        if (n.side === u.side && distance(n, u) < 24)
+          n.morale -= 7 * (UNITS[n.type].moraleLoss ?? 1);
       continue;
     }
     const enemies = b.units.filter((e) => e.side !== u.side);
@@ -222,7 +223,8 @@ export function stepBattle(b, dt = STEP) {
       const wounds = Math.floor(loss * 0.45);
       target.battleWounded += wounds;
       target.dead += loss - wounds;
-      target.morale -= (loss / target.start) * 100 * 1.6 + 1;
+      target.morale -=
+        ((loss / target.start) * 100 * 1.6 + 1) * (td.moraleLoss ?? 1);
       target.cohesion = Math.max(35, target.cohesion - loss * 0.3);
       u.fatigue = Math.min(100, u.fatigue + 1.6);
     }

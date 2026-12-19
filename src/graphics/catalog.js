@@ -22,6 +22,7 @@ export const unitLooks = {
   horseArcher: { role: "horsebow", mounted: true, range: true },
   gaema: { role: "cataphract", mounted: true, heavy: true },
   hwarang: { role: "horsebow", mounted: true, range: true },
+  hwarangSword: { role: "sword" },
   eliteBow: { role: "bow", range: true },
   ironSpear: { role: "heavySpear", heavy: true },
   xianbei: { role: "horsebow", mounted: true, range: true },

@@ -242,3 +242,22 @@ test("hex terrain supplied after battle creation reaches tactical movement befor
   assert.equal(b.tactical.options.groundSpeed, 0.84);
   assert.equal(b.tactical.terrain, "forest");
 });
+
+test("latest main Hwarang sword morale resistance reaches tactical casualties and nearby rout pressure", () => {
+  const w = initialBattle();
+  w.armies[0].units[0].type = "hwarangSword";
+  const b = createBattle(w, [w.armies[0]], [w.armies[1]], "hanseong");
+  assert.equal(b.tactical.formations[0].moraleLoss, 0.72);
+  const a = Engine.restore(b.tactical),
+    ordinary = Engine.restore(b.tactical);
+  ordinary.formations[0].moraleLoss = 1;
+  for (const e of [a, ordinary]) {
+    e.formations[0].recentLoss = 3;
+    e.formations[0].pressure = 0.5;
+  }
+  for (let i = 0; i < 60; i++) {
+    globalThis.BattleMorale.update(a, 1 / 30);
+    globalThis.BattleMorale.update(ordinary, 1 / 30);
+  }
+  assert(a.formations[0].morale > ordinary.formations[0].morale);
+});

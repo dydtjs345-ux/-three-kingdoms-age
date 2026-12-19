@@ -16,6 +16,7 @@ export const TACTICAL_ROLES = Object.freeze({
   horseArcher: "lightcav",
   gaema: "cataphract",
   hwarang: "lightcav",
+  hwarangSword: "sword",
   eliteBow: "archer",
   ironSpear: "heavy",
   xianbei: "lightcav",
@@ -103,6 +104,7 @@ export function initializeTactical(battle, maxTime) {
       speed: d.speed * 25,
       morale: u.morale / 100,
       moraleScale: f.morale || 1,
+      moraleLoss: d.moraleLoss ?? 1,
       fatigue: u.fatigue / 100,
       cohesion: u.cohesion / 100,
       attackMultiplier:

@@ -36,6 +36,7 @@ export function createTacticalRenderer(canvas) {
     zoomed = false;
   let generation = 0,
     finishedAt = null;
+  let lastPaintKey;
   const camera = { x: 1200, y: 700, zoom: 0.5 },
     pointers = new Map(),
     listeners = [];
@@ -117,6 +118,7 @@ export function createTacticalRenderer(canvas) {
     if (key !== b.id) {
       key = b.id;
       finishedAt = null;
+      lastPaintKey = null;
       fit();
     }
     const factions = [...new Set(b.tactical.formations.map((f) => f.faction))];
@@ -161,6 +163,20 @@ export function createTacticalRenderer(canvas) {
       return;
     }
     if (!fitted) fit();
+    // At 60Hz the fixed 30Hz model often produces the exact same picture twice.
+    // Skip only identical pictures; retain every simulation/animation/camera change.
+    const paintKey = [
+      b.id,
+      b.time,
+      camera.x,
+      camera.y,
+      camera.zoom,
+      canvas.clientWidth,
+      canvas.clientHeight,
+      globalThis.devicePixelRatio,
+    ].join(":");
+    if (!b.finished && paintKey === lastPaintKey) return;
+    lastPaintKey = paintKey;
     let scene = b.tactical;
     if (b.finished) {
       finishedAt ??= performance.now();
@@ -201,6 +217,7 @@ export function createTacticalRenderer(canvas) {
       current = null;
       renderer = null;
       key = null;
+      lastPaintKey = null;
       images.clear();
     },
     inspect(b, x, y) {

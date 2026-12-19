@@ -57,7 +57,7 @@ class BattleEngine{
   for(const raw of entries){
    const id=this.formations.length;
    const f=this.formation.create(this,{...raw,id});
-   for(const key of ['campaignUnit','ranged','rangedRange','ammo','attackMultiplier','defenseMultiplier','antiCavalry','moraleScale'])if(raw[key]!==undefined)f[key]=raw[key];
+   for(const key of ['campaignUnit','ranged','rangedRange','ammo','attackMultiplier','defenseMultiplier','antiCavalry','moraleScale','moraleLoss'])if(raw[key]!==undefined)f[key]=raw[key];
    if(Number.isFinite(raw.speed)&&raw.speed>0)f.speed=raw.speed;
    f.ranged??=f.role==='archer';f.ammo??=Number.MAX_SAFE_INTEGER;
    f.order={intent:'hold',source:'initial',at:0,target:null,...f.order};

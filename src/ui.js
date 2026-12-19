@@ -1,3 +1,4 @@
+import { campaignPeoplePanel } from "./people-projection.js?v=0.6.0-people1";
 import {
   canGovernNation,
   sovereign,
@@ -563,7 +564,7 @@ function recordsPanel() {
 
 function courtPanel(c) {
   const f = faction(c.faction);
-  return `<div class="section-title">${c.name}의 궁정 <small>${OFFICE_TYPES[c.officeType]?.name || "인물"}</small></div><div class="character-card"><b>${c.name} · ${c.age}세 · ${c.personality}</b><p>가문 ${world.dynasties.find((d) => d.id === c.dynastyId)?.name || c.dynastyId} · 영향력 ${c.influence || 0}<br>무력 ${c.martial} / 지휘 ${c.command} / 전술 ${c.tactics}<br>군수 ${c.logistics} / 매력 ${c.charisma} / 경험 ${c.experience}<br>후계: ${commander(world, c.children[0])?.name || "지정 없음"}<br>군사 전통: ${c.traditions.map((t) => faction(t)?.name || t).join(", ")}</p></div><p class="rule-note">${f.bonus}</p><div class="section-title" style="margin-top:20px">봉신과 혈족</div>${
+  return `<div class="section-title">${c.name}의 궁정 <small>${OFFICE_TYPES[c.officeType]?.name || "인물"}</small></div><div class="character-card"><b>${c.name} · ${c.age}세 · ${c.personality}</b><p>가문 ${world.dynasties.find((d) => d.id === c.dynastyId)?.name || c.dynastyId} · 영향력 ${c.influence || 0}<br>무력 ${c.martial} / 지휘 ${c.command} / 전술 ${c.tactics}<br>군수 ${c.logistics} / 매력 ${c.charisma} / 경험 ${c.experience}<br>후계: ${commander(world, c.children[0])?.name || "지정 없음"}<br>군사 전통: ${c.traditions.map((t) => faction(t)?.name || t).join(", ")}</p></div><p class="rule-note">${f.bonus}</p>${campaignPeoplePanel(world, c.id)}<div class="section-title" style="margin-top:20px">봉신과 혈족</div>${
     world.characters
       .filter((x) => x.alive && (x.liege === c.id || x.parent === c.id))
       .map(

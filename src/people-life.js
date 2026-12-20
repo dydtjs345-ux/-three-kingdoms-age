@@ -198,7 +198,11 @@ export function deathCharacter(w, id, cause = "노화") {
         for (const u of units) if (u.owner === id) u.owner = heir.id;
   }
   for (const p of w.regions) if (p.governor === id) p.governor = heir.id;
-  for (const o of w.offices) if (o.holder === id) o.holder = heir.id;
+  for (const o of w.offices) {
+    if (o.holder === id) o.holder = heir.id;
+    if (o.liege === id) o.liege = heir.id;
+    if (o.liege === o.holder) o.liege = null;
+  }
   for (const t of w.titles) {
     if (t.holder === id) t.holder = heir.id;
     if (t.administrator === id) t.administrator = heir.id;

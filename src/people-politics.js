@@ -434,6 +434,13 @@ export function dispatchCampaignCommand(w, cmd) {
   return ok();
 }
 export function politicalTurn(w) {
+  for (const faction of w.people.factions) {
+    faction.members = [
+      ...new Set(faction.members.filter((id) => alive(w, id))),
+    ];
+    if (!faction.members.length) faction.active = false;
+    else if (!alive(w, faction.leaderId)) faction.leaderId = faction.members[0];
+  }
   for (const r of w.people.rebellions)
     if (r.active && r.due <= w.turn) {
       const a = person(w, r.actorId),

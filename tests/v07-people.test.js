@@ -187,3 +187,22 @@ test("seeded character/encounter simulation is reproducible and unknown old trai
   assert.ok(person(loaded, c.id).traits.includes("unmapped-old-trait"));
   validatePeople(loaded);
 });
+
+test("death repairs office lieges, and dead faction members cannot retain political support", async () => {
+  const { politicalTurn } = await import("../src/people-politics.js");
+  const w = campaign();
+  w.people.factions.push({
+    id: "group:test",
+    leaderId: "v0",
+    nationId: "goguryeo",
+    members: ["v0", "l0"],
+    active: true,
+  });
+  const r = deathCharacter(w, "v0");
+  assert.ok(r.ok);
+  assert.ok(w.offices.every((o) => o.liege !== "v0" && o.liege !== o.holder));
+  politicalTurn(w);
+  assert.deepEqual(w.people.factions[0].members, ["l0"]);
+  assert.equal(w.people.factions[0].leaderId, "l0");
+  validatePeople(w);
+});

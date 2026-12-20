@@ -1,12 +1,13 @@
-import { initializeHierarchy, validateHierarchy } from "./hierarchy.js?v=0.6.0";
-import { nearestLand, tile } from "./hex.js?v=0.6.0";
-import { migrateHexOrders } from "./hex-movement.js?v=0.6.0";
-import { initializeTerritory, validateTerritory } from "./territory.js?v=0.6.0";
-import { applyGeography } from "./geography.js?v=0.6.0";
-import { normalizeMarch, marchPosition } from "./movement.js?v=0.6.0";
-import { createWorld, allUnits } from "./world.js?v=0.6.0";
-import { foundationFields, slotCapacity } from "./settlements.js?v=0.6.0";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.6.0";
+import { initializePeople, validatePeople } from "./people-state.js?v=0.7.0";
+import { initializeHierarchy, validateHierarchy } from "./hierarchy.js?v=0.7.0";
+import { nearestLand, tile } from "./hex.js?v=0.7.0";
+import { migrateHexOrders } from "./hex-movement.js?v=0.7.0";
+import { initializeTerritory, validateTerritory } from "./territory.js?v=0.7.0";
+import { applyGeography } from "./geography.js?v=0.7.0";
+import { normalizeMarch, marchPosition } from "./movement.js?v=0.7.0";
+import { createWorld, allUnits } from "./world.js?v=0.7.0";
+import { foundationFields, slotCapacity } from "./settlements.js?v=0.7.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
 export const SAVE_KEY = "age-of-dynasties-v1";
 export const serialize = (w) => JSON.stringify(w);
 // Table encoding removes repeated tile keys in browser storage; exports stay plain JSON.
@@ -132,7 +133,7 @@ export function migrate(w) {
 export function deserialize(raw) {
   const w = unpackStorage(JSON.parse(raw));
   if (
-    ![1, 2, 3, 4, 5].includes(w.version) ||
+    ![1, 2, 3, 4, 5, 6].includes(w.version) ||
     !Array.isArray(w.settlements) ||
     !Number.isFinite(w.rng) ||
     w.settlements.some((s) => !Array.isArray(s.slots) || s.slots.length < 4)
@@ -180,6 +181,10 @@ export function deserialize(raw) {
     throw Error("병력 ID가 중복된 저장 파일");
   initializeHierarchy(w);
   validateHierarchy(w);
+  if (w.people) {
+    w.version = 6;
+    validatePeople(w);
+  }
   return w;
 }
 export function save(w, storage = localStorage, backedUp = false) {
@@ -268,4 +273,78 @@ export async function readUpgradeBackup() {
   return globalThis.indexedDB
     ? campaignBackup("readonly", (store) => store.get("before-v5-upgrade"))
     : localStorage.getItem(`${SAVE_KEY}-pre-v5`);
+}
+
+// v0.7 campaign persistence: IndexedDB holds large genealogies; old local saves remain recoverable.
+function campaignStore(mode, operation) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("dynasties-campaign-v07", 1);
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore("campaigns");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result,
+        tx = db.transaction("campaigns", mode);
+      const r = operation(tx.objectStore("campaigns"));
+      let value;
+      r.onsuccess = () => (value = r.result);
+      tx.oncomplete = () => {
+        db.close();
+        resolve(value);
+      };
+      tx.onerror = tx.onabort = () => {
+        db.close();
+        reject(tx.error || Error("캠페인 저장 실패"));
+      };
+    };
+  });
+}
+export function deserializeCampaign(raw) {
+  const w = deserialize(raw);
+  initializePeople(w);
+  return w;
+}
+let writeQueue = Promise.resolve();
+export function saveCampaign(w) {
+  if (!w.people || !globalThis.indexedDB) return save(w);
+  const raw = serialize(w);
+  writeQueue = writeQueue
+    .catch(() => {})
+    .then(async () => {
+      const old = localStorage.getItem(SAVE_KEY);
+      if (old && !(await campaignStore("readonly", (s) => s.get("before-v07"))))
+        await campaignStore("readwrite", (s) => s.put(old, "before-v07"));
+      await campaignStore("readwrite", (s) => s.put(raw, "active"));
+    });
+  return writeQueue;
+}
+export async function loadCampaign() {
+  await writeQueue;
+  if (globalThis.indexedDB) {
+    const raw = await campaignStore("readonly", (s) => s.get("active"));
+    if (raw) {
+      const w = deserializeCampaign(raw);
+      stopAIMilitaryOrders(w);
+      return w;
+    }
+  }
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return null;
+  const w = deserializeCampaign(raw);
+  stopAIMilitaryOrders(w);
+  return w;
+}
+export async function backupCampaign() {
+  await writeQueue;
+  if (globalThis.indexedDB) {
+    const raw =
+      (await campaignStore("readonly", (s) => s.get("active"))) ||
+      localStorage.getItem(SAVE_KEY);
+    if (raw) await campaignStore("readwrite", (s) => s.put(raw, "before-new"));
+  } else await backupBeforeNewCampaign();
+}
+export async function readIntegratedBackup(key = "before-new") {
+  return globalThis.indexedDB
+    ? campaignStore("readonly", (s) => s.get(key))
+    : null;
 }

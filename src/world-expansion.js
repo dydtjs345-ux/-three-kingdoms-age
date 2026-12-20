@@ -1,6 +1,6 @@
-import { FACTIONS, RESOURCES } from "./data.js?v=0.6.0";
-import { project } from "./geography.js?v=0.6.0";
-import { foundationFields } from "./settlements.js?v=0.6.0";
+import { FACTIONS, RESOURCES } from "./data.js?v=0.7.0";
+import { project } from "./geography.js?v=0.7.0";
+import { foundationFields } from "./settlements.js?v=0.7.0";
 // Stable authored anchor keys. Labels are modern geographic references, not AD 400 place names.
 export const EXPANSION_ANCHORS = [
   ["goguryeo", "kaesong", "개성", 126.55, 37.97],

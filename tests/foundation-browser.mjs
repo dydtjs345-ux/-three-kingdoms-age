@@ -28,7 +28,7 @@ async function open(role = "r", viewport = { width: 844, height: 390 }) {
     }),
     p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.goto(`${base}/?test=1`);
+  await p.goto(`${base}/?test=1&legacy=1`);
   await p.locator("#rulerMode").selectOption(role);
   await p.locator('[data-action=start][data-faction="0"]').click();
   await p.evaluate(() => window.__game.pauseWorld());
@@ -326,6 +326,9 @@ try {
     await p
       .locator("#importFile")
       .setInputFiles("tests/fixtures/v02-auto-armies.json");
+    await p.waitForFunction(
+      () => window.__game.world.migration?.returnedTroops === 7200,
+    );
     assert.equal(await p.evaluate(() => window.__game.world.version), 5);
     assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
     assert.equal(

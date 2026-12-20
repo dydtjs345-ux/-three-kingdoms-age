@@ -1,7 +1,7 @@
-import { applyGeography } from "../../src/geography.js?v=0.6.0";
+import { applyGeography } from "../../src/geography.js?v=0.7.0";
 // Existing regression scenarios explicitly mobilize the previous 24-node forces.
-import { deserialize } from "../../src/save.js?v=0.6.0";
-import { muster } from "../../src/forces.js?v=0.6.0";
+import { deserialize } from "../../src/save.js?v=0.7.0";
+import { muster } from "../../src/forces.js?v=0.7.0";
 const seed = {
   version: 2,
   treaties: {},

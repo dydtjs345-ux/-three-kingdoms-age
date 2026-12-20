@@ -48,7 +48,7 @@ async function close() {
   await p.locator("#panelClose").click();
 }
 try {
-  await p.goto(base + "/?test=1");
+  await p.goto(base + "/?test=1&legacy=1");
   await p.locator('[data-action=start][data-faction="0"]').click();
   await waitForAssets(p, { ready: ["terrain.grass"] });
   const stats = await p.evaluate(() => ({
@@ -63,11 +63,16 @@ try {
   assert.equal(stats.army, 0);
   assert.ok(stats.visible < 400);
   assert.ok(
-    !stats.borders.tile && !stats.borders.estate && !stats.borders.province && stats.borders.national,
+    !stats.borders.tile &&
+      !stats.borders.estate &&
+      !stats.borders.province &&
+      stats.borders.national,
   );
-  await p.locator('[data-mode=terrain]').click();
-  assert.ok(await p.evaluate(() => window.__game.map.debug.hex.borders.tile > 0));
-  await p.locator('[data-mode=political]').click();
+  await p.locator("[data-mode=terrain]").click();
+  assert.ok(
+    await p.evaluate(() => window.__game.map.debug.hex.borders.tile > 0),
+  );
+  await p.locator("[data-mode=political]").click();
   checks.push(
     "real 4592-hex world, independent hierarchy, no peacetime armies, viewport culling and boundary levels",
   );
@@ -244,7 +249,7 @@ try {
   await p.locator("[data-action=confirmMuster]").click();
   const corps = await p.evaluate(() => window.__game.world.armies[0].id),
     dest = await p.evaluate(async () => {
-      const { hexRoute } = await import("./src/hex-movement.js?v=0.6.0");
+      const { hexRoute } = await import("./src/hex-movement.js?v=0.7.0");
       const w = window.__game.world,
         a = w.armies[0];
       return w.tiles.find(
@@ -332,6 +337,9 @@ try {
   await p
     .locator("#importFile")
     .setInputFiles("tests/fixtures/v03-extra-facilities.json");
+  await p.waitForFunction(
+    () => window.__game.world.hexMigration?.fromVersion === 3,
+  );
   assert.equal(await p.evaluate(() => window.__game.world.version), 5);
   await p.locator("[data-nav=estate]").click();
   await p.locator("#holdingSelect").selectOption("gungnae");

@@ -1,13 +1,14 @@
-import { tile } from "./hex.js?v=0.6.0";
-import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.6.0";
-import { syncTerritory } from "./territory.js?v=0.6.0";
+import { peopleTurn } from "./people-runtime.js?v=0.7.0";
+import { tile } from "./hex.js?v=0.7.0";
+import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.7.0";
+import { syncTerritory } from "./territory.js?v=0.7.0";
 import {
   commander,
   atWar,
   relation,
   succession,
   allied,
-} from "./characters.js?v=0.6.0";
+} from "./characters.js?v=0.7.0";
 import {
   army,
   settlement,
@@ -16,14 +17,14 @@ import {
   sameRealm,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.6.0";
-import { economyTurn, build, fail } from "./economy.js?v=0.6.0";
-import { recruitmentTurn } from "./recruitment.js?v=0.6.0";
-import { marchPlan } from "./orders.js?v=0.6.0";
-import { createBattle } from "./battle.js?v=0.6.0";
-import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.6.0";
-import { settlementsTurn } from "./settlements.js?v=0.6.0";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.6.0";
+} from "./world.js?v=0.7.0";
+import { economyTurn, build, fail } from "./economy.js?v=0.7.0";
+import { recruitmentTurn } from "./recruitment.js?v=0.7.0";
+import { marchPlan } from "./orders.js?v=0.7.0";
+import { createBattle } from "./battle.js?v=0.7.0";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.7.0";
+import { settlementsTurn } from "./settlements.js?v=0.7.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
 export function move(w, owner, armyId, to) {
   const plan = marchPlan(w, owner, armyId, to);
   if (!plan.ok) return plan;
@@ -35,7 +36,7 @@ export function capture(w, s, owner) {
   const previous = s.owner;
   s.owner = owner;
   s.administrator = owner;
-  if(w.hierarchyRevision) s.castellanId=owner;
+  if (w.hierarchyRevision) s.castellanId = owner;
   for (const key of ["reserve", "garrison"]) {
     const kept = [];
     for (const u of s.forces[key]) {
@@ -162,7 +163,13 @@ export function aiTurn(w) {
     }
   }
 }
-export function nextTurn(w, { ai = true } = {}) {
+export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
+  if (
+    w.people &&
+    !autoPlayer &&
+    (w.encounters?.pending || w.people.heirChoices)
+  )
+    return fail("사건 또는 후계자 선택을 먼저 마쳐야 합니다.");
   if (w.pendingBattle) return fail("전투를 먼저 마쳐야 합니다.");
   if (ai) aiTurn(w);
   w.turn++;
@@ -173,7 +180,7 @@ export function nextTurn(w, { ai = true } = {}) {
   }
   economyTurn(w);
   recruitmentTurn(w);
-  succession(w);
+  if (!w.people) succession(w);
   for (const a of w.armies)
     if (
       a.rallyPoint &&
@@ -276,6 +283,7 @@ export function nextTurn(w, { ai = true } = {}) {
     s.unrest = Math.max(0, s.unrest - 1);
     s.manpower = Math.min(s.manpower, availablePopulation(w, s));
   }
+  peopleTurn(w, { autoPlayer });
   syncTerritory(w);
   w.log = w.log.slice(0, 80);
   const holdings = w.settlements.filter(

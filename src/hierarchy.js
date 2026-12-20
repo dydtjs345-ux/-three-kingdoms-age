@@ -1,7 +1,7 @@
-import { FACTIONS } from "./data.js?v=0.6.0";
-import { PROVINCE_COUNTS } from "./world-expansion.js?v=0.6.0";
-import { syncTerritory } from "./territory.js?v=0.6.0";
-import { tile } from "./hex.js?v=0.6.0";
+import { FACTIONS } from "./data.js?v=0.7.0";
+import { PROVINCE_COUNTS } from "./world-expansion.js?v=0.7.0";
+import { syncTerritory } from "./territory.js?v=0.7.0";
+import { tile } from "./hex.js?v=0.7.0";
 
 const person = (w, id) => w.characters.find((c) => c.id === id);
 function addOfficial(w, id, name, base, liege, type) {

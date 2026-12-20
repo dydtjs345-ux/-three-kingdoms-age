@@ -1,5 +1,5 @@
-import { AssetManager } from "./graphics/asset-manager.js?v=0.6.0";
-import { slots } from "./graphics/catalog.js?v=0.6.0";
+import { AssetManager } from "./graphics/asset-manager.js?v=0.7.0";
+import { slots } from "./graphics/catalog.js?v=0.7.0";
 export const assets = new AssetManager({
   baseURL: new URL("../assets/", import.meta.url),
 });

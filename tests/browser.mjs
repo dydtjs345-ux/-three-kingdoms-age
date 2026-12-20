@@ -52,7 +52,7 @@ try {
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
-    await page.goto(`${base}/?test=1`);
+    await page.goto(`${base}/?test=1&legacy=1`);
     await page.locator("#modal").waitFor({ state: "visible" });
     await page.locator('[data-action="start"][data-faction="0"]').click();
     await page.evaluate(() => window.__game.pauseWorld());
@@ -128,7 +128,7 @@ try {
     // Start a deterministic fixture through actual campaign movement, with AI disabled for this test turn only.
     await page.evaluate(async () => {
       const { createWorld } = await import(
-        "./tests/helpers/legacy-world.js?v=0.6.0"
+        "./tests/helpers/legacy-world.js?v=0.7.0"
       );
       const { move, nextTurn } = await import("./src/campaign.js");
       const w = createWorld();
@@ -275,7 +275,7 @@ try {
   }
   // Verify original cached sprites differ for factions and unit roles.
   const page = await browser.newPage();
-  await page.goto(`${base}/?test=1`);
+  await page.goto(`${base}/?test=1&legacy=1`);
   const visual = await page.evaluate(async () => {
     const { soldierSprite } = await import("./src/render.js");
     const { FACTIONS, UNITS } = await import("./src/data.js");

@@ -1,4 +1,4 @@
-import { unproject } from "../geography.js?v=0.6.0";
+import { unproject } from "../geography.js?v=0.7.0";
 // Pure visual grid. No connection to campaign adjacency, cost, or RNG.
 export const ISO = { width: 96, height: 48, halfWidth: 48, halfHeight: 24 };
 export const DIRECTIONS = [

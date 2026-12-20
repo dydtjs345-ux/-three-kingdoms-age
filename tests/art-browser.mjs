@@ -35,14 +35,14 @@ async function settled() {
   );
 }
 try {
-  await p.goto(base + "/?test=1");
+  await p.goto(base + "/?test=1&legacy=1");
   await p.locator('[data-action=start][data-faction="0"]').click();
   await p.evaluate(() => window.__game.pauseWorld());
   await settled();
   const initial = await p.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.6.0"),
-      { mapView } = await import("./src/presentation.js?v=0.6.0"),
-      { buildLandscape } = await import("./src/graphics/world-art.js?v=0.6.0");
+    const { assets } = await import("./src/resources.js?v=0.7.0"),
+      { mapView } = await import("./src/presentation.js?v=0.7.0"),
+      { buildLandscape } = await import("./src/graphics/world-art.js?v=0.7.0");
     const w = window.__game.world,
       before = JSON.stringify(w),
       v = mapView(w),
@@ -150,7 +150,7 @@ try {
   );
   // Real muster command produces the representative; reserves never get sprites.
   const army = await p.evaluate(async () => {
-    const { muster } = await import("./src/forces.js?v=0.6.0"),
+    const { muster } = await import("./src/forces.js?v=0.7.0"),
       w = window.__game.world,
       s = w.settlements.find((s) => s.owner === w.player && s.manpower >= 50);
     const result = muster(w, w.player, {
@@ -230,7 +230,7 @@ try {
     requests++;
     return r.fulfill({ status: 404, body: "fixture: missing art" });
   });
-  await fallback.goto(base + "/?test=1");
+  await fallback.goto(base + "/?test=1&legacy=1");
   await fallback.locator('[data-action=start][data-faction="0"]').click();
   await fallback.evaluate(() => window.__game.pauseWorld());
   await waitForAssets(fallback, { failuresAtLeast: 1 });
@@ -242,7 +242,7 @@ try {
   assert.equal(await fallback.evaluate(() => window.__game.world.turn), 1);
   const missing = await fallback.evaluate(async () => {
     const { worldFallbackStats } = await import(
-      "./src/graphics/world-fallback.js?v=0.6.0"
+      "./src/graphics/world-fallback.js?v=0.7.0"
     );
     return worldFallbackStats();
   });

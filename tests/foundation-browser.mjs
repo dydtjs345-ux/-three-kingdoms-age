@@ -326,6 +326,9 @@ try {
     await p
       .locator("#importFile")
       .setInputFiles("tests/fixtures/v02-auto-armies.json");
+    await p.waitForFunction(
+      () => window.__game.world.migration?.returnedTroops === 7200,
+    );
     assert.equal(await p.evaluate(() => window.__game.world.version), 5);
     assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
     assert.equal(

@@ -1,3 +1,4 @@
+import { campaignCommanderProfile } from "./people-rules.js";
 // Versioned, JSON-only boundary for traits, encounters and tactical engines.
 // IDs are persistent strings. Callers must never infer identity from array order.
 export const INTERFACE_VERSION = 1;
@@ -96,5 +97,6 @@ export function tacticalContext(w, armyIds) {
     interfaceVersion: INTERFACE_VERSION,
     turn: w.turn,
     armies: structuredClone(armies),
+    commanders:armies.map(a=>campaignCommanderProfile(w,w.characters.find(c=>c.id===a.commander))),
   };
 }

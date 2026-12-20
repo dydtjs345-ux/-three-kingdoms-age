@@ -1,3 +1,4 @@
+import { campaignCommanderProfile, effectiveStat } from "./people-rules.js";
 import { syncTerritory } from "./territory.js?v=0.6.0";
 import { tile } from "./hex.js?v=0.6.0";
 import { UNITS, faction } from "./data.js?v=0.6.0";
@@ -32,7 +33,8 @@ export function createBattle(w, attackers, defenders, location) {
       f = faction(leader.faction);
     b.sides.push({
       armyIds: list.map((a) => a.id),
-      commander: structuredClone(leader),
+      commander: {...structuredClone(leader),...(w.people?Object.fromEntries(["command","martial","charisma","logistics","tactics"].map(k=>[k,effectiveStat(w,leader,k)])): {})},
+      commanderProfile:campaignCommanderProfile(w,leader),
       faction: f.id,
     });
     let rank = 0;
@@ -80,11 +82,12 @@ function choose(b, u, enemies) {
     skill = c.tactics + c.command + stars(c) * 5;
   const live = enemies.filter((e) => e.strength > 0 && e.state !== "rout");
   if (!live.length) return null;
+  const profile=b.sides[u.side].commanderProfile;
   u.decisionCount++;
   b.decisions.push([
     b.tick,
     u.id,
-    c.tactics + stars(c) * 2 > 70 ? "adapt" : "nearest",
+    profile ? profile.preferredPosture : c.tactics + stars(c) * 2 > 70 ? "adapt" : "nearest",
   ]);
   if (b.decisions.length > 400) b.decisions.shift();
   if (c.tactics + stars(c) * 2 > 70) {
@@ -102,6 +105,7 @@ function choose(b, u, enemies) {
     b.time +
     Math.max(0.5, 4 - skill / 70) +
     (c.personality === "신중" ? 0.3 : 0);
+  if(profile)u.nextDecision=b.time+(u.nextDecision-b.time)*Math.max(0.5,1.3-profile.initiative/140);
   return live[0];
 }
 export function stepBattle(b, dt = STEP) {
@@ -113,12 +117,12 @@ export function stepBattle(b, dt = STEP) {
     const d = UNITS[u.type],
       side = b.sides[u.side],
       c = side.commander,
-      f = faction(side.faction);
+      f = faction(side.faction), profile=side.commanderProfile;
     if (u.state === "rout") {
       u.x += (u.side ? 1 : -1) * d.speed * dt * 2;
       continue;
     }
-    if (u.morale < 20 || u.strength < u.start * 0.22) {
+    if (u.morale < (profile ? Math.max(12,28-profile.discipline/5):20) || u.strength < u.start * 0.22) {
       u.state = "rout";
       b.events.unshift(`${d.name} 패주`);
       for (const n of b.units)
@@ -153,17 +157,18 @@ export function stepBattle(b, dt = STEP) {
     const dist = distance(u, target),
       ranged = d.range && u.ammo > 0 && dist > 7,
       range = ranged ? d.range : 5;
-    if (d.horses && u.fatigue > 75 && c.command + stars(c) * 2 > 65) {
+    if (d.horses && u.fatigue > (profile?.preferredPosture==="regroup"?55:75) && c.command + stars(c) * 2 > 65) {
       u.state = "reform";
       u.fatigue = Math.max(0, u.fatigue - dt * 6);
       u.cohesion = Math.min(100, u.cohesion + dt * 5);
       if (u.fatigue > 38) continue;
       u.charge = true;
     }
+    if(profile?.preferredPosture==="hold" && b.time<7 && !d.horses && !ranged && dist>12){u.state="hold";u.cohesion=Math.min(100,u.cohesion+dt*2);continue;}
     if (dist > range) {
       u.state = d.horses ? "flank" : "advance";
       const flank =
-        d.horses && c.tactics > 60 && dist > 28
+        d.horses && (profile?.preferredPosture==="maneuver" || c.tactics > 60) && dist > 28
           ? u.y < 50
             ? 12
             : 88

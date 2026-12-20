@@ -1,3 +1,4 @@
+import { effectiveStat } from "./people-rules.js";
 import { tile } from "./hex.js?v=0.6.0";
 import { estateResources, buildSite } from "./territory.js?v=0.6.0";
 import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.6.0";
@@ -155,7 +156,7 @@ export function incomePreview(w, s) {
       estateBuildings(s).find((b) => b?.type === "administration")?.level || 0;
   return Math.floor(
     (s.population * 0.018 + market * 40 * (f.trade || 1) + admin * 22) *
-      (1 + (s.development?.stage || 0) * 0.15),
+      (1 + (s.development?.stage || 0) * 0.15) * (w.people ? 0.8 + effectiveStat(w,c,"stewardship")/200 : 1) * (s.rebelWithholding ? 0.5 : 1),
   );
 }
 export function upkeepBreakdown(w, owner) {

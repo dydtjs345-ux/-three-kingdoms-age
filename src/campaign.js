@@ -1,3 +1,4 @@
+import { peopleTurn } from "./people-runtime.js";
 import { tile } from "./hex.js?v=0.6.0";
 import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.6.0";
 import { syncTerritory } from "./territory.js?v=0.6.0";
@@ -162,7 +163,8 @@ export function aiTurn(w) {
     }
   }
 }
-export function nextTurn(w, { ai = true } = {}) {
+export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
+  if (w.people && !autoPlayer && (w.encounters?.pending || w.people.heirChoices)) return fail("사건 또는 후계자 선택을 먼저 마쳐야 합니다.");
   if (w.pendingBattle) return fail("전투를 먼저 마쳐야 합니다.");
   if (ai) aiTurn(w);
   w.turn++;
@@ -173,7 +175,7 @@ export function nextTurn(w, { ai = true } = {}) {
   }
   economyTurn(w);
   recruitmentTurn(w);
-  succession(w);
+  if (!w.people) succession(w);
   for (const a of w.armies)
     if (
       a.rallyPoint &&
@@ -276,6 +278,7 @@ export function nextTurn(w, { ai = true } = {}) {
     s.unrest = Math.max(0, s.unrest - 1);
     s.manpower = Math.min(s.manpower, availablePopulation(w, s));
   }
+  peopleTurn(w,{autoPlayer});
   syncTerritory(w);
   w.log = w.log.slice(0, 80);
   const holdings = w.settlements.filter(

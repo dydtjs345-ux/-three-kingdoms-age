@@ -134,7 +134,7 @@ async function reloadContinue() {
   await settled();
 }
 try {
-  await p.goto(base + "/?test=1");
+  await p.goto(base + "/?test=1&legacy=1");
   await p.locator('[data-action="continueCampaign"]').waitFor();
   assert.equal(await p.evaluate(() => window.__game.world.armies.length), 0);
   assert.equal(
@@ -156,7 +156,7 @@ try {
   await p.locator("#modal").waitFor({ state: "hidden" });
   assert.equal(
     await p.evaluate(async () => {
-      const { readCampaignBackup } = await import("./src/save.js?v=0.6.0");
+      const { readCampaignBackup } = await import("./src/save.js?v=0.7.0");
       return (await readCampaignBackup()) === window.__expectedBackup;
     }),
     true,
@@ -320,7 +320,7 @@ try {
   }, oldRaw);
   p = await legacyContext.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.goto(base + "/?test=1");
+  await p.goto(base + "/?test=1&legacy=1");
   await p.locator('[data-action="continueCampaign"]').click();
   const restored = await snapshot();
   assert.equal(restored.armies, 11);

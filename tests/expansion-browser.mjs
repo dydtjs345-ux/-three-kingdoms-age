@@ -25,7 +25,7 @@ try {
     const p = await context.newPage(),
       errors = [];
     p.on("pageerror", (e) => errors.push(String(e)));
-    await p.goto(base + "/?test=1");
+    await p.goto(base + "/?test=1&legacy=1");
     await p.locator("#rulerMode").selectOption("l");
     await p.locator('[data-action=start][data-faction="6"]').click();
     await p.waitForFunction(() => window.__game.world.player === "l6");
@@ -141,11 +141,11 @@ try {
     await p.reload();
     await p.locator("[data-action=continueCampaign]").click();
     await p.evaluate(async () => {
-      const { save } = await import("./src/save.js?v=0.6.0");
+      const { save } = await import("./src/save.js?v=0.7.0");
       await save(window.__game.world);
     });
     const migration = await p.evaluate(async () => {
-      const { readUpgradeBackup, load } = await import("./src/save.js?v=0.6.0");
+      const { readUpgradeBackup, load } = await import("./src/save.js?v=0.7.0");
       const backup = await readUpgradeBackup();
       return {
         backup: JSON.parse(backup).version,

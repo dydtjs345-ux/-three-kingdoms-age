@@ -1,6 +1,6 @@
 {
   "name": "three-kingdoms-age-of-dynasties",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,9 @@
     "test:hex": "node tests/hex-browser.mjs",
     "test:art": "node tests/art-browser.mjs",
     "test:peace": "node tests/peaceful-start-browser.mjs",
-    "test:expansion": "node tests/expansion-browser.mjs"
+    "test:expansion": "node tests/expansion-browser.mjs",
+    "test:v07": "node tests/v07-browser.mjs",
+    "test:century": "node scripts/audit-v07-century.mjs"
   },
   "devDependencies": {
     "playwright": "^1.58.2",

@@ -39,7 +39,7 @@ try {
   await page.route("**/assets/terrain/oversized-test.png*", (r) =>
     r.fulfill({ body: oversized, contentType: "image/png" }),
   );
-  await page.goto(`${base}/?test=1`);
+  await page.goto(`${base}/?test=1&legacy=1`);
   await page.locator('[data-action=start][data-faction="0"]').click();
   await page.evaluate(() => window.__game.pauseWorld());
   await waitForAssets(page, {
@@ -52,18 +52,18 @@ try {
   await page.locator("[data-nav=estate]").click();
   assert.ok(await page.locator('[data-asset="building.farm"] canvas').count());
   const result = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.6.0"),
+    const { assets } = await import("./src/resources.js?v=0.7.0"),
       { AssetManager, browserImage } = await import(
-        "./src/graphics/asset-manager.js?v=0.6.0"
+        "./src/graphics/asset-manager.js?v=0.7.0"
       ),
-      { createBattleRenderer } = await import("./src/render.js?v=0.6.0"),
-      { battleView, mapView } = await import("./src/presentation.js?v=0.6.0"),
-      { createBattle, stepBattle } = await import("./src/battle.js?v=0.6.0");
+      { createBattleRenderer } = await import("./src/render.js?v=0.7.0"),
+      { battleView, mapView } = await import("./src/presentation.js?v=0.7.0"),
+      { createBattle, stepBattle } = await import("./src/battle.js?v=0.7.0");
     const assert = (condition, message) => {
       if (!condition) throw Error(message);
     };
     const { createWorld } = await import(
-      "./tests/helpers/legacy-world.js?v=0.6.0"
+      "./tests/helpers/legacy-world.js?v=0.7.0"
     );
     const w = createWorld(),
       b = createBattle(
@@ -190,7 +190,7 @@ try {
   // Replacing terrain rebuilds the cached map, without a new turn or state mutation.
   await page.locator("#panelClose").click();
   const changed = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.6.0");
+    const { assets } = await import("./src/resources.js?v=0.7.0");
     const before = JSON.stringify(window.__game.world),
       old = document.querySelector("#map").toDataURL();
     assets.configure({

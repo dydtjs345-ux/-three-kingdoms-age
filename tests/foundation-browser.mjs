@@ -28,7 +28,7 @@ async function open(role = "r", viewport = { width: 844, height: 390 }) {
     }),
     p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.goto(`${base}/?test=1`);
+  await p.goto(`${base}/?test=1&legacy=1`);
   await p.locator("#rulerMode").selectOption(role);
   await p.locator('[data-action=start][data-faction="0"]').click();
   await p.evaluate(() => window.__game.pauseWorld());

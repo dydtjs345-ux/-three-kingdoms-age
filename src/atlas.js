@@ -1,7 +1,7 @@
 // Compatibility exports for original procedural art, plus resource-aware drawing.
-import { assets } from "./resources.js?v=0.6.0";
-import { natureSprite, townSprite } from "./graphics/placeholders.js?v=0.6.0";
-export { natureSprite, townSprite } from "./graphics/placeholders.js?v=0.6.0";
+import { assets } from "./resources.js?v=0.7.0";
+import { natureSprite, townSprite } from "./graphics/placeholders.js?v=0.7.0";
+export { natureSprite, townSprite } from "./graphics/placeholders.js?v=0.7.0";
 export function drawNature(g, kind, variant, x, y, w, h) {
   return assets.draw(
     g,

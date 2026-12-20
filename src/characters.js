@@ -1,7 +1,7 @@
-import { effectiveStat } from "./people-rules.js";
-import { canGovernNation } from "./hierarchy.js?v=0.6.0";
-import { faction } from "./data.js?v=0.6.0";
-import { OFFICE_TYPES } from "./regions.js?v=0.6.0";
+import { effectiveStat } from "./people-rules.js?v=0.7.0";
+import { canGovernNation } from "./hierarchy.js?v=0.7.0";
+import { faction } from "./data.js?v=0.7.0";
+import { OFFICE_TYPES } from "./regions.js?v=0.7.0";
 export function random(w) {
   let t = (w.rng += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -136,7 +136,9 @@ export function diplomacy(w, from, to, action) {
       w,
       to,
       from,
-      20 + Math.floor(effectiveStat(w,a,"charisma") / 20) + (faction(a.faction).diplomacy || 0),
+      20 +
+        Math.floor(effectiveStat(w, a, "charisma") / 20) +
+        (faction(a.faction).diplomacy || 0),
     );
     if (
       canGovernNation(w, from, a.faction) &&

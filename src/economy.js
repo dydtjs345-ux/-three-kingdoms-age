@@ -1,21 +1,21 @@
-import { effectiveStat } from "./people-rules.js";
-import { tile } from "./hex.js?v=0.6.0";
-import { estateResources, buildSite } from "./territory.js?v=0.6.0";
-import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.6.0";
-import { commander, atWar } from "./characters.js?v=0.6.0";
+import { effectiveStat } from "./people-rules.js?v=0.7.0";
+import { tile } from "./hex.js?v=0.7.0";
+import { estateResources, buildSite } from "./territory.js?v=0.7.0";
+import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.7.0";
+import { commander, atWar } from "./characters.js?v=0.7.0";
 import {
   armyAt,
   availablePopulation,
   ownerFaction,
   canManage,
-} from "./world.js?v=0.6.0";
-import { militaryUpkeep } from "./forces.js?v=0.6.0";
+} from "./world.js?v=0.7.0";
+import { militaryUpkeep } from "./forces.js?v=0.7.0";
 import {
   slotCapacity,
   estateBuildings,
   buildingAt,
   putBuilding,
-} from "./settlements.js?v=0.6.0";
+} from "./settlements.js?v=0.7.0";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
   w.settlements.some(
@@ -156,7 +156,9 @@ export function incomePreview(w, s) {
       estateBuildings(s).find((b) => b?.type === "administration")?.level || 0;
   return Math.floor(
     (s.population * 0.018 + market * 40 * (f.trade || 1) + admin * 22) *
-      (1 + (s.development?.stage || 0) * 0.15) * (w.people ? 0.8 + effectiveStat(w,c,"stewardship")/200 : 1) * (s.rebelWithholding ? 0.5 : 1),
+      (1 + (s.development?.stage || 0) * 0.15) *
+      (w.people ? 0.8 + effectiveStat(w, c, "stewardship") / 200 : 1) *
+      (s.rebelWithholding ? 0.5 : 1),
   );
 }
 export function upkeepBreakdown(w, owner) {

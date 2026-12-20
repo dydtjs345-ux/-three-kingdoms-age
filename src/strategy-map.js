@@ -1,6 +1,6 @@
-import { texture, groundContact, bridge } from "./graphics/grounding-v2.js?v=0.6.0";
-import { tileAt, tile } from "./hex.js?v=0.6.0";
-import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.6.0";
+import { texture, groundContact, bridge } from "./graphics/grounding-v2.js?v=0.7.0";
+import { tileAt, tile } from "./hex.js?v=0.7.0";
+import { paintHexOverlay, drawHexBorders } from "./graphics/hex-map.js?v=0.7.0";
 import {
   palette,
   landscapeCache,
@@ -8,37 +8,37 @@ import {
   paintLandscapeGround,
   drawWorldPiece,
   riverContour,
-} from "./graphics/world-art.js?v=0.6.0";
+} from "./graphics/world-art.js?v=0.7.0";
 import {
   drawSettlement,
   settlementArtStats,
   clearSettlementArt,
-} from "./graphics/settlement-art.js?v=0.6.0";
-import { settlementDisplay } from "./graphics/settlement-lod.js?v=0.6.0";
-import { style as faction } from "./graphics/catalog.js?v=0.6.0";
-import { assets } from "./resources.js?v=0.6.0";
-import { COAST } from "./map-data.js?v=0.6.0";
-import { LAND_POLYGONS, landContains } from "./geography.js?v=0.6.0";
+} from "./graphics/settlement-art.js?v=0.7.0";
+import { settlementDisplay } from "./graphics/settlement-lod.js?v=0.7.0";
+import { style as faction } from "./graphics/catalog.js?v=0.7.0";
+import { assets } from "./resources.js?v=0.7.0";
+import { COAST } from "./map-data.js?v=0.7.0";
+import { LAND_POLYGONS, landContains } from "./geography.js?v=0.7.0";
 import {
   MAP_W as W,
   MAP_H as H,
   project,
   RIVERS,
-} from "./geography.js?v=0.6.0";
-import { drawNature } from "./atlas.js?v=0.6.0";
+} from "./geography.js?v=0.7.0";
+import { drawNature } from "./atlas.js?v=0.7.0";
 import {
   groundTiles,
   riverTiles,
   terrainObjects,
   depthSort,
   insideLand,
-} from "./graphics/terrain-layout.js?v=0.6.0";
-import { armySprite } from "./graphics/army-placeholders.js?v=0.6.0";
-import { terrainCache } from "./graphics/terrain-cache.js?v=0.6.0";
+} from "./graphics/terrain-layout.js?v=0.7.0";
+import { armySprite } from "./graphics/army-placeholders.js?v=0.7.0";
+import { terrainCache } from "./graphics/terrain-cache.js?v=0.7.0";
 import {
   drawGroundTile,
   drawRiverTile,
-} from "./graphics/terrain-painter.js?v=0.6.0";
+} from "./graphics/terrain-painter.js?v=0.7.0";
 const resourceGlyph = {
   grain: "穀",
   iron: "鉄",

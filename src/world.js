@@ -1,17 +1,17 @@
-import { addExpansionSites } from "./world-expansion.js?v=0.6.0";
-import { initializeHierarchy } from "./hierarchy.js?v=0.6.0";
-import { initializeTerritory } from "./territory.js?v=0.6.0";
+import { addExpansionSites } from "./world-expansion.js?v=0.7.0";
+import { initializeHierarchy } from "./hierarchy.js?v=0.7.0";
+import { initializeTerritory } from "./territory.js?v=0.7.0";
 import {
   FACTIONS,
   SETTLEMENTS,
   EDGES,
   RESOURCES,
   UNITS,
-} from "./data.js?v=0.6.0";
-import { applyGeography } from "./geography.js?v=0.6.0";
-import { REGIONAL_ANCHORS } from "./regions.js?v=0.6.0";
-import { foundationFields, canManage } from "./settlements.js?v=0.6.0";
-import { LOCATIONS, project } from "./geography.js?v=0.6.0";
+} from "./data.js?v=0.7.0";
+import { applyGeography } from "./geography.js?v=0.7.0";
+import { REGIONAL_ANCHORS } from "./regions.js?v=0.7.0";
+import { foundationFields, canManage } from "./settlements.js?v=0.7.0";
+import { LOCATIONS, project } from "./geography.js?v=0.7.0";
 export { canManage };
 export function makeUnit(w, type, home, extra = {}) {
   return {

@@ -7,7 +7,10 @@ import { allUnits } from "../src/world.js";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { MANUSCRIPTS } from "../src/manuscripts.js";
+import { courtSnapshot, executeCourtIntent } from "../src/campaign-court.js";
 await mkdir("artifacts", { recursive: true });
+const courtUI = process.env.COURT_UI === "1";
+let courtCommands = 0;
 const seed = Number(process.env.SEED || 400),
   w = createCampaign("r0", seed, { population: 3000 }),
   years = [],
@@ -22,6 +25,41 @@ for (let i = 0; i < 1200; i++) {
   if (w.turn % 12 === 0) {
     validatePeople(w);
     validateHierarchy(w);
+    if (courtUI) {
+      const before = serialize(w),
+        v = courtSnapshot(w);
+      assert.equal(
+        serialize(w),
+        before,
+        "court projection must remain pure over a century",
+      );
+      assert.equal(v.counts.people, w.characters.length);
+      const s = w.settlements.find((s) => s.owner === w.player),
+        c = w.characters.find((c) => c.id === w.player);
+      if (
+        s &&
+        c.alive &&
+        c.treasury >= 1 &&
+        !w.encounters.pending &&
+        !w.people.heirChoices
+      ) {
+        const sequence = (w.courtCommands?.sequence || 0) + 1;
+        const cmd = {
+          type: "transfer-funds",
+          actorId: w.player,
+          estateId: s.id,
+          amount: 1,
+          sequence,
+          commandId: `court:${w.player}:${sequence}`,
+          expectedRevision: w.turn,
+        };
+        const total = c.treasury + s.treasury;
+        assert.ok(executeCourtIntent(w, cmd, w.turn).ok);
+        assert.equal(c.treasury + s.treasury, total);
+        assert.equal(executeCourtIntent(w, cmd, w.turn).ok, false);
+        courtCommands++;
+      }
+    }
     const row = {
       year: w.year,
       turn: w.turn,
@@ -58,10 +96,16 @@ const result = {
   annual: years,
   armies: w.armies.length,
   sourceManuscriptsUnchanged: true,
+  courtUI,
+  courtCommands,
 };
+if (courtUI) assert.ok(courtCommands > 0);
 await writeFile(
-  `artifacts/v07-century-${seed}.json`,
+  `artifacts/${courtUI ? "v08" : "v07"}-century-${seed}.json`,
   JSON.stringify(result, null, 2),
 );
-await writeFile(`artifacts/v07-century-${seed}-save.json`, serialize(w));
+await writeFile(
+  `artifacts/${courtUI ? "v08" : "v07"}-century-${seed}-save.json`,
+  serialize(w),
+);
 console.log("CENTURY PASS", JSON.stringify(result.stats));

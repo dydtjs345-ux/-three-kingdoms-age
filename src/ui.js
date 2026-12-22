@@ -1,5 +1,4 @@
 import { TRAITS } from "./people-rules.js?v=0.7.0";
-import { mountCourtShell } from "./court-shell.js?v=0.8.0";
 import { createCampaign } from "./campaign-factory.js?v=0.7.0";
 import {
   livePeoplePanel,
@@ -1442,6 +1441,7 @@ if (
   new URLSearchParams(location.search).get("ui") === "council" &&
   !legacyHarness
 ) {
+  const { mountCourtShell } = await import("./court-shell.js?v=0.8.0");
   courtShell = mountCourtShell({
     world: () => world,
     active: () => campaignActive,

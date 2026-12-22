@@ -1,0 +1,745 @@
+/* Shasha's wood/bronze shell adapted around the live v0.7 canvas and controls. */
+body.council-ui {
+  --ink: #f1e4c9;
+  --paper: #cbbfa5;
+  --muted: #a59b83;
+  --gold: #c7a86c;
+  --line: #75623d;
+  --court-hud: 80px;
+  --court-nav: 76px;
+  color: #f1e4c9;
+  background: #181a16;
+  font-family: "Noto Serif KR", "Apple SD Gothic Neo", Georgia, serif;
+}
+.council-ui .game-hud {
+  height: var(--court-hud) !important;
+  display: flex !important;
+  flex-wrap: nowrap;
+  gap: 12px;
+  padding: 7px max(12px, env(safe-area-inset-right)) 7px
+    max(12px, env(safe-area-inset-left));
+  background:
+    repeating-linear-gradient(2deg, #2c261e00 0 4px, #0b0a081c 5px 6px),
+    linear-gradient(#383026, #1a1b16 82%) !important;
+  border-bottom: 3px double #a68a51;
+  box-shadow: 0 6px 18px #090b09c9;
+}
+.council-ui .game-title {
+  flex: none;
+  min-width: 180px !important;
+  cursor: pointer;
+  max-width: 230px;
+  white-space: normal;
+}
+.council-ui #realmBadge b {
+  font-size: 18px !important;
+  color: #e8c68a !important;
+}
+.council-ui #realmBadge small {
+  display: block !important;
+  font-size: 11px;
+  color: #b9ae95;
+}
+.council-ui .date {
+  order: 4;
+  min-width: 90px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.council-ui .date small {
+  font-size: 11px;
+  color: #b6a075;
+}
+.council-ui .date b {
+  font-size: 16px;
+}
+.council-ui .resourcebar {
+  gap: clamp(7px, 1.3vw, 24px);
+  justify-content: center;
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+.council-ui .resource small {
+  font-size: 11px;
+  color: #b7a583;
+}
+.council-ui .resource strong {
+  font:
+    600 16px Georgia,
+    serif;
+  color: #e3d6b9;
+}
+.council-ui .resource em {
+  display: block;
+  color: #b7a583;
+  font-size: 10px;
+}
+.council-ui .resource .symbol {
+  font-size: 24px;
+  color: #c6a365;
+}
+.council-ui .hud-actions {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+.council-ui .hud-actions button,
+.council-ui .turn-actions button {
+  min-height: 44px;
+  font-size: 12px;
+  background: linear-gradient(#3d3224, #27241b);
+  border: 1px solid #75603b;
+  color: #e8d8ae;
+  padding: 6px 9px;
+}
+.council-ui .turn-actions {
+  order: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.council-ui .turn-actions button {
+  min-height: 30px;
+  font-size: 11px;
+  padding: 4px 7px;
+}
+.council-ui .turn-actions .primary {
+  background: #705637 !important;
+  color: #f1dfb6 !important;
+  border-color: #bc9556 !important;
+}
+.council-ui main {
+  inset: calc(var(--court-hud) + env(safe-area-inset-top)) 0 0 !important;
+}
+.council-ui #gameNav {
+  display: none !important;
+}
+.council-ui #sidebar {
+  z-index: 18;
+  background: linear-gradient(120deg, #302b21, #1b2019) !important;
+  border: 3px double #a88c55;
+  top: 8px;
+  bottom: 80px;
+  right: 8px;
+  max-width: calc(100% - var(--court-nav) - 16px);
+  border-radius: 0;
+  color: #e8d8ba;
+}
+.council-ui .map-modes {
+  left: calc(var(--court-nav) + 15px) !important;
+  top: 12px !important;
+  background: #28241cde !important;
+  max-width: calc(100% - var(--court-nav) - 75px);
+}
+.council-ui .map-tools {
+  top: auto !important;
+  bottom: 75px !important;
+}
+.council-ui .map-tools button {
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  background: linear-gradient(#333227, #1c2119) !important;
+  border: 1px solid #b39a60;
+  color: #e2c482;
+}
+.council-ui .map-footer {
+  left: var(--court-nav);
+  background: #201c16de !important;
+}
+.council-ui .map-notice {
+  left: calc(var(--court-nav) + 12px);
+  bottom: 76px !important;
+  background: #141810ba !important;
+  max-width: 250px;
+  font-size: 11px !important;
+}
+.council-ui .army-command {
+  left: calc(var(--court-nav) + 12px);
+  bottom: 105px;
+  max-width: calc(100% - var(--court-nav) - 24px) !important;
+}
+#courtShell {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+  color: #f1e4c9;
+}
+#courtShell [hidden] {
+  display: none !important;
+}
+#courtShell button,
+#courtShell input,
+#courtShell select {
+  font: inherit;
+  min-height: 44px;
+}
+#courtShell button {
+  color: #e8d8ae;
+  background: linear-gradient(#3d3224, #27241b);
+  border: 1px solid #75603b;
+  border-radius: 0;
+}
+#courtShell input,
+#courtShell select {
+  max-width: 100%;
+  min-width: 0;
+  color: #e8d8ae;
+  background: #1b2018;
+  border: 1px solid #947948;
+  padding: 7px;
+}
+#courtShell button:hover {
+  background: #5b4930;
+  color: #ffe5ad;
+}
+#courtNav {
+  pointer-events: auto;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--court-nav);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 8px 6px;
+  background: linear-gradient(90deg, #181711f5, #252119f0);
+  border-right: 3px double #88704a;
+  box-shadow: 5px 0 10px #0006;
+}
+#courtNav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 61px;
+  flex-shrink: 0;
+  padding: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: 1px solid #63543962;
+  color: #b9a67c;
+}
+#courtNav button span {
+  font:
+    25px Georgia,
+    serif;
+}
+#courtNav button small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+#courtNav button.active {
+  border-color: #b19a65;
+  background: linear-gradient(90deg, #6b5335a1, #362d1b);
+  color: #f4d18c;
+  box-shadow: inset 2px 0 #d5b771;
+}
+.court-heading {
+  position: absolute;
+  top: 69px;
+  left: calc(var(--court-nav) + 24px);
+  text-shadow:
+    0 2px 4px #000,
+    0 0 9px #111;
+  pointer-events: none;
+}
+.court-heading h1 {
+  font-size: 31px;
+  letter-spacing: 3px;
+  font-weight: 600;
+  margin: 0;
+  color: #e5d2a5;
+}
+.court-heading p {
+  margin: 5px 0;
+  font-size: 12px;
+  color: #d3d0b1;
+}
+.court-heading small {
+  font:
+    11px Georgia,
+    serif;
+  letter-spacing: 3px;
+  color: #e5c889;
+}
+.court-window {
+  pointer-events: auto;
+  position: absolute;
+  top: 12px;
+  left: calc(var(--court-nav) + 13px);
+  bottom: 40px;
+  width: min(1040px, calc(100% - var(--court-nav) - 26px));
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 8px 32px #000c;
+  border: 3px double #a88c55;
+  background: linear-gradient(120deg, #302b21, #1b2019 58%);
+  min-height: 0;
+  overflow: hidden;
+}
+.court-window-title {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 13px;
+  min-height: 61px;
+  padding: 8px 12px;
+  background: linear-gradient(#4c3a25, #2a271b);
+  border-bottom: 3px double #93794d;
+}
+.court-window-title span {
+  font:
+    10px Georgia,
+    serif;
+  letter-spacing: 1.7px;
+  color: #b8a074;
+}
+.court-window-title h2 {
+  margin: 0;
+  color: #d8b576;
+  font-size: 20px;
+  font-weight: 600;
+}
+.court-window-title button {
+  margin-left: auto;
+  font:
+    27px Georgia,
+    serif !important;
+  width: 44px;
+  min-width: 44px;
+  padding: 0 !important;
+}
+.court-window #courtContent {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+  scrollbar-color: #89744b #28241c;
+}
+#courtDock,
+#courtDockToggle {
+  pointer-events: auto;
+}
+#courtShell .council-dock {
+  bottom: 35px;
+  z-index: 10;
+}
+#courtShell .council-toggle {
+  top: 65px;
+}
+#courtShell .cd-header button {
+  min-width: 44px;
+}
+.court-dock-open .map-tools {
+  right: 330px !important;
+}
+.court-letter-tab {
+  pointer-events: auto;
+  position: absolute;
+  left: calc(var(--court-nav) + 20px);
+  bottom: 35px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 5;
+  border-left: 4px solid #a85842 !important;
+  background: linear-gradient(110deg, #473126, #27251a) !important;
+  box-shadow: 0 3px 9px #0009;
+  padding: 10px 13px;
+  text-align: left;
+}
+.court-letter-tab span {
+  font-size: 12px;
+  color: #b7a583;
+}
+.court-letter-tab b {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f2deb4;
+}
+.court-directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 7px;
+}
+.court-directory .peo-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  border: 1px solid #655136;
+}
+.court-directory small {
+  text-align: center;
+}
+.court-journal {
+  border-bottom: 1px solid #655136;
+  padding: 8px 0;
+}
+.court-journal h3 {
+  font-size: 17px;
+}
+#courtShell .peo-tier {
+  flex-wrap: wrap;
+  gap: 15px;
+}
+#courtShell .crt-person,
+#courtShell .peo-portrait {
+  background: none;
+  border: 0;
+}
+.peo-portrait img {
+  max-width: 100%;
+}
+#courtConfirm {
+  width: min(540px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  color: #e8d8ba;
+  background: linear-gradient(120deg, #302b21, #1b2019);
+  border: 3px double #a88c55;
+  padding: 20px;
+  overflow: auto;
+}
+#courtConfirm input,
+#courtConfirm select {
+  width: 100%;
+  min-height: 44px;
+  margin: 6px 0;
+}
+#courtConfirm button {
+  min-height: 44px;
+}
+#courtConfirm::backdrop {
+  background: #06080699;
+}
+@media (max-width: 1100px) {
+  .council-ui .game-hud {
+    gap: 7px;
+  }
+  .council-ui .game-title {
+    min-width: 140px !important;
+  }
+  .council-ui #realmBadge b {
+    font-size: 15px !important;
+  }
+  .council-ui .resource .symbol {
+    display: none;
+  }
+  .council-ui .resource strong {
+    font-size: 14px;
+  }
+  .council-ui .resource small {
+    font-size: 10px;
+  }
+  .council-ui .hud-actions #saveBtn,
+  .council-ui .hud-actions #loadBtn,
+  .council-ui .hud-actions #newBtn {
+    display: none;
+  }
+  .council-ui .resource em {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (min-height: 521px) {
+  body.council-ui {
+    --court-hud: 136px;
+    --court-nav: 0px;
+  }
+  .council-ui .game-hud {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 92px 74px;
+    grid-template-rows: 44px 68px;
+    gap: 3px 6px;
+    padding: 8px;
+  }
+  .council-ui .game-title {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0 !important;
+  }
+  .council-ui .date {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    order: 0;
+  }
+  .council-ui .hud-actions {
+    grid-column: 3;
+    grid-row: 1;
+    justify-content: flex-end;
+  }
+  .council-ui .turn-actions {
+    grid-column: 3;
+    grid-row: 2;
+    order: 0;
+  }
+  .council-ui .turn-actions button {
+    font-size: 10px;
+    min-width: 0 !important;
+    padding: 4px;
+  }
+  .council-ui .resourcebar {
+    grid-column: 1/3;
+    grid-row: 2;
+    order: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .council-ui .resource strong {
+    font-size: 13px;
+  }
+  .council-ui .resource small {
+    font-size: 10px;
+  }
+  .council-ui .resource {
+    display: block;
+    min-width: 0;
+  }
+  .council-ui #realmBadge b {
+    font-size: 14px !important;
+  }
+  .council-ui #realmBadge small {
+    font-size: 10px;
+  }
+  .council-ui main {
+    bottom: calc(66px + env(safe-area-inset-bottom)) !important;
+  }
+  .council-ui #sidebar {
+    bottom: 4px;
+    max-width: calc(100% - 12px);
+    width: calc(100% - 12px);
+  }
+  #courtNav {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    right: 0;
+    width: 100%;
+    height: calc(66px + env(safe-area-inset-bottom));
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 3px env(safe-area-inset-bottom);
+    border-top: 3px double #88704a;
+    border-right: 0;
+    gap: 2px;
+    background: #201e17;
+  }
+  #courtNav button {
+    min-width: 58px;
+    min-height: 60px;
+  }
+  .court-heading {
+    left: 18px;
+    top: 75px;
+  }
+  .court-heading h1 {
+    font-size: 25px;
+  }
+  .court-window {
+    left: 5px;
+    right: 5px;
+    top: 5px;
+    bottom: 5px;
+    width: auto;
+  }
+  .court-window-title {
+    min-height: 53px;
+    padding: 4px 9px;
+    gap: 7px;
+  }
+  .court-window-title span {
+    font-size: 8px;
+    letter-spacing: 0.5px;
+  }
+  .court-window-title h2 {
+    font-size: 17px;
+  }
+  #courtShell .council-dock {
+    bottom: 4px;
+    top: 5px;
+    right: 5px;
+    width: min(310px, calc(100% - 10px));
+  }
+  .court-letter-tab {
+    left: 10px;
+    bottom: 29px;
+    padding: 7px 10px;
+  }
+  .council-ui .map-notice {
+    bottom: 85px !important;
+    left: 10px;
+  }
+  .council-ui .map-modes {
+    left: 8px !important;
+  }
+  .council-ui .map-tools {
+    bottom: 35px !important;
+  }
+  .court-dock-open .map-tools {
+    right: 9px !important;
+  }
+  .council-ui .map-footer {
+    left: 0;
+  }
+  .peo-registry {
+    grid-template-columns: 1fr !important;
+  }
+  .peo-branch {
+    justify-content: flex-start !important;
+  }
+}
+@media (max-height: 520px) {
+  body.council-ui {
+    --court-hud: 54px;
+    --court-nav: 64px;
+  }
+  .council-ui .game-hud {
+    gap: 8px;
+    padding: 4px 8px;
+  }
+  .council-ui .game-title {
+    min-width: 135px !important;
+    max-width: 180px;
+  }
+  .council-ui #realmBadge small {
+    font-size: 9px;
+  }
+  .council-ui .date {
+    min-width: 75px;
+  }
+  .council-ui .date b {
+    font-size: 13px;
+  }
+  .council-ui .date small {
+    font-size: 9px;
+  }
+  .council-ui .turn-actions {
+    flex-direction: row;
+    order: 5;
+  }
+  .council-ui .turn-actions button {
+    min-height: 44px;
+    max-width: 80px;
+    font-size: 10px;
+  }
+  .council-ui .resourcebar {
+    gap: 8px;
+  }
+  .council-ui .resource strong {
+    font-size: 12px;
+  }
+  .council-ui .resource small {
+    font-size: 9px;
+  }
+  .council-ui .resource .symbol {
+    display: none;
+  }
+  .council-ui .hud-actions #helpBtn {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .court-heading {
+    top: 64px;
+  }
+  .court-heading h1 {
+    font-size: 24px;
+  }
+  .court-window {
+    top: 4px;
+    bottom: 4px;
+    left: calc(var(--court-nav) + 5px);
+    width: calc(100% - var(--court-nav) - 10px);
+  }
+  .court-window-title {
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .court-window-title span {
+    font-size: 8px;
+  }
+  .court-window-title h2 {
+    font-size: 17px;
+  }
+  #courtNav {
+    padding: 3px;
+  }
+  #courtNav button {
+    min-height: 55px;
+  }
+  #courtShell .council-dock {
+    top: 4px;
+    bottom: 4px;
+    right: 4px;
+  }
+  .court-letter-tab {
+    bottom: 30px;
+    padding: 5px 9px;
+  }
+  .council-ui #sidebar {
+    bottom: 4px;
+  }
+  .council-ui .map-notice {
+    bottom: 90px !important;
+  }
+  .court-dock-open .map-tools {
+    right: 9px !important;
+  }
+}
+#courtShell .peo-portrait {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  width: 86px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+#courtShell .peo-hero > .peo-portrait {
+  width: 100%;
+}
+#courtShell .crt-roll .peo-portrait {
+  width: 62px;
+  flex-shrink: 0;
+}
+#courtShell .crt-roll .peo-frame {
+  aspect-ratio: 1/1;
+}
+#courtShell .crt-roll .peo-portrait > span:last-child {
+  font-size: 11px;
+}
+#courtShell .peo-facts details {
+  max-width: 220px;
+  text-align: left;
+}
+#courtShell .crt-ledger details {
+  max-width: 220px;
+  text-align: left;
+}
+@media (max-width: 570px) {
+  #courtShell .peo-hero > .peo-portrait {
+    width: 90px;
+  }
+}
+.council-ui .resourcebar {
+  border: 0;
+  padding: 0;
+  width: auto;
+}
+.council-ui .resource small,
+.council-ui .date small {
+  display: block;
+}

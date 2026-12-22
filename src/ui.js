@@ -1,4 +1,5 @@
 import { TRAITS } from "./people-rules.js?v=0.7.0";
+import { mountCourtShell } from "./court-shell.js?v=0.8.0";
 import { createCampaign } from "./campaign-factory.js?v=0.7.0";
 import {
   livePeoplePanel,
@@ -160,7 +161,9 @@ const icons = Object.fromEntries(
 );
 const glyph = unitGlyph;
 let mapScene, sceneArmy;
+let courtShell = null;
 function replaceWorld(next) {
+  courtShell?.replace();
   if ($("battleDialog").open) $("battleDialog").close();
   $("battleBottom").dataset.view = "";
   paused = false;
@@ -437,6 +440,7 @@ function refresh() {
   map.update(selected);
   handlePeoplePause();
   paintUIAssets();
+  courtShell?.refresh({ selected, nav });
 }
 function hierarchyPanel(s) {
   const p = world.regions.find((p) => p.id === s.regionId),
@@ -1434,6 +1438,46 @@ $("modal").addEventListener("cancel", (e) => {
 });
 assets.onChange(() => paintUIAssets());
 initializeAssets();
+if (
+  new URLSearchParams(location.search).get("ui") === "council" &&
+  !legacyHarness
+) {
+  courtShell = mountCourtShell({
+    world: () => world,
+    active: () => campaignActive,
+    legacyPanel: () => nav,
+    legacy: setPanel,
+    select(id) {
+      selected = id;
+      map.focus(id);
+      refresh();
+    },
+    inspect(id) {
+      inspectedPersonId = id;
+    },
+    pause() {
+      spectating = false;
+      refresh();
+    },
+    pending: handlePeoplePause,
+    changed() {
+      syncTerritory(world);
+      persist();
+      refresh();
+    },
+    toast,
+  });
+  $("realmBadge").setAttribute("role", "button");
+  $("realmBadge").setAttribute("tabindex", "0");
+  $("realmBadge").setAttribute("aria-label", "플레이어 인물 상세");
+  $("realmBadge").onclick = () => courtShell.navigate("person", world.player);
+  $("realmBadge").onkeydown = (e) => {
+    if (["Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      courtShell.navigate("person", world.player);
+    }
+  };
+}
 setPanel("map");
 requestAnimationFrame(frame);
 // Boot always offers New / Continue. A stored war is never silently activated

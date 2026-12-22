@@ -304,12 +304,13 @@ export function appointAdministrator(w, actor, estateId, targetId) {
   if (
     !canAppointAdministrator(w, actor, estateId) ||
     !target?.alive ||
+    target.age < 18 ||
     target.faction !== person(w, s.owner)?.faction
   )
     return {
       ok: false,
       error:
-        "국왕 또는 해당 지방 통치관만 같은 국가 인물을 관리자로 임명할 수 있습니다.",
+        "국왕 또는 해당 지방 통치관만 같은 국가의 생존 성인을 관리자로 임명할 수 있습니다.",
     };
   for (const o of w.offices)
     if (["castellan", "administrator"].includes(o.type))

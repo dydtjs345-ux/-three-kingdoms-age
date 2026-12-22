@@ -1,0 +1,10 @@
+{
+  "archiveSha256": "06e8ad6de1aa3a0935ed01c016a31e5f77f7df558c89ff9c1f2e317d9f2400cb",
+  "source": "age-of-dynasties-ui-council-v02.zip",
+  "base": "main@5eb6c522b2b52c9f49728b4c4d2ea87d05bcde82",
+  "standaloneTestFiles": 4,
+  "standaloneAuthorAssertions": 13,
+  "imported": "presentation CSS, original portraits/event art and 171 badges only",
+  "excluded": "old v0.5.1 map, mock people, localStorage council singleton, demo event ledger and shell clock",
+  "missing": "governance-v02 source archive and engine integration/test reports"
+}

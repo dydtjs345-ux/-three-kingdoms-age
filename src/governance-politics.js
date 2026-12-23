@@ -104,7 +104,7 @@ const traits = (w, a) => {
     loyalty: p.loyalty ?? 50,
   };
 };
-function refresh(w, court, d, syncFaction=true) {
+function refresh(w, court, d, syncFaction = true) {
   const list = actors(w, court),
     site = w.settlements.find((s) => s.id === d.estateId);
   if (!site) return;
@@ -163,7 +163,8 @@ function refresh(w, court, d, syncFaction=true) {
     const f = w.people.factions.find((f) => f.id === d.factionId);
     if (f) {
       f.members = list.filter((a) => a.stance === "reform").map((a) => a.id);
-      if (f.members.length && !f.members.includes(f.leaderId)) f.leaderId = f.members[0];
+      if (f.members.length && !f.members.includes(f.leaderId))
+        f.leaderId = f.members[0];
       f.active = f.members.length > 0;
     }
   }
@@ -311,9 +312,16 @@ function concede(w, court, d) {
     g = s.governance;
   if (isVassal(court, s)) g.tribute = Math.max(10, g.tribute - 8);
   else g.tax = Math.max(5, g.tax - 10);
-  const donor=isVassal(court,s)?w.settlements.find(site=>site.owner===court.actorId&&!site.governance.politicalHold&&publicGrain(site)>0):s;
+  const donor = isVassal(court, s)
+    ? w.settlements.find(
+        (site) =>
+          site.owner === court.actorId &&
+          !site.governance.politicalHold &&
+          publicGrain(site) > 0,
+      )
+    : s;
   const relief = donor ? Math.min(1000, publicGrain(donor)) : 0;
-  if(donor)donor.stock.grain -= relief;
+  if (donor) donor.stock.grain -= relief;
   g.houseGrain += relief;
   s.satisfaction = clamp(s.satisfaction + 11);
   s.unrest = clamp(s.unrest - 12);
@@ -330,7 +338,8 @@ function concede(w, court, d) {
 export function governmentChoices(w, court) {
   const d = current(court);
   if (!d) return [];
-  if(!governmentSites(w,court.actorId).some(s=>s.id===d.estateId))return [];
+  if (!governmentSites(w, court.actorId).some((s) => s.id === d.estateId))
+    return [];
   if (d.phase === "war")
     return d.lastTalk === w.turn
       ? []
@@ -354,7 +363,9 @@ export function governmentChoices(w, court) {
 export function pendingGovernment(w, actor = w.player) {
   const c = w.governance?.courts[actor],
     d = c && current(c);
-  return govPerson(w, actor)?.age >= 18 && d?.pending && governmentChoices(w,c).length
+  return govPerson(w, actor)?.age >= 18 &&
+    d?.pending &&
+    governmentChoices(w, c).length
     ? {
         courtId: actor,
         dispute: structuredClone(d),
@@ -446,8 +457,9 @@ export function applyGovernmentChoice(w, court, c) {
     d.pending = false;
     d.nextReview = w.turn + 1;
   } else if (c.choiceId === "enforce") {
-    const preview={...court,politics:structuredClone(court.politics)},previewDispute=preview.politics.disputes.find(x=>x.id===d.id);
-    refresh(w, preview, previewDispute,false);
+    const preview = { ...court, politics: structuredClone(court.politics) },
+      previewDispute = preview.politics.disputes.find((x) => x.id === d.id);
+    refresh(w, preview, previewDispute, false);
     const people = Object.values(preview.politics.actors),
       reform = people.filter((a) => a.stance === "reform"),
       gov = people.filter((a) => a.stance === "government");
@@ -465,7 +477,7 @@ export function applyGovernmentChoice(w, court, c) {
       court.cash < 100
     )
       return fail("확인 가능한 양측 지지와 물자가 부족합니다.");
-    refresh(w,court,d);
+    refresh(w, court, d);
     const conflict = {
       id: `government-conflict:${d.id}`,
       status: "civil-war",

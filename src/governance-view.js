@@ -124,7 +124,7 @@ export function governmentView(
           pay: o.pay,
           tasks: o.tasks.map((t) => [...t]),
           ...court.offices[o.id],
-          id:o.id,
+          id: o.id,
           holder: person(court.offices[o.id].holder),
           skillValue: court.offices[o.id].holder
             ? effectiveStat(
@@ -136,16 +136,14 @@ export function governmentView(
         }))
       : [],
     candidateCount: candidates.length,
-    candidates: candidates
-      .slice(0, 80)
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        loyalty: p.loyalty ?? 50,
-        skills: Object.fromEntries(
-          GOV_OFFICES.map((o) => [o.id, effectiveStat(w, p, o.skill)]),
-        ),
-      })),
+    candidates: candidates.slice(0, 80).map((p) => ({
+      id: p.id,
+      name: p.name,
+      loyalty: p.loyalty ?? 50,
+      skills: Object.fromEntries(
+        GOV_OFFICES.map((o) => [o.id, effectiveStat(w, p, o.skill)]),
+      ),
+    })),
     estate: {
       id: s.id,
       name: s.name,

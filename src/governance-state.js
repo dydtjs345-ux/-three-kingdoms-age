@@ -173,7 +173,8 @@ export function govRecord(
 export function transferGovernmentAuthority(w, from, to) {
   const g = w.governance;
   if (!g) return;
-  for(const s of w.settlements)if(s.governance?.controllerId===from)s.governance.controllerId=to;
+  for (const s of w.settlements)
+    if (s.governance?.controllerId === from) s.governance.controllerId = to;
   for (const court of Object.values(g.courts))
     for (const slot of Object.values(court.offices))
       if (slot.holder === from) slot.holder = null;

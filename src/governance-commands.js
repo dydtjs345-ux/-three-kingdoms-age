@@ -215,7 +215,9 @@ export function governanceCommand(w, c) {
     );
     s.governance.tribute = c.rate;
   } else if (c.type === "build") {
-    const b = Object.hasOwn(GOV_BUILDINGS,c.building) ? GOV_BUILDINGS[c.building] : null,
+    const b = Object.hasOwn(GOV_BUILDINGS, c.building)
+        ? GOV_BUILDINGS[c.building]
+        : null,
       type = c.building === "workshop" ? "agriWorkshop" : c.building,
       existing = s.slots.findIndex((b) => b?.type === type),
       slot = existing >= 0 ? existing : s.slots.findIndex((b) => !b),

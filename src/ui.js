@@ -27,7 +27,10 @@ import {
   deserializeCampaign,
   backupCampaign,
   readIntegratedBackup,
+  backupBeforeGovernance,
 } from "./save.js?v=0.7.0";
+import { pendingGovernment } from "./governance-politics.js?v=0.7.0";
+import { governanceCommand } from "./governance-commands.js?v=0.7.0";
 const legacyHarness = new URLSearchParams(location.search).has("legacy");
 let inspectedPersonId = null;
 import { campaignPeoplePanel } from "./people-projection.js?v=0.7.0";
@@ -349,10 +352,34 @@ function refresh() {
       .filter((a) => a.owner === c.id)
       .reduce((n, a) => n + strength(a), 0),
     net =
-      holdings.reduce((n, s) => n + incomePreview(world, s), 0) -
-      upkeep(world, c.id);
+      (world.governance
+        ? Object.values(world.governance.courts).reduce(
+            (n, court) =>
+              n +
+              (court.last?.salaries || [])
+                .filter((s) => s.personId === c.id)
+                .reduce((n, s) => n + s.paid, 0),
+            0,
+          ) +
+          world.settlements
+            .filter((s) => s.administrator === c.id)
+            .reduce(
+              (n, s) => n + (s.governance.last?.administratorSalary || 0),
+              0,
+            )
+        : holdings.reduce((n, s) => n + incomePreview(world, s), 0)) -
+      Math.max(
+        0,
+        upkeep(world, c.id) -
+          (world.governance?.courts[c.id]?.last?.legacyMaintenance || 0),
+      );
   $("resources").innerHTML = [
-    ["◈", "개인 국고", fmt(c.treasury), `${net >= 0 ? "+" : ""}${net} / 월`],
+    [
+      "◈",
+      world.governance ? "개인 재산" : "개인 국고",
+      fmt(c.treasury),
+      `${net >= 0 ? "+" : ""}${net} / 월`,
+    ],
     ["♧", "직할 군량", fmt(food), ""],
     ["♟", "가용 인구", fmt(men), ""],
     ["⚑", "출정 병력", fmt(soldiers), ""],
@@ -757,6 +784,25 @@ document.addEventListener("click", async (e) => {
         );
       break;
     }
+    case "resolveGovernment": {
+      const result = governanceCommand(world, {
+        id: d.commandId,
+        expectedRevision: Number(d.governmentRevision),
+        actorId: world.player,
+        type: "political-choice",
+        disputeId: d.dispute,
+        choiceId: d.choice,
+      });
+      if (!result.ok) {
+        toast(result.error);
+        handlePeoplePause();
+        break;
+      }
+      $("encounterDialog").close();
+      persist();
+      refresh();
+      break;
+    }
     case "fundEstate":
       action(
         transferEstateFunds(world, owner, selected, Number(d.amount)),
@@ -878,6 +924,9 @@ document.addEventListener("click", async (e) => {
             ? createWorld(`${mode}${d.faction}`)
             : createCampaign(`${mode}${d.faction}`, 400, {
                 custom: readCreator(document),
+                governance:
+                  new URLSearchParams(location.search).get("governance") ===
+                  "1",
               }),
         );
       } catch (error) {
@@ -1460,6 +1509,7 @@ if (
       refresh();
     },
     pending: handlePeoplePause,
+    beforeGovernance: () => backupBeforeGovernance(world),
     changed() {
       syncTerritory(world);
       persist();
@@ -1527,8 +1577,9 @@ function handlePeoplePause() {
   if (!world.people || !campaignActive) return;
   const heir = world.people.heirChoices,
     event = visibleEncounter(world),
+    government = pendingGovernment(world),
     dialog = $("encounterDialog");
-  if (!heir && !event) return;
+  if (!heir && !event && !government) return;
   spectating = false;
   if (heir) {
     $("encounterContent").innerHTML =
@@ -1539,9 +1590,15 @@ function handlePeoplePause() {
             `<button data-action="chooseHeir" data-person="${id}">${esc(person(world, id).name)}</button>`,
         )
         .join("")}<button data-action="observeHeir">관찰자로 계속</button>`;
-  } else
+  } else if (event)
     $("encounterContent").innerHTML =
       `<h2>${esc(event.title)}</h2><p>${esc(event.scene)}</p>${event.source ? `<p class="rule-note">역사 기반 원고 · ${esc(event.source.fact)} <a href="${esc(event.source.url)}" target="_blank" rel="noopener">출처</a></p>` : ""}${event.choices.map((ch) => `<button data-action="resolveEncounter" data-encounter="${event.id}" data-choice="${ch.id}" ${ch.available ? "" : "disabled"}>${esc(ch.label)}${ch.error ? `<small>${esc(ch.error)}</small>` : ""}${ch.followUp ? "<small>후속 사건 있음</small>" : ""}</button>`).join("")}`;
+  if (!heir && !event && government) {
+    const revision = world.governance.revision,
+      d = government.dispute;
+    $("encounterContent").innerHTML =
+      `<h2>내정 청원 · ${esc(settlement(world, d.estateId)?.name)}</h2><p>${d.reasons.map(esc).join(" / ")}</p><p>선택 전에는 월이 진행되지 않습니다.</p>${government.choices.map((ch) => `<button data-action="resolveGovernment" data-dispute="${esc(d.id)}" data-choice="${ch.id}" data-government-revision="${revision}" data-command-id="government-decision:${esc(world.player)}:${revision}:${ch.id}">${esc(ch.label)}</button>`).join("")}`;
+  }
   if (!dialog.open) dialog.showModal();
 }
 $("encounterDialog").addEventListener("cancel", (e) => e.preventDefault());

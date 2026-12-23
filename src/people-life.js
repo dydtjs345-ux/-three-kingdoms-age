@@ -228,6 +228,7 @@ export function deathCharacter(w, id, cause = "노화") {
   heir.liege = c.liege === heir.id ? null : c.liege;
   heir.treasury += c.treasury;
   c.treasury = 0;
+  if (w.courtLife) c.successorId = heir.id;
   transferGovernmentAuthority(w, c.id, heir.id);
   w.people.stats.successions++;
   const flag = {

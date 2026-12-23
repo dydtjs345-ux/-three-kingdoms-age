@@ -1,5 +1,7 @@
 import { TRAITS } from "./people-rules.js?v=0.7.0";
 import { createCampaign } from "./campaign-factory.js?v=0.7.0";
+import { campaignStartOptions } from "./campaign-start.js?v=0.8.0";
+import { PORTRAIT_BANK } from "./portraits.js?v=0.8.0";
 import {
   livePeoplePanel,
   creatorPanel,
@@ -28,10 +30,13 @@ import {
   backupCampaign,
   readIntegratedBackup,
   backupBeforeGovernance,
+  backupBeforeModules,
 } from "./save.js?v=0.7.0";
 import { pendingGovernment } from "./governance-politics.js?v=0.7.0";
 import { governanceCommand } from "./governance-commands.js?v=0.7.0";
 const legacyHarness = new URLSearchParams(location.search).has("legacy");
+const modulePacks =
+  !legacyHarness && new URLSearchParams(location.search).get("modules") === "1";
 let inspectedPersonId = null;
 import { campaignPeoplePanel } from "./people-projection.js?v=0.7.0";
 import {
@@ -624,7 +629,7 @@ function diplomacyPanel(c) {
     )}<p class="rule-note">AI도 같은 비용과 수락 조건을 사용합니다. 동맹은 통행권이며 자동 참전·군대 공동 지휘는 아직 지원하지 않습니다.</p>`;
 }
 function recordsPanel() {
-  return `${world.governance ? '<button class="wide" data-action="exportGovernmentBackup">최근 내정 적용 이전 원본 내보내기</button>' : ""}<button class="wide" data-action="exportUpgrade">통합 이전 원본 저장 내보내기</button><div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v0.7 · v1–v5 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${
+  return `${world.courtLife ? '<button class="wide" data-action="exportModulesBackup">최근 세 모듈 적용 이전 원본 내보내기</button>' : ""}${world.governance ? '<button class="wide" data-action="exportGovernmentBackup">최근 내정 적용 이전 원본 내보내기</button>' : ""}<button class="wide" data-action="exportUpgrade">통합 이전 원본 저장 내보내기</button><div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v0.7 · v1–v5 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${
     world.people
       ? visibleJournal(world)
           .slice(-40)
@@ -665,9 +670,16 @@ async function openStart() {
     : saveError
       ? `<p class="rule-note">저장을 읽지 못했습니다. 원본은 유지합니다: ${saveError}</p>`
       : "";
+  let seatPanel = "";
+  if (modulePacks) {
+    const seats = campaignStartOptions(
+      createCampaign("r0", 400, { population: 0 }),
+    );
+    seatPanel = `<details class="v07-creator" open><summary>실제 성·지방 자리에서 시작</summary><p>성주 관직200개·지방 통치관50개·소유권200개를 구분합니다. 커스텀은 선택한 자리만 넘겨받고 전임자의 가족·사유 재산은 보존합니다.</p><label>실제 자리<select id="freeSeat">${seats.map((s) => `<option value="${esc(s.id)}">${esc(FACTIONS.find((f) => f.id === s.nationId)?.name)} · ${esc(s.name)} · ${{ castellan: "성주 관직", governor: "지방 통치관", ownership: "영지 소유권" }[s.kind]} · ${esc(s.holderId)}</option>`).join("")}</select></label><label>커스텀 초상<select id="customPortrait"><option value="">자동 · 고정된 얼굴</option>${PORTRAIT_BANK.map((id) => `<option value="${id}">${id}</option>`).join("")}</select></label><button class="wide" data-action="startFreeSeat">선택한 실제 자리에서 시작</button></details>`;
+  }
   modal(
     "왕조의 첫 장을 쓰다",
-    `${resume}<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">새 캠페인 · 서기400년, 군단과 이동 명령0개.<br>병력을 훈련해도 직접 동원할 때까지 영지 내부에 머뭅니다.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option><option value="g">무장 · 영지 소유권 없는 지휘관</option></select></label>${legacyHarness ? "" : creatorPanel()}<div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北", "倭"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들", "서부 열도의 연합 세력"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">50개 지방 · 200개 성·도시 관할 · 소속 마을 1,000개 · NPC 약3,000명 · 다섯 신분 · 평화로운 영지 성장 · 완전 자동전투<br>현재 군사AI의 모집·동원·행군·침공·선전포고는 중단되어 있습니다. 내정AI와 경제·인구는 진행합니다.<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
+    `${resume}<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">새 캠페인 · 서기400년, 군단과 이동 명령0개.<br>병력을 훈련해도 직접 동원할 때까지 영지 내부에 머뭅니다.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option><option value="g">무장 · 영지 소유권 없는 지휘관</option></select></label>${legacyHarness ? "" : creatorPanel()}${seatPanel}<div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北", "倭"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들", "서부 열도의 연합 세력"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">50개 지방 · 200개 성·도시 관할 · 소속 마을 1,000개 · NPC 약3,000명 · 다섯 신분 · 평화로운 영지 성장 · 완전 자동전투<br>현재 군사AI의 모집·동원·행군·침공·선전포고는 중단되어 있습니다. 내정AI와 경제·인구는 진행합니다.<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
   );
   if (!campaignActive)
     $("modalContent").querySelector('[data-action="close"]').disabled = true;
@@ -904,6 +916,7 @@ document.addEventListener("click", async (e) => {
       closeModal();
       refresh();
       break;
+    case "startFreeSeat":
     case "start": {
       if (startingCampaign) return;
       startingCampaign = true;
@@ -922,8 +935,18 @@ document.addEventListener("click", async (e) => {
         replaceWorld(
           legacyHarness
             ? createWorld(`${mode}${d.faction}`)
-            : createCampaign(`${mode}${d.faction}`, 400, {
+            : createCampaign(`${mode}${d.faction ?? 0}`, 400, {
                 custom: readCreator(document),
+                seat:
+                  d.action === "startFreeSeat"
+                    ? { id: $("freeSeat").value }
+                    : null,
+                modules: modulePacks,
+                autonomy:
+                  modulePacks &&
+                  new URLSearchParams(location.search).get("ai") === "shadow"
+                    ? { mode: "shadow" }
+                    : false,
                 governance:
                   new URLSearchParams(location.search).get("governance") ===
                   "1",
@@ -952,17 +975,20 @@ document.addEventListener("click", async (e) => {
       startingCampaign = false;
       break;
     }
+    case "exportModulesBackup":
     case "exportGovernmentBackup":
     case "exportUpgrade":
     case "exportPrevious": {
       try {
         const raw = world.people
           ? await readIntegratedBackup(
-              d.action === "exportGovernmentBackup"
-                ? "before-governance"
-                : d.action === "exportUpgrade"
-                  ? "before-v07"
-                  : "before-new",
+              d.action === "exportModulesBackup"
+                ? "before-modules"
+                : d.action === "exportGovernmentBackup"
+                  ? "before-governance"
+                  : d.action === "exportUpgrade"
+                    ? "before-v07"
+                    : "before-new",
             )
           : d.action === "exportUpgrade"
             ? await readUpgradeBackup()
@@ -974,11 +1000,13 @@ document.addEventListener("click", async (e) => {
         const link = document.createElement("a");
         link.href = url;
         link.download =
-          d.action === "exportGovernmentBackup"
-            ? "dynasties-before-governance.json"
-            : d.action === "exportUpgrade"
-              ? "dynasties-before-v5.json"
-              : "dynasties-before-new-campaign.json";
+          d.action === "exportModulesBackup"
+            ? "dynasties-before-modules.json"
+            : d.action === "exportGovernmentBackup"
+              ? "dynasties-before-governance.json"
+              : d.action === "exportUpgrade"
+                ? "dynasties-before-v5.json"
+                : "dynasties-before-new-campaign.json";
         document.body.append(link);
         link.click();
         link.remove();
@@ -1527,6 +1555,7 @@ if (
     },
     pending: handlePeoplePause,
     beforeGovernance: () => backupBeforeGovernance(world),
+    beforeModules: () => backupBeforeModules(world),
     changed() {
       syncTerritory(world);
       persist();

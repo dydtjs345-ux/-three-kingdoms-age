@@ -1,4 +1,5 @@
 import { peopleTurn } from "./people-runtime.js?v=0.7.0";
+import { courtLifeMonth } from "./court-life.js?v=0.8.0";
 import { consumeGovernmentGrain } from "./governance-economy.js?v=0.7.0";
 import { pendingGovernment } from "./governance-politics.js?v=0.7.0";
 import {
@@ -295,6 +296,7 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
   }
   peopleTurn(w, { autoPlayer });
   afterGovernmentMonth(w, { autoPlayer });
+  courtLifeMonth(w);
   syncTerritory(w);
   w.log = w.log.slice(0, 80);
   const holdings = w.settlements.filter(

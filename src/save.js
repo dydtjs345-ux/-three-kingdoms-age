@@ -346,14 +346,18 @@ export async function backupCampaign() {
 export async function readIntegratedBackup(key = "before-new") {
   return globalThis.indexedDB
     ? campaignStore("readonly", (s) => s.get(key))
-    : key === "before-governance"
-      ? localStorage.getItem(SAVE_KEY + "-before-governance")
+    : ["before-governance", "before-modules"].includes(key)
+      ? localStorage.getItem(SAVE_KEY + "-" + key)
       : null;
 }
-export async function backupBeforeGovernance(w) {
+export const backupBeforeModules = (w) =>
+  backupBeforeGovernance(w, "before-modules");
+export async function backupBeforeGovernance(w, key = "before-governance") {
+  if (!["before-governance", "before-modules"].includes(key))
+    throw Error("잘못된 보호 백업 키");
   await writeQueue;
   const raw = serialize(w);
   if (globalThis.indexedDB)
-    await campaignStore("readwrite", (s) => s.put(raw, "before-governance"));
-  else localStorage.setItem(SAVE_KEY + "-before-governance", raw);
+    await campaignStore("readwrite", (s) => s.put(raw, key));
+  else localStorage.setItem(SAVE_KEY + "-" + key, raw);
 }

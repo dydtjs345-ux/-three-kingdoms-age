@@ -1,4 +1,11 @@
 import { FACTIONS } from "./data.js?v=0.7.0";
+import {
+  courtLifeView,
+  courtLifeCommand,
+  initializeCourtLife,
+} from "./court-life.js?v=0.8.0";
+import { portraitFor } from "./portraits.js?v=0.8.0";
+import { autonomyView, initializeAutonomy } from "./autonomy.js?v=0.8.0";
 import { governmentView } from "./governance-view.js?v=0.7.0";
 import {
   initializeGovernance,
@@ -59,7 +66,10 @@ export function courtSnapshot(
           rank: rankNames[c.officeType] || "인물",
           dynasty:
             w.dynasties.find((d) => d.id === c.dynastyId)?.name || c.dynastyId,
-          portrait: `./assets/ui-council/art/portrait-${(c.sex === "f" ? [2, 5, 8] : [1, 3, 6, 7])[[...c.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 0) % (c.sex === "f" ? 3 : 4)]}.webp`,
+          portrait: w.courtLife
+            ? portraitFor(w, c).url
+            : `./assets/ui-council/art/portrait-${(c.sex === "f" ? [2, 5, 8] : [1, 3, 6, 7])[[...c.id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 0) % (c.sex === "f" ? 3 : 4)]}.webp`,
+          portraitInfo: w.courtLife ? portraitFor(w, c) : null,
         }
       : null;
   };
@@ -261,6 +271,8 @@ export function courtSnapshot(
           turn: r.turn,
         }))
       : [],
+    privateCourt: courtLifeView(w, selected.id, { query: candidateQuery }),
+    autonomy: autonomyView(w),
     factions: (w.people?.factions || [])
       .filter((f) => f.active && f.nationId === player.faction)
       .map((f) => ({
@@ -297,6 +309,22 @@ export function executeCourtIntent(w, intent, revision) {
     if (w.governance) return fail("내정 엔진이 이미 적용되었습니다.");
     initializeGovernance(w);
     result = { ok: true };
+  } else if (intent.type === "enable-modules") {
+    if (w.courtLife || w.autonomy || w.tacticalEngine)
+      return fail("모듈이 이미 적용되었습니다.");
+    initializeAutonomy(w, { mode: "active" });
+    initializeCourtLife(w);
+    w.tacticalEngine = { version: 20, enabled: true };
+    result = { ok: true };
+  } else if (intent.type === "private-court-command") {
+    result = courtLifeCommand(w, {
+      ...intent.payload,
+      actorId: w.player,
+      estateId: intent.estateId,
+      id: intent.commandId,
+      sequence: intent.privateSequence,
+      expectedRevision: intent.privateRevision,
+    });
   } else if (intent.type === "government-command") {
     result = governanceCommand(w, {
       ...intent.payload,

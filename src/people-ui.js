@@ -39,6 +39,7 @@ export function readCreator(document) {
     age: Number(document.getElementById("customAge").value),
     sex: document.getElementById("customSex").value,
     cheat: document.getElementById("customCheat").checked,
+    portraitId: document.getElementById("customPortrait")?.value || undefined,
     traits: [...document.querySelectorAll("[data-custom-trait]:checked")].map(
       (e) => e.dataset.customTrait,
     ),

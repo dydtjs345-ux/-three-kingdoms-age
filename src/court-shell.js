@@ -2,6 +2,10 @@ import { courtSnapshot, executeCourtIntent } from "./campaign-court.js?v=0.8.0";
 import { esc } from "./people-ui.js?v=0.7.0";
 import { RESOURCE_NAMES } from "./data.js?v=0.7.0";
 import { governmentPanel } from "./governance-ui.js?v=0.7.0";
+import {
+  privateCourtPanel,
+  privateCourtForm,
+} from "./court-life-ui.js?v=0.8.0";
 
 const titles = {
   map: "지도",
@@ -232,6 +236,24 @@ export function mountCourtShell(api) {
           "beforeend",
           governmentPanel(v.government, screen),
         );
+      if (screen === "court")
+        content.insertAdjacentHTML(
+          "beforeend",
+          v.privateCourt
+            ? privateCourtPanel(v.privateCourt)
+            : '<section class="crt-section"><h3>후속 모듈</h3><p>원본 저장을 백업한 뒤 실제 캠페인에 자율 AI·사적 궁정·성장 초상화·후속 전투를 연결합니다. 기존 진행 중인 전투는 변경하지 않습니다.</p><button data-enable-modules>세 모듈 적용</button></section>',
+        );
+      if (screen === "politics" && v.autonomy)
+        content.insertAdjacentHTML(
+          "beforeend",
+          `<section class="crt-section"><h3>인물 자율 판단 · ${esc(v.autonomy.mode)}</h3><p>누적 ${fmt(v.autonomy.stats.decisions)}회 · 실행 ${fmt(v.autonomy.stats.accepted)} · 거절 ${fmt(v.autonomy.stats.rejected)}</p><p>목표와 판단은 본인에게 알려진 기록만 표시합니다.</p>${v.autonomy.self?.goal ? `<p>나의 목표: ${esc(v.autonomy.self.goal.label)}</p>` : ""}<ol>${v.autonomy.claims
+            .slice(-12)
+            .map(
+              (c) =>
+                `<li>${esc(c.id)} · 증거 ${c.evidence} · ${esc(c.status)} · 소유권은 별도</li>`,
+            )
+            .join("")}</ol></section>`,
+        );
     }
     dock.hidden =
       !openedDock || screen !== "map" || api.legacyPanel() !== "map";
@@ -276,6 +298,11 @@ export function mountCourtShell(api) {
       "government-command":
         details.governmentSummary ||
         "현재 내정 명령의 자원·관할 조건을 검사한 뒤 실행합니다.",
+      "private-court-command":
+        details.privateSummary ||
+        "개인 비용·고용 조건·실제 현지 관할을 확인하고 처리합니다.",
+      "enable-modules":
+        "현재 저장 원본을 별도 백업한 뒤 실제 인물 AI·사적 궁정·초상화·후속 전투를 활성화합니다.",
       relief: "개인 재산 9금을 영지 금고로 옮기고 민심을 5 높입니다.",
       tax: "현지 곡물 8을 소모해 영지 금고에 11금을 더합니다. 불만이 5 높아집니다.",
       "transfer-funds": `개인 재산과 영지 금고 사이에 ${Math.abs(details.amount || 0)}금을 ${details.amount > 0 ? "입금" : "인출"}합니다.`,
@@ -302,6 +329,15 @@ export function mountCourtShell(api) {
       governmentSummary: summary,
     });
   }
+  function privateIntent(payload, summary) {
+    const v = snapshot().privateCourt;
+    propose("private-court-command", {
+      payload,
+      privateRevision: v.revision,
+      privateSequence: v.sequence + 1,
+      privateSummary: summary,
+    });
+  }
   function governmentOfficeForm(id) {
     editingGovernmentOffice = id;
     api.pause();
@@ -321,6 +357,12 @@ export function mountCourtShell(api) {
     if (!confirm.open) confirm.showModal();
   }
   root.addEventListener("submit", (e) => {
+    if (e.target.id === "privateSearch") {
+      e.preventDefault();
+      candidateQuery = root.querySelector("#privateQuery").value;
+      render();
+      return;
+    }
     if (e.target.id === "courtSearch") {
       e.preventDefault();
       query = root.querySelector("#courtQuery").value;
@@ -338,6 +380,53 @@ export function mountCourtShell(api) {
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
+    if ("enableModules" in b.dataset) {
+      propose("enable-modules");
+      return;
+    }
+    if ("privateCall" in b.dataset) {
+      privateIntent(
+        { type: "call", role: root.querySelector("#privateRole").value },
+        "개인 재산12금으로 다음 달부터 3개월간 공개 초빙합니다.",
+      );
+      return;
+    }
+    if ("privateCheat" in b.dataset) {
+      privateIntent(
+        { type: "cheat", enabled: !snapshot().privateCourt.cheat },
+        "현재 궁정의 치트 편집 설정을 변경합니다.",
+      );
+      return;
+    }
+    if (b.dataset.privateInvite) {
+      privateIntent(
+        {
+          type: "invite",
+          personId: b.dataset.privateInvite,
+          role: root.querySelector("#privateRole").value,
+        },
+        "개인 비용5금으로 실제 기존 인물에게 초청합니다. 거절·이동 대기가 있습니다.",
+      );
+      return;
+    }
+    if (b.dataset.privateDismiss) {
+      privateIntent(
+        { type: "dismiss", personId: b.dataset.privateDismiss },
+        "이 궁정의 실제 사적 계약·방문을 종료합니다.",
+      );
+      return;
+    }
+    for (const type of ["recruit", "role", "edit"])
+      if (b.dataset["private" + type[0].toUpperCase() + type.slice(1)]) {
+        api.pause();
+        confirm.innerHTML = privateCourtForm(
+          snapshot().privateCourt,
+          b.dataset["private" + type[0].toUpperCase() + type.slice(1)],
+          type,
+        );
+        confirm.showModal();
+        return;
+      }
     const d = b.dataset;
     if ("govEnable" in d) propose("enable-governance");
     else if (d.govOffice) governmentOfficeForm(d.govOffice);
@@ -444,6 +533,34 @@ export function mountCourtShell(api) {
   confirm.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.privateReview) {
+      const payload = {
+        type: b.dataset.privateReview,
+        personId: b.dataset.privatePerson,
+      };
+      if (payload.type === "edit") {
+        payload.skills = Object.fromEntries(
+          [...confirm.querySelectorAll("[data-private-skill]")].map((e) => [
+            e.dataset.privateSkill,
+            Number(e.value),
+          ]),
+        );
+        payload.traits = [
+          ...confirm.querySelectorAll("[data-private-trait]:checked"),
+        ].map((e) => e.dataset.privateTrait);
+      } else {
+        payload.role = confirm.querySelector("#privateOfferRole").value;
+        payload.wage = Number(confirm.querySelector("#privateWage").value);
+        if (payload.type === "recruit")
+          payload.fee = Number(confirm.querySelector("#privateFee").value);
+      }
+      confirm.close();
+      privateIntent(
+        payload,
+        "실제 개인 재산과 고용·편집 조건을 확인한 뒤 반영합니다.",
+      );
+      return;
+    }
     if (
       ["govAppointReview", "govTaskReview", "govSalaryReview"].includes(b.id)
     ) {
@@ -476,9 +593,10 @@ export function mountCourtShell(api) {
     } else if (b.id === "courtConfirmSubmit" && pending) {
       b.disabled = true;
       const proposal = pending;
-      if (pending.type === "enable-governance") {
+      if (["enable-governance", "enable-modules"].includes(pending.type)) {
         try {
-          await api.beforeGovernance();
+          if (pending.type === "enable-modules") await api.beforeModules();
+          else await api.beforeGovernance();
         } catch {
           confirm.querySelector("#courtCommandResult").textContent =
             "적용 전 저장 백업에 실패해 기존 캠페인을 유지합니다.";

@@ -5,6 +5,7 @@ import {
   governmentEstateMonth,
   consumeGovernmentGrain,
   finishGovernmentMonth,
+  storeGovernmentGrain,
 } from "./governance-economy.js?v=0.7.0";
 import { tile } from "./hex.js?v=0.7.0";
 import { estateResources, buildSite } from "./territory.js?v=0.7.0";
@@ -34,6 +35,8 @@ export function build(w, owner, id, slot, type, requestedTile = null) {
     b = BUILDINGS[type];
   if (!s || !canManage(w, owner, s) || !b)
     return fail("직할령에서만 건설할 수 있습니다.");
+  if (b.governmentOnly)
+    return fail("공공 곡창·농기구 공방은 내정 공역 화면에서 건설·증축합니다.");
   if (s.queue) return fail("이미 공사 중입니다.");
   if (
     !Number.isInteger(slot) ||
@@ -109,6 +112,7 @@ export function demolish(w, owner, id, slot) {
   )
     return fail("공사 중이거나 권한이 없습니다.");
   putBuilding(s, slot, null);
+  storeGovernmentGrain(s);
   return { ok: true };
 }
 export function fortify(w, owner, id) {
@@ -155,7 +159,8 @@ export function trade(w, owner, id, resource, amount) {
   )
     return fail("금 또는 재고 부족");
   c.treasury -= money;
-  s.stock[resource] += amount;
+  if (resource === "grain" && amount > 0) storeGovernmentGrain(s, amount);
+  else s.stock[resource] += amount;
   return { ok: true };
 }
 export function incomePreview(w, s) {

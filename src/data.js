@@ -306,9 +306,16 @@ BUILDINGS.irrigation = {
   produces: "grain",
   amount: 45,
 };
-BUILDINGS.granary = { name: "공공 곡창", cost: 320, turns: 4, upkeep: 4 };
+BUILDINGS.granary = {
+  name: "공공 곡창",
+  cost: 320,
+  turns: 4,
+  upkeep: 4,
+  governmentOnly: true,
+};
 BUILDINGS.agriWorkshop = {
   name: "철제 농기구 공방",
+  governmentOnly: true,
   cost: 430,
   turns: 5,
   upkeep: 5,

@@ -1,4 +1,7 @@
-import { consumeGovernmentGrain } from "./governance-economy.js?v=0.7.0";
+import {
+  consumeGovernmentGrain,
+  storeGovernmentGrain,
+} from "./governance-economy.js?v=0.7.0";
 import {
   MANUSCRIPTS,
   manuscriptById,
@@ -395,7 +398,7 @@ function applyLegacy(w, c, effects) {
             : c.estate;
       if (key === "grain") {
         if (n < 0) consumeGovernmentGrain(target, -n);
-        else target.stock.grain += n;
+        else storeGovernmentGrain(target, n);
       } else if (key === "gold")
         target.treasury = Math.max(0, target.treasury + n);
       else if (key === "stability")

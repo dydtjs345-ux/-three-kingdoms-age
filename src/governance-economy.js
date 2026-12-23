@@ -400,6 +400,14 @@ export function consumeGovernmentGrain(s, demand, record = false) {
   }
   return used;
 }
+export function storeGovernmentGrain(s, amount = 0) {
+  s.stock.grain += amount;
+  if (s.governance) {
+    const overflow = Math.max(0, publicGrain(s) - governanceCapacity(s));
+    s.stock.grain -= overflow;
+    s.governance.houseGrain += overflow;
+  }
+}
 export function finishGovernmentMonth(w) {
   const g = w.governance;
   if (!g) return;

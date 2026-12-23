@@ -1004,10 +1004,17 @@ document.addEventListener("click", async (e) => {
     case "slot": {
       const i = +d.index,
         b = buildingAt(s, i);
+      if (b && BUILDINGS[b.type].governmentOnly) {
+        modal(
+          `${BUILDINGS[b.type].name} · ${b.level}단계`,
+          `<p>공공 시설의 증축은 영지의 내정 공역에서 진행합니다. 월 유지비 ${BUILDINGS[b.type].upkeep * b.level}금.</p><button class="danger" data-action="demolish" data-index="${i}">철거 (환불 없음)</button>`,
+        );
+        break;
+      }
       if (b)
         modal(
           `${BUILDINGS[b.type].name} · ${b.level}단계`,
-          `<p class="modal-sub">증축 비용 ${Math.round(BUILDINGS[b.type].cost * (b.level + 1) * (faction(ownerFaction(world, owner)).development || 1) * (b.type === "administration" ? faction(ownerFaction(world, owner)).admin || 1 : 1))}금 · 목재 ${(b.level + 1) * 15} · 석재 ${(b.level + 1) * 10}<br>유지비 ${BUILDINGS[b.type].upkeep * b.level}금/월</p><button class="primary" data-action="build" data-type="${b.type}" data-index="${i}">다음 단계 증축</button> <button class="danger" data-action="demolish" data-index="${i}">철거 (환불 없음)</button>`,
+          `<p class="modal-sub">증축 비용 ${Math.round(BUILDINGS[b.type].cost * (b.level + 1) * (faction(ownerFaction(world, owner)).development || 1) * (b.type === "administration" ? faction(ownerFaction(world, owner)).admin || 1 : 1))}금 · 목재 ${(b.level + 1) * 15} · 석재 ${(b.level + 1) * 10}<br>유지비 ${BUILDINGS[b.type].upkeep * b.level}금/월</p>${BUILDINGS[b.type].governmentOnly ? "<p>공공 시설의 증축은 영지의 내정 공역에서 진행합니다.</p>" : `<button class="primary" data-action="build" data-type="${b.type}" data-index="${i}">다음 단계 증축</button>`} <button class="danger" data-action="demolish" data-index="${i}">철거 (환불 없음)</button>`,
         );
       else
         modal(
@@ -1015,6 +1022,7 @@ document.addEventListener("click", async (e) => {
           `<p class="modal-sub">일반 건설 슬롯은 발전 단계와 관계없이 영지 전체 네 칸입니다. 실제 육각 타일의 지형·산지와 직할 자원 조건을 확인하세요.</p><div class="modal-buildings">${Object.entries(
             BUILDINGS,
           )
+            .filter(([, b]) => !b.governmentOnly)
             .map(
               ([id, b]) =>
                 `<button data-action="build" data-index="${i}" data-type="${id}">${icons[id]} ${b.name}<small>${Math.round(b.cost * (faction(ownerFaction(world, owner)).development || 1) * (id === "administration" ? faction(ownerFaction(world, owner)).admin || 1 : 1))}금 · ${b.turns}개월 · 월 유지 ${b.upkeep}<br>목재 15 · 석재 10${b.deposit ? ` · 현지 ${(b.deposits || [b.deposit]).map((r) => RESOURCE_NAMES[r]).join("·")} 중 하나 필요` : b.direct ? ` · 직할 ${RESOURCE_NAMES[b.direct]} 산지 필요` : b.coast ? " · 해안/수운 필요" : ""}</small></button>`,

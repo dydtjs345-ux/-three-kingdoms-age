@@ -28,6 +28,7 @@ jobs:
       - run: npm ci
       - run: python3 scripts/verify-people-source.py
       - run: python3 scripts/verify-ui-source.py
+      - run: python3 scripts/verify-governance-source.py --test
       - run: npm test
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser integration tests
@@ -36,6 +37,7 @@ jobs:
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break || sleep 1; done
           npm run test:v07
           npm run test:v08
+          npm run test:governance
           npm run test:expansion
           npm run test:peace
           npm run test:browser
@@ -56,14 +58,18 @@ jobs:
   century:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        economy: [legacy, governance]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: COURT_UI=1 node scripts/audit-v07-century.mjs
+      - run: COURT_UI=1 GOVERNANCE=${{ matrix.economy == 'governance' && '1' || '0' }} node scripts/audit-v07-century.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v08-century
-          path: artifacts/v08-century-*
+          name: century-${{ matrix.economy }}
+          path: artifacts/*century-*

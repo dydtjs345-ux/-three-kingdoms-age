@@ -17,6 +17,7 @@
     "test:expansion": "node tests/expansion-browser.mjs",
     "test:v07": "node tests/v07-browser.mjs",
     "test:v08": "node tests/v08-browser.mjs",
+    "test:governance": "node tests/governance-browser.mjs",
     "test:ui-source": "python3 scripts/verify-ui-source.py",
     "test:century": "node scripts/audit-v07-century.mjs"
   },

@@ -279,7 +279,20 @@ export function economyTurn(w) {
     s.manpower = Math.min(s.manpower, availablePopulation(w, s));
   }
   for (const c of w.characters.filter((c) => c.alive)) {
-    const pay = upkeep(w, c.id);
+    let pay = upkeep(w, c.id);
+    const publicAccount = w.governance?.courts[c.id];
+    if (publicAccount) {
+      const paid = Math.min(publicAccount.cash, pay);
+      publicAccount.cash -= paid;
+      pay -= paid;
+      w.governance.month.courts[c.id].legacyMaintenance =
+        (w.governance.month.courts[c.id].legacyMaintenance || 0) + paid;
+    }
+    if (publicAccount)
+      w.governance.month.courts[c.id].privateMaintenance = Math.min(
+        c.treasury,
+        pay,
+      );
     if (c.treasury < pay) {
       c.arrears++;
       c.treasury = 0;

@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { MANUSCRIPTS } from "../src/manuscripts.js";
 import { validateGovernmentLedger } from "../src/governance-economy.js";
-import {validateGovernmentState} from '../src/governance-view.js';
+import { validateGovernmentState } from "../src/governance-view.js";
 import { courtSnapshot, executeCourtIntent } from "../src/campaign-court.js";
 await mkdir("artifacts", { recursive: true });
 const courtUI = process.env.COURT_UI === "1";
@@ -104,6 +104,18 @@ const result = {
   courtUI,
   courtCommands,
   governance,
+  government: governance
+    ? {
+        lastTurn: w.governance.lastTurn,
+        courts: Object.keys(w.governance.courts).length,
+        commands: Object.keys(w.governance.receipts).length,
+        evidence: w.governance.evidence.length,
+        petitions: Object.values(w.governance.courts).reduce(
+          (n, c) => n + c.politics.disputes.length,
+          0,
+        ),
+      }
+    : null,
 };
 if (courtUI) assert.ok(courtCommands > 0);
 await writeFile(

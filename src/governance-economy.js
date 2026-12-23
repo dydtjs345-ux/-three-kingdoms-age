@@ -115,6 +115,7 @@ export function beginGovernmentMonth(w) {
       tributePaid: 0,
       officialSalaries: 0,
       administratorSalaries: 0,
+      legacyMaintenance: 0,
       localAllocation: 0,
       administration: 0,
       withheldRevenue: 0,
@@ -546,7 +547,7 @@ export function finishGovernmentMonth(w) {
 export function validateGovernmentLedger(w) {
   if (!w.governance) return true;
   const eq = (a, b, label) => {
-    if (Math.abs(a - b) > 1e-6)
+    if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 1e-6)
       throw Error(`내정 회계 불일치: ${label} (${a} != ${b})`);
   };
   for (const s of w.settlements) {
@@ -603,6 +604,7 @@ export function validateGovernmentLedger(w) {
         r.tributePaid -
         r.officialSalaries -
         r.administratorSalaries -
+        (r.legacyMaintenance || 0) -
         r.localAllocation -
         r.administration,
       r.endingCash,

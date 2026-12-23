@@ -6,6 +6,7 @@ import { nextTurn } from "../src/campaign.js";
 import { serialize, deserializeCampaign } from "../src/save.js";
 import { validateGovernmentLedger } from "../src/governance-economy.js";
 import { deathCharacter } from "../src/people-life.js";
+import { governanceCommand } from "../src/governance-commands.js";
 
 const w = createCampaign("r0", 400);
 const before = serialize(w),
@@ -25,6 +26,18 @@ assert.equal(
   0,
 );
 assert.ok(!serialize(w).includes("송하성"));
+// Fund a real vassal's public operation through the same explicit command, so the
+// first month exercises actual paid tribute as well as insufficient-funds cases.
+for (let i = 0; i < Math.ceil((upkeep(w, "v0") + 200) / 200); i++)
+  assert.ok(
+    governanceCommand(w, {
+      id: `ledger-vassal-funding:${i}`,
+      expectedRevision: w.governance.revision,
+      actorId: "v0",
+      type: "transfer-private",
+      amount: 200,
+    }).ok,
+  );
 const totalCash = (w) =>
   w.characters.reduce((n, c) => n + c.treasury, 0) +
   w.settlements.reduce((n, s) => n + s.treasury + s.governance.heldCash, 0) +

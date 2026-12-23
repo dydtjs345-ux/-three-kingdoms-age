@@ -21,6 +21,10 @@ import {
 import { validateGovernmentLedger } from "../src/governance-economy.js";
 import { appointAdministrator } from "../src/hierarchy.js";
 import { validatePeople } from "../src/people-state.js";
+import {
+  governmentView,
+  validateGovernmentState,
+} from "../src/governance-view.js";
 const base = () =>
   createCampaign("r0", 400, {
     population: 400,
@@ -119,6 +123,12 @@ test("all four portfolios and 12 tasks use real living adults; duplicates and fo
     cmd(w, "salary", { officeId: "treasurer", salary: 900 }).ok,
     false,
   );
+  const view = governmentView(w);
+  assert.deepEqual(
+    view.offices.map((o) => o.id),
+    ["treasurer", "envoy", "commander", "spymaster"],
+  );
+  assert.equal(new Set(view.offices.map((o) => o.stableId)).size, 4);
 });
 test("salaries debit public money and credit the actual officer once; private funding is explicit and conserved", () => {
   const w = base(),
@@ -170,6 +180,21 @@ test("high management cannot erase greedy dishonest theft; audit disclosure and 
   const e = w.governance.evidence.find((e) => e.personId === p.id),
     before = court(w).cash,
     wealth = p.treasury;
+  const raw = serialize(w),
+    view = governmentView(w, e.estateId);
+  assert.equal(view.ledger.theft, undefined);
+  assert.equal(view.ledger.unpaid, undefined);
+  assert.equal(view.leaks, undefined);
+  assert.equal(view.candidates[0]?.integrity, undefined);
+  assert.equal(
+    governmentView(w, e.estateId, "r1").evidence.some((x) => x.id === e.id),
+    false,
+  );
+  assert.equal(
+    serialize(w),
+    raw,
+    "public projection does not mutate audit or fiscal state",
+  );
   apply(w, "recover", { evidenceId: e.id });
   assert.equal(court(w).cash - before, Math.min(wealth, e.cash));
   assert.equal(p.treasury, wealth - Math.min(wealth, e.cash));
@@ -207,6 +232,12 @@ test("construction occupies an ordinary slot, shares one queue, checks water/iro
   court(w).cash = 3000;
   const slot = s.slots.findIndex((b) => !b),
     old = court(w).cash;
+  const before = serialize(w);
+  assert.equal(
+    cmd(w, "build", { estateId: s.id, building: "constructor" }).ok,
+    false,
+  );
+  assert.equal(serialize(w), before);
   apply(w, "build", { estateId: s.id, building: "granary" });
   assert.equal(court(w).cash, old - 320);
   assert.equal(s.queue.slot, slot);
@@ -227,6 +258,64 @@ test("construction occupies an ordinary slot, shares one queue, checks water/iro
     cmd(w, "build", { estateId: dry.id, building: "irrigation" }).ok,
     false,
   );
+});
+test("drought uses real production; relief policy spends finite stocks and reduces actual hunger", () => {
+  const balanced = base();
+  balanced.governance.scenario = "drought";
+  balanced.month = 12;
+  balanced.settlements[0].stock.grain = 50;
+  balanced.settlements[0].governance.houseGrain = 0;
+  const relief = structuredClone(balanced),
+    normal = structuredClone(balanced);
+  normal.governance.scenario = "normal";
+  apply(relief, "policy", {
+    estateId: relief.settlements[0].id,
+    policy: "relief",
+  });
+  month(balanced);
+  month(relief);
+  month(normal);
+  assert.ok(
+    balanced.settlements[0].governance.last.hunger >
+      relief.settlements[0].governance.last.hunger,
+  );
+  assert.ok(
+    normal.settlements[0].governance.last.harvest >
+      balanced.settlements[0].governance.last.harvest,
+  );
+  assert.ok(
+    relief.settlements[0].governance.last.relief >
+      balanced.settlements[0].governance.last.relief,
+  );
+});
+test("real estate and military upkeep is charged once from public funds, without refilling private wealth", () => {
+  const w = base(),
+    p = govPerson(w, w.player);
+  p.treasury = 0;
+  court(w).cash = 10000;
+  month(w);
+  assert.ok(court(w).last.legacyMaintenance > 0);
+  assert.equal(p.treasury, 0);
+  assert.equal(p.arrears, 0);
+  validateGovernmentState(w);
+});
+test("a failed enforcement preview cannot mutate factions, promises or economic state", () => {
+  const w = withheld();
+  court(w).cash = 0;
+  for (const s of w.settlements) {
+    s.stock.grain = 0;
+    s.governance.reserve = 0;
+    s.governance.heldCash = 0;
+  }
+  const before = serialize(w);
+  assert.equal(
+    cmd(w, "political-choice", {
+      disputeId: court(w).politics.active,
+      choiceId: "enforce",
+    }).ok,
+    false,
+  );
+  assert.equal(serialize(w), before);
 });
 test("household food and public/military grain are conserved through relief, buy/sell and reservation", () => {
   const w = base(),

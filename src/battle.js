@@ -13,6 +13,11 @@ import {
   atWar,
 } from "./characters.js?v=0.7.0";
 import { settlement, army, ownerFaction, strength } from "./world.js?v=0.7.0";
+import {
+  initializeTacticalBattle,
+  stepTacticalBattle,
+  tacticalWaiting,
+} from "./tactical-engine.js";
 export const STEP = 0.1,
   MAX_BATTLE_TIME = 150;
 export function createBattle(w, attackers, defenders, location) {
@@ -83,6 +88,7 @@ export function createBattle(w, attackers, defenders, location) {
           });
         }
   });
+  initializeTacticalBattle(w, b);
   return b;
 }
 function distance(a, b) {
@@ -129,6 +135,7 @@ function choose(b, u, enemies) {
 }
 export function stepBattle(b, dt = STEP) {
   if (b.finished) return b;
+  if (b.tactical) return stepTacticalBattle(b, dt);
   b.time = Math.round((b.time + dt) * 10000) / 10000;
   b.tick++;
   for (const u of b.units) {
@@ -290,7 +297,7 @@ export function stepBattle(b, dt = STEP) {
   return b;
 }
 export function finishBattle(b) {
-  while (!b.finished) stepBattle(b);
+  while (!b.finished && !tacticalWaiting(b)) stepBattle(b);
   return b;
 }
 export function applyBattle(w, b) {
@@ -307,7 +314,10 @@ export function applyBattle(w, b) {
     u.experience += b.winner === bu.side ? 18 : 8;
     if (!u.merc) {
       const home = settlement(w, u.home);
-      home.population = Math.max(0, home.population - bu.dead);
+      home.population = Math.max(
+        0,
+        home.population - (bu.dead - (bu.appliedDead || 0)),
+      );
     }
   }
   for (let side = 0; side < 2; side++) {

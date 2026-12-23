@@ -2626,3 +2626,17 @@ body::before {
 .trait-selector{max-height:30vh;overflow:auto;display:grid;gap:6px;padding:8px;background:#1f2922}
 .trait-selector label{display:block;padding:8px;border-bottom:1px solid #57634b}
 .trait-selector small{display:block;white-space:normal;color:#c5c6b4}.v07-creator input:not([type=checkbox]){width:100%;min-width:0}.trait-chips{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}.trait-chips span{padding:5px 8px;background:#354332;border:1px solid #67754f;border-radius:4px;font-size:12px}#encounterDialog{width:min(600px,95vw);max-height:85dvh;overflow:auto;color:var(--text);background:#263126;border:1px solid #a7986e}#encounterDialog button{min-height:44px;width:100%;white-space:normal;text-align:left;margin:6px 0}#encounterDialog small{display:block}#panel details p button{margin:4px 2px;max-width:100%;white-space:normal}.v07-creator .stats-grid label{min-width:0}#panel select{max-width:100%}
+
+/* The tactical expansion shares the original responsive battle dialog. */
+#tacticalControls:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+#tacticalControls label { display:flex; align-items:center; font-size:11px; }
+#tacticalVolume { width:68px; min-width:0; }
+#tacticalEffects { max-width:110px; min-height:32px; }
+.battle-controls { flex-wrap:wrap; }
+#battleCanvas { touch-action:none; }
+@media (max-width:600px) {
+  .battle-top { flex-wrap:wrap; }
+  .battle-controls { max-width:100%; }
+  #battleBottom { flex-wrap:wrap; max-height:130px; overflow:auto; }
+  #tacticalControls button { min-width:32px; }
+}

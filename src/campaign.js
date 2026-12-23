@@ -29,10 +29,17 @@ import { economyTurn, build, fail } from "./economy.js?v=0.7.0";
 import { recruitmentTurn } from "./recruitment.js?v=0.7.0";
 import { marchPlan } from "./orders.js?v=0.7.0";
 import { createBattle } from "./battle.js?v=0.7.0";
+import {
+  tacticalWaiting,
+  applyInterimTacticalLosses,
+  continueTacticalBattle,
+} from "./tactical-engine.js";
 import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.7.0";
 import { settlementsTurn } from "./settlements.js?v=0.7.0";
 import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
 export function move(w, owner, armyId, to) {
+  if (w.pendingBattle?.sides.some((s) => s.armyIds.includes(armyId)))
+    return fail("교전 중인 군단은 전투 종료 전에 이동할 수 없습니다.");
   const plan = marchPlan(w, owner, armyId, to);
   if (!plan.ok) return plan;
   army(w, armyId).order = plan.order;
@@ -115,6 +122,7 @@ export function findEngagement(w) {
 }
 function siegeTurn(w) {
   for (const s of w.settlements.filter((s) => s.siege)) {
+    if (w.pendingBattle?.location === s.id) continue;
     const besiegers = w.armies.filter(
       (a) =>
         a.location === s.id &&
@@ -177,11 +185,14 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
     (w.encounters?.pending || w.people.heirChoices)
   )
     return fail("사건 또는 후계자 선택을 먼저 마쳐야 합니다.");
-  if (w.pendingBattle) return fail("전투를 먼저 마쳐야 합니다.");
+  if (w.pendingBattle && !tacticalWaiting(w.pendingBattle))
+    return fail("전투를 먼저 마쳐야 합니다.");
   if (pendingGovernment(w)) {
     if (!autoPlayer) return fail("내정 청원 선택을 먼저 마쳐야 합니다.");
     automaticGovernmentChoices(w, { autoPlayer: true, onlyPlayer: true });
   }
+  const continuingBattle = w.pendingBattle;
+  if (continuingBattle) applyInterimTacticalLosses(w, continuingBattle);
   if (ai) aiTurn(w);
   w.turn++;
   w.month++;
@@ -297,6 +308,7 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
   peopleTurn(w, { autoPlayer });
   afterGovernmentMonth(w, { autoPlayer });
   courtLifeMonth(w);
+  if (continuingBattle) continueTacticalBattle(continuingBattle, w.turn);
   syncTerritory(w);
   w.log = w.log.slice(0, 80);
   const holdings = w.settlements.filter(

@@ -27,7 +27,12 @@ export function mapView(
           (s.owner === w.player || s.administrator === w.player),
       ),
     })),
-    villages:(w.villages||[]).map(v=>({id:v.id,estateId:v.estateId,x:v.x,y:v.y})),
+    villages: (w.villages || []).map((v) => ({
+      id: v.id,
+      estateId: v.estateId,
+      x: v.x,
+      y: v.y,
+    })),
     choosingDestination,
     preview: preview?.ok
       ? {
@@ -75,7 +80,12 @@ export function mapView(
       faction: ownerFaction(w, a.owner),
       location: a.location,
       strength: strength(a),
-      sieging: w.settlements.some(s=>s.id===a.location && s.siege?.owner===a.owner && (!w.territory || a.tileId===s.centerTileId)),
+      sieging: w.settlements.some(
+        (s) =>
+          s.id === a.location &&
+          s.siege?.owner === a.owner &&
+          (!w.territory || a.tileId === s.centerTileId),
+      ),
       order: a.order
         ? {
             to: a.order.to,
@@ -111,6 +121,7 @@ export function battleView(b) {
   return (previousView = {
     id: b.id,
     time: b.time,
+    tacticalBattle: b.tactical ? b : null,
     terrain: b.terrain,
     sides: b.sides.map((s) => ({ faction: s.faction })),
     units: b.units.map((u) => ({ ...u, merc: u.merc ? { ...u.merc } : null })),

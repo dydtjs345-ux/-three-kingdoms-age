@@ -1,6 +1,7 @@
 import { TRAITS } from "./people-rules.js?v=0.7.0";
 import { createCampaign } from "./campaign-factory.js?v=0.7.0";
 import { campaignStartOptions } from "./campaign-start.js?v=0.8.0";
+import { tacticalWaiting } from "./tactical-engine.js";
 import { PORTRAIT_BANK } from "./portraits.js?v=0.8.0";
 import {
   livePeoplePanel,
@@ -1264,6 +1265,31 @@ document.addEventListener("click", async (e) => {
       finishBattle(world.pendingBattle);
       battleHUD();
       break;
+    case "continueBattleMonth": {
+      if (!tacticalWaiting(world.pendingBattle)) break;
+      const result = nextTurn(world);
+      if (!result.ok) toast(result.error);
+      persist();
+      refresh();
+      handlePeoplePause();
+      battleHUD();
+      break;
+    }
+    case "tacticalZoomIn":
+      battleRenderer.tactical.zoom(1.3);
+      break;
+    case "tacticalZoomOut":
+      battleRenderer.tactical.zoom(1 / 1.3);
+      break;
+    case "tacticalSound": {
+      const enabled = await battleRenderer.tactical.toggleSound(
+        world.pendingBattle,
+      );
+      $("tacticalSound").textContent = enabled ? "소리 끄기" : "소리 켜기";
+      if (battleRenderer.tactical.status.audio.error)
+        toast(battleRenderer.tactical.status.audio.error);
+      break;
+    }
     case "acceptBattle":
       acceptResult();
       break;
@@ -1399,6 +1425,11 @@ function handleBattles() {
       return;
     }
     finishBattle(b);
+    if (!b.finished) {
+      persist();
+      refresh();
+      return;
+    }
     applyBattle(world, b);
     findEngagement(world);
   }
@@ -1421,15 +1452,17 @@ function inspectText(u) {
 function battleHUD() {
   const b = world.pendingBattle;
   if (!b) return;
+  $("tacticalControls").hidden = !b.tactical;
+  const waiting = tacticalWaiting(b);
   const s = settlement(world, b.location);
   $("battleTitle").textContent = `${s.name}의 전투 · ${terrainName(b.terrain)}`;
   const totals = [0, 1].map((side) =>
     b.units.filter((u) => u.side === side).reduce((n, u) => n + u.strength, 0),
   );
   $("battleScore").innerHTML =
-    `<b style="color:${faction(b.sides[0].faction).color}">${faction(b.sides[0].faction).name} · ${b.sides[0].commander.name} ${fmt(totals[0])}명</b><span>${b.time.toFixed(1)}초 / 150초</span><b style="color:${faction(b.sides[1].faction).color}">${fmt(totals[1])}명 ${b.sides[1].commander.name} · ${faction(b.sides[1].faction).name}</b>`;
+    `<b style="color:${faction(b.sides[0].faction).color}">${faction(b.sides[0].faction).name} · ${b.sides[0].commander.name} ${fmt(totals[0])}명</b><span>${b.time.toFixed(1)}초 ${b.tactical ? `· 전투 ${b.tactical.turn.index}월차${waiting ? " · 양군 교전 지속" : ""}` : "/ 150초"}</span><b style="color:${faction(b.sides[1].faction).color}">${fmt(totals[1])}명 ${b.sides[1].commander.name} · ${faction(b.sides[1].faction).name}</b>`;
   const bottom = $("battleBottom");
-  const view = `${b.id}:${b.finished ? "finished" : "active"}`;
+  const view = `${b.id}:${b.finished ? "finished" : waiting ? "waiting" : "active"}`;
   if (b.finished && bottom.dataset.view !== view) {
     const winner =
       b.winner === null
@@ -1446,6 +1479,9 @@ function battleHUD() {
         .join(
           "",
         )}</div></div><button class="primary" data-action="acceptBattle">${spectating ? "3초 후 자동 복귀 · 즉시 반영" : "결과 반영 · 복귀"}</button>`;
+  } else if (waiting) {
+    bottom.innerHTML =
+      '<span>양군이 남아 있어 승패 미정입니다. 실제 캠페인의 경제·생애를 한 달 진행한 뒤 같은 전투를 이어갑니다.</span><button data-action="continueBattleMonth">다음 달 전투 계속</button>';
   } else if (!b.finished) {
     if (bottom.dataset.view !== view)
       bottom.innerHTML =
@@ -1490,7 +1526,13 @@ function frame(now) {
   lastTime = now;
   const b = world.pendingBattle;
   if (b && $("battleDialog").open && !document.hidden) {
-    if (!paused && !b.finished) {
+    if (
+      !paused &&
+      !b.finished &&
+      !world.encounters?.pending &&
+      !world.people?.heirChoices &&
+      !pendingGovernment(world)
+    ) {
       battleAccumulator += dt * speed;
       while (battleAccumulator >= STEP) {
         stepBattle(b);
@@ -1498,6 +1540,16 @@ function frame(now) {
       }
     }
     battleRenderer.draw(battleView(b));
+    battleRenderer.tactical.soundUpdate(b, {
+      speed,
+      paused:
+        paused ||
+        b.finished ||
+        !!world.encounters?.pending ||
+        !!world.people?.heirChoices ||
+        !!pendingGovernment(world),
+      hidden: document.hidden,
+    });
     if (
       now - lastBattleHUD > 200 &&
       (!b.finished || lastFinishedHUD !== b.id)
@@ -1510,7 +1562,7 @@ function frame(now) {
       persist();
       lastBattleSave = now;
     }
-  }
+  } else battleRenderer.tactical.soundUpdate(b,{speed,paused:true,hidden:true});
   if (b?.finished && $("battleDialog").open && spectating && !paused) {
     if (automaticResultId !== b.id) {
       automaticResultId = b.id;
@@ -1608,6 +1660,7 @@ if (new URLSearchParams(location.search).has("test"))
     get spriteCount() {
       return battleRenderer.spriteCount;
     },
+    get tacticalStatus() { return battleRenderer.tactical.status; },
   };
 
 $("modeToggle").onclick = () => {
@@ -1649,6 +1702,10 @@ function handlePeoplePause() {
 }
 $("encounterDialog").addEventListener("cancel", (e) => e.preventDefault());
 document.addEventListener("input", (e) => {
+  if (e.target.id === "tacticalVolume")
+    battleRenderer.tactical.setVolume(Number(e.target.value) / 100);
+  if (e.target.id === "tacticalEffects")
+    battleRenderer.tactical.effects(Number(e.target.value));
   if (e.target.id === "traitSearch") {
     const q = e.target.value.toLowerCase();
     document

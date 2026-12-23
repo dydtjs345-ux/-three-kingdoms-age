@@ -21,6 +21,7 @@ import {
 import { validateGovernmentLedger } from "../src/governance-economy.js";
 import { appointAdministrator } from "../src/hierarchy.js";
 import { validatePeople } from "../src/people-state.js";
+import { courtSnapshot } from "../src/campaign-court.js";
 import {
   governmentView,
   validateGovernmentState,
@@ -76,6 +77,11 @@ function high() {
   loyal.traits = ["loyal", "just", "calm"];
   w.relations[`g0>${w.player}`] = 100;
   apply(w, "appoint", { officeId: "treasurer", personId: "g0" });
+  assert.ok(
+    courtSnapshot(w, { personId: "g0" }).person.offices.some(
+      (o) => o.id === "council-office:r0:treasurer" && o.name === "재정관",
+    ),
+  );
   return w;
 }
 function petition(w = high()) {

@@ -63,6 +63,20 @@ try {
     );
     assert.equal(upgraded.backupHasGovernment, false);
     assert.equal(upgraded.schema, 6);
+    await p.locator("#courtNav [data-court-screen=records]").click();
+    const [download] = await Promise.all([
+      p.waitForEvent("download"),
+      p.locator("[data-action=exportGovernmentBackup]").click(),
+    ]);
+    const originalBackup = JSON.parse(
+      await readFile(await download.path(), "utf8"),
+    );
+    assert.equal(originalBackup.governance, undefined);
+    assert.equal(
+      JSON.stringify(originalBackup.settlements.map((s) => s.stock)),
+      initial.stock,
+    );
+    await p.locator("#courtNav [data-court-screen=estate]").click();
     const office = () => p.locator("#courtContent [data-gov-office=treasurer]");
     await office().click();
     await p.locator("#govCandidateQuery").fill("g0");
@@ -76,6 +90,12 @@ try {
       ),
       "g0",
     );
+    await p.locator("#courtNav [data-court-screen=court]").click();
+    await p.locator("#courtQuery").fill("g0");
+    await p.locator("#courtSearch button").click();
+    await p.locator('#courtContent [data-court-person="g0"]').first().click();
+    assert.match(await p.locator("#courtContent").innerText(), /재정관/);
+    await p.locator("#courtNav [data-court-screen=estate]").click();
     await office().click();
     await p.locator("#govTask").selectOption("develop-land");
     await p.locator("#govTaskReview").click();

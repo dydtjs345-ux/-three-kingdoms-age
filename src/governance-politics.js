@@ -356,7 +356,7 @@ export function governmentChoices(w, court) {
   if (d.phase === "withhold")
     options.push({
       id: "enforce",
-      label: "강경 대응 · 실제 양측 지지·확정 물자 필요",
+      label: "강경 대응 · 공공 국고 최대250금·실제 지원 물자 확정",
     });
   return options;
 }

@@ -10,7 +10,8 @@ CODEX-INTEGRATION.md / TEST-REPORT.md / README를 `vendor/governance-v02`에 보
 - 새 캠페인: `?ui=council&governance=1`에서 새 게임을 선택한다.
 - 기존 캠페인: `?ui=council` → 이어하기 → 영지 → 내정 엔진 적용 → 확인.
 - 적용 전에 실제 현재 world 전체를 IndexedDB `before-governance`에 백업한다.
-  `readIntegratedBackup('before-governance')`로 원본을 읽을 수 있다.
+  기록 화면의 '최근 내정 적용 이전 원본 내보내기'로 다운로드할 수 있다.
+  API는 `readIntegratedBackup('before-governance')`다.
 - 기존 schema6, 인물/영지/국가/병력 ID, 저장 키와 모든 기존 백업을 유지한다.
   읽기/불러오기만으로 기존 저장을 새 경제에 편입하지 않는다.
 - 적용은 공공 계정0, 가구 식량0 등 새 분류만 추가한다. 기존 개인 재산,

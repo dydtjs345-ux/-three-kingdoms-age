@@ -1,6 +1,9 @@
 import { FACTIONS } from "./data.js?v=0.7.0";
 import { governmentView } from "./governance-view.js?v=0.7.0";
-import { initializeGovernance } from "./governance-state.js?v=0.7.0";
+import {
+  initializeGovernance,
+  GOV_OFFICES,
+} from "./governance-state.js?v=0.7.0";
 import { governanceCommand } from "./governance-commands.js?v=0.7.0";
 import { effectiveSkills, TRAIT_BY_ID } from "./people-rules.js?v=0.7.0";
 import { opinion } from "./people-life.js?v=0.7.0";
@@ -78,6 +81,20 @@ export function courtSnapshot(
           id,
       ),
     }));
+  for (const court of Object.values(w.governance?.courts || {}))
+    for (const definition of GOV_OFFICES) {
+      const slot = court.offices[definition.id];
+      if (slot.holder === c.id)
+        offices.push({
+          id: slot.id,
+          type: "central-portfolio",
+          name: definition.name,
+          nationId: c.faction,
+          jurisdiction: [
+            `${index.get(court.actorId)?.name || court.actorId} 궁정`,
+          ],
+        });
+    }
   const selected =
     w.settlements.find((s) => s.id === estateId) ||
     w.settlements.find((s) => canManage(w, w.player, s)) ||

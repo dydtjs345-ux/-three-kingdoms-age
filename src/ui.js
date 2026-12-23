@@ -624,7 +624,7 @@ function diplomacyPanel(c) {
     )}<p class="rule-note">AI도 같은 비용과 수락 조건을 사용합니다. 동맹은 통행권이며 자동 참전·군대 공동 지휘는 아직 지원하지 않습니다.</p>`;
 }
 function recordsPanel() {
-  return `<button class="wide" data-action="exportUpgrade">통합 이전 원본 저장 내보내기</button><div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v0.7 · v1–v5 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${
+  return `${world.governance ? '<button class="wide" data-action="exportGovernmentBackup">최근 내정 적용 이전 원본 내보내기</button>' : ""}<button class="wide" data-action="exportUpgrade">통합 이전 원본 저장 내보내기</button><div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v0.7 · v1–v5 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${
     world.people
       ? visibleJournal(world)
           .slice(-40)
@@ -952,12 +952,17 @@ document.addEventListener("click", async (e) => {
       startingCampaign = false;
       break;
     }
+    case "exportGovernmentBackup":
     case "exportUpgrade":
     case "exportPrevious": {
       try {
         const raw = world.people
           ? await readIntegratedBackup(
-              d.action === "exportUpgrade" ? "before-v07" : "before-new",
+              d.action === "exportGovernmentBackup"
+                ? "before-governance"
+                : d.action === "exportUpgrade"
+                  ? "before-v07"
+                  : "before-new",
             )
           : d.action === "exportUpgrade"
             ? await readUpgradeBackup()
@@ -969,11 +974,15 @@ document.addEventListener("click", async (e) => {
         const link = document.createElement("a");
         link.href = url;
         link.download =
-          d.action === "exportUpgrade"
-            ? "dynasties-before-v5.json"
-            : "dynasties-before-new-campaign.json";
+          d.action === "exportGovernmentBackup"
+            ? "dynasties-before-governance.json"
+            : d.action === "exportUpgrade"
+              ? "dynasties-before-v5.json"
+              : "dynasties-before-new-campaign.json";
+        document.body.append(link);
         link.click();
-        URL.revokeObjectURL(url);
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch {
         toast("이전 캠페인 백업을 읽지 못했습니다.");
       }

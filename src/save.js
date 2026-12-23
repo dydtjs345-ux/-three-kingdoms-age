@@ -346,7 +346,9 @@ export async function backupCampaign() {
 export async function readIntegratedBackup(key = "before-new") {
   return globalThis.indexedDB
     ? campaignStore("readonly", (s) => s.get(key))
-    : null;
+    : key === "before-governance"
+      ? localStorage.getItem(SAVE_KEY + "-before-governance")
+      : null;
 }
 export async function backupBeforeGovernance(w) {
   await writeQueue;

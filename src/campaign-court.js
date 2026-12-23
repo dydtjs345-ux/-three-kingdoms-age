@@ -1,4 +1,7 @@
 import { FACTIONS } from "./data.js?v=0.7.0";
+import { governmentView } from "./governance-view.js?v=0.7.0";
+import { initializeGovernance } from "./governance-state.js?v=0.7.0";
+import { governanceCommand } from "./governance-commands.js?v=0.7.0";
 import { effectiveSkills, TRAIT_BY_ID } from "./people-rules.js?v=0.7.0";
 import { opinion } from "./people-life.js?v=0.7.0";
 import { canManage } from "./world.js?v=0.7.0";
@@ -123,6 +126,7 @@ export function courtSnapshot(
   );
   return {
     interfaceVersion: COURT_INTERFACE_VERSION,
+    government: governmentView(w, selected.id, w.player, candidateQuery),
     player: summary(w.player),
     turn: w.turn,
     date: { year: w.year, month: w.month },
@@ -272,7 +276,18 @@ export function executeCourtIntent(w, intent, revision) {
   if (w.pendingBattle || w.encounters?.pending || w.people.heirChoices)
     return fail("전투·사건·후계자 선택을 먼저 마쳐야 합니다.");
   let result;
-  if (intent.type === "appoint-administrator")
+  if (intent.type === "enable-governance") {
+    if (w.governance) return fail("내정 엔진이 이미 적용되었습니다.");
+    initializeGovernance(w);
+    result = { ok: true };
+  } else if (intent.type === "government-command") {
+    result = governanceCommand(w, {
+      ...intent.payload,
+      id: `government:${intent.commandId}`,
+      actorId: w.player,
+      expectedRevision: intent.governmentRevision,
+    });
+  } else if (intent.type === "appoint-administrator")
     result = appointAdministrator(
       w,
       w.player,

@@ -7,12 +7,15 @@ import { allUnits } from "../src/world.js";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { MANUSCRIPTS } from "../src/manuscripts.js";
+import { validateGovernmentLedger } from "../src/governance-economy.js";
+import {validateGovernmentState} from '../src/governance-view.js';
 import { courtSnapshot, executeCourtIntent } from "../src/campaign-court.js";
 await mkdir("artifacts", { recursive: true });
 const courtUI = process.env.COURT_UI === "1";
+const governance = process.env.GOVERNANCE === "1";
 let courtCommands = 0;
 const seed = Number(process.env.SEED || 400),
-  w = createCampaign("r0", seed, { population: 3000 }),
+  w = createCampaign("r0", seed, { population: 3000, governance }),
   years = [],
   start = performance.now();
 const initialUnitIds = allUnits(w).map((u) => u.id),
@@ -22,9 +25,11 @@ for (let i = 0; i < 1200; i++) {
     result = nextTurn(w, { autoPlayer: true });
   assert.ok(result.ok, result.error);
   assert.equal(w.armies.length, 0);
+  if (governance) validateGovernmentLedger(w);
   if (w.turn % 12 === 0) {
     validatePeople(w);
     validateHierarchy(w);
+    if (governance) validateGovernmentState(w);
     if (courtUI) {
       const before = serialize(w),
         v = courtSnapshot(w);
@@ -98,14 +103,15 @@ const result = {
   sourceManuscriptsUnchanged: true,
   courtUI,
   courtCommands,
+  governance,
 };
 if (courtUI) assert.ok(courtCommands > 0);
 await writeFile(
-  `artifacts/${courtUI ? "v08" : "v07"}-century-${seed}.json`,
+  `artifacts/${governance ? "governance" : courtUI ? "v08" : "v07"}-century-${seed}.json`,
   JSON.stringify(result, null, 2),
 );
 await writeFile(
-  `artifacts/${courtUI ? "v08" : "v07"}-century-${seed}-save.json`,
+  `artifacts/${governance ? "governance" : courtUI ? "v08" : "v07"}-century-${seed}-save.json`,
   serialize(w),
 );
 console.log("CENTURY PASS", JSON.stringify(result.stats));

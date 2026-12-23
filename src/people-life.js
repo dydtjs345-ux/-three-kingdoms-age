@@ -5,6 +5,7 @@ import {
   ageAt,
   clamp,
 } from "./people-state.js?v=0.7.0";
+import { transferGovernmentAuthority } from "./governance-state.js?v=0.7.0";
 import {
   TRAITS,
   TRAIT_BY_ID,
@@ -227,6 +228,7 @@ export function deathCharacter(w, id, cause = "노화") {
   heir.liege = c.liege === heir.id ? null : c.liege;
   heir.treasury += c.treasury;
   c.treasury = 0;
+  transferGovernmentAuthority(w, c.id, heir.id);
   w.people.stats.successions++;
   const flag = {
     gwanggaeto: "gwanggaetoDead",

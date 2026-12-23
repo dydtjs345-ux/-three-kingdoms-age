@@ -87,7 +87,13 @@ export function commandError(w, cmd) {
   if (t === "pay" && a.treasury < 8) return "개인 재산 8금 필요";
   if (t === "relief" && a.treasury < 9) return "개인 재산 9금 필요";
   if (t === "authorizeShelter" && a.treasury < 7) return "개인 재산 7금 필요";
-  if (t === "tax" && s.stock.grain < 8) return "현지 곡물 8 필요";
+  if (t === "tax" && s.stock.grain - (s.governance?.reserve || 0) < 8)
+    return "현지 공공 곡물 8 필요";
+  if (
+    ["transferEstate", "appointOffice"].includes(t) &&
+    s?.governance?.politicalHold
+  )
+    return "통제권 분쟁을 먼저 해결해야 합니다.";
   if (
     t === "offerAlliance" &&
     (!canGovernNation(w, a.id, a.faction) ||

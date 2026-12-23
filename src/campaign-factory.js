@@ -1,10 +1,11 @@
 import { createWorld } from "./world.js?v=0.7.0";
 import { initializePeople, person } from "./people-state.js?v=0.7.0";
 import { customizeCampaignPerson } from "./people-runtime.js?v=0.7.0";
+import { initializeGovernance } from "./governance-state.js?v=0.7.0";
 export function createCampaign(
   player = "r0",
   seed = 400,
-  { population = 3000, custom = null } = {},
+  { population = 3000, custom = null, governance = false } = {},
 ) {
   const w = createWorld(
     player.startsWith("g") ? "r" + player.slice(1) : player,
@@ -61,5 +62,7 @@ export function createCampaign(
       prestige: 10,
     });
   }
+  if (governance)
+    initializeGovernance(w, typeof governance === "object" ? governance : {});
   return w;
 }

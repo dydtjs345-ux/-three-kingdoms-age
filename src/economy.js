@@ -1,4 +1,11 @@
 import { effectiveStat } from "./people-rules.js?v=0.7.0";
+import {
+  beginGovernmentMonth,
+  governmentProductionFactor,
+  governmentEstateMonth,
+  consumeGovernmentGrain,
+  finishGovernmentMonth,
+} from "./governance-economy.js?v=0.7.0";
 import { tile } from "./hex.js?v=0.7.0";
 import { estateResources, buildSite } from "./territory.js?v=0.7.0";
 import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.7.0";
@@ -141,7 +148,10 @@ export function trade(w, owner, id, resource, amount) {
       : Math.floor(PRICE[resource] * amount * mult * metal * 0.75);
   if (
     (amount > 0 && c.treasury < money) ||
-    (amount < 0 && s.stock[resource] < -amount)
+    (amount < 0 &&
+      s.stock[resource] -
+        (resource === "grain" ? s.governance?.reserve || 0 : 0) <
+        -amount)
   )
     return fail("금 또는 재고 부족");
   c.treasury -= money;
@@ -173,6 +183,7 @@ export function upkeep(w, owner) {
   return upkeepBreakdown(w, owner).total;
 }
 export function economyTurn(w) {
+  beginGovernmentMonth(w);
   const seasonal = [0.35, 0.4, 0.7, 1, 1.1, 1.2, 1.1, 1, 2.4, 2, 0.8, 0.4][
     w.month - 1
   ];
@@ -190,6 +201,7 @@ export function economyTurn(w) {
           s.population) *
           2,
     );
+    const inputs = {};
     const production = {
       grain: Math.floor(
         35 *
@@ -212,6 +224,7 @@ export function economyTurn(w) {
         const need = b.level * 5;
         if (s.stock[d.input] < need) continue;
         s.stock[d.input] -= need;
+        inputs[d.input] = (inputs[d.input] || 0) + need;
       }
       let amount = d.amount * b.level;
       if (w.worldEdition === "expanded-400-v1")
@@ -227,20 +240,27 @@ export function economyTurn(w) {
       if (b.type === "farm" && s.natural.includes("textile"))
         production.textile = (production.textile || 0) + 5 * b.level;
     }
-    for (const [r, n] of Object.entries(production)) s.stock[r] += n;
-    s.production = production;
-    const tax = incomePreview(w, s),
-      administrator = commander(w, s.administrator);
-    s.economy.tax = tax;
-    s.economy.food = production.grain || 0;
-    const localBudget =
-      w.worldEdition === "expanded-400-v1" ? Math.floor(tax * 0.1) : 0;
-    s.treasury = (s.treasury || 0) + localBudget;
-    if (administrator && administrator.id !== c.id) {
-      const salary = Math.floor(tax * 0.25);
-      administrator.treasury += salary;
-      c.treasury += tax - salary - localBudget;
-    } else c.treasury += tax - localBudget;
+    if (s.governance) {
+      const factor = governmentProductionFactor(w, s);
+      for (const r of Object.keys(production))
+        production[r] = Math.floor(production[r] * factor);
+      governmentEstateMonth(w, s, production, incomePreview(w, s), inputs);
+    } else {
+      for (const [r, n] of Object.entries(production)) s.stock[r] += n;
+      s.production = production;
+      const tax = incomePreview(w, s),
+        administrator = commander(w, s.administrator);
+      s.economy.tax = tax;
+      s.economy.food = production.grain || 0;
+      const localBudget =
+        w.worldEdition === "expanded-400-v1" ? Math.floor(tax * 0.1) : 0;
+      s.treasury = (s.treasury || 0) + localBudget;
+      if (administrator && administrator.id !== c.id) {
+        const salary = Math.floor(tax * 0.25);
+        administrator.treasury += salary;
+        c.treasury += tax - salary - localBudget;
+      } else c.treasury += tax - localBudget;
+    }
     if (s.queue && --s.queue.remaining <= 0) {
       const q = s.queue;
       if (q.kind === "fort") {
@@ -267,7 +287,7 @@ export function economyTurn(w) {
       c.treasury -= pay;
       c.arrears = 0;
     }
-    if (c.liege && c.treasury > 200) {
+    if (!w.governance && c.liege && c.treasury > 200) {
       const tribute = Math.floor(c.treasury * 0.015);
       c.treasury -= tribute;
       commander(w, c.liege).treasury += tribute;
@@ -293,7 +313,7 @@ export function economyTurn(w) {
               h.owner === a.owner,
           );
     const short = !depot || depot.stock.grain < demand;
-    if (depot) depot.stock.grain = Math.max(0, depot.stock.grain - demand);
+    if (depot) consumeGovernmentGrain(depot, demand, true);
     for (const u of a.units) {
       if (short || c.arrears) {
         const dead = Math.min(u.strength, Math.ceil(u.strength * 0.025));
@@ -315,7 +335,7 @@ export function economyTurn(w) {
         const c = commander(w, u.owner),
           demand = Math.ceil((u.strength + u.wounded) * 0.025),
           short = s.stock.grain < demand;
-        s.stock.grain = Math.max(0, s.stock.grain - demand);
+        consumeGovernmentGrain(s, demand, true);
         if (short || c?.arrears >= 2) {
           const dead = Math.min(u.strength, Math.ceil(u.strength * 0.025));
           u.strength -= dead;
@@ -332,6 +352,7 @@ export function economyTurn(w) {
       for (let i = list.length - 1; i >= 0; i--)
         if (list[i].strength + list[i].wounded <= 0) list.splice(i, 1);
     }
+  finishGovernmentMonth(w);
 }
 
 function settlementHome(w, id) {

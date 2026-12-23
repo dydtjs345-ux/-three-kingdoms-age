@@ -286,7 +286,12 @@ export function validateHierarchy(w) {
 export function canAppointAdministrator(w, actor, estateId) {
   const s = w.settlements.find((s) => s.id === estateId),
     c = person(w, actor);
-  if (!s || !c?.alive || person(w, s.owner)?.faction !== c.faction)
+  if (
+    !s ||
+    s.governance?.politicalHold ||
+    !c?.alive ||
+    person(w, s.owner)?.faction !== c.faction
+  )
     return false;
   return (
     canGovernNation(w, actor, c.faction) ||

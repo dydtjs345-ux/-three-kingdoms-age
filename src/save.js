@@ -348,3 +348,10 @@ export async function readIntegratedBackup(key = "before-new") {
     ? campaignStore("readonly", (s) => s.get(key))
     : null;
 }
+export async function backupBeforeGovernance(w) {
+  await writeQueue;
+  const raw = serialize(w);
+  if (globalThis.indexedDB)
+    await campaignStore("readwrite", (s) => s.put(raw, "before-governance"));
+  else localStorage.setItem(SAVE_KEY + "-before-governance", raw);
+}

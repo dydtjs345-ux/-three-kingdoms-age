@@ -252,7 +252,7 @@ export function drawSettlement(g, s, size, scale, capital) {
     if (s.fortLevel && !external) drawDefenseLayer(g,s.site,s.fortLevel,s.x,s.y,w,h,"back");
     assets.draw(g,stageSprite,s.x-w/2,s.y-h*.56,w,h);
     const local=(s.facilities||[]).filter(b=>!b.tileId || b.tileId===s.centerTileId);
-    const types={farm:"granary",market:"marketplace",smithy:"blacksmith",smelter:"blacksmith",barracks:"barracks",stable:"stable",administration:"administrative-hall",irrigation:"granary"};
+    const types={granary:"granary",agriWorkshop:"blacksmith",farm:"granary",market:"marketplace",smithy:"blacksmith",smelter:"blacksmith",barracks:"barracks",stable:"stable",administration:"administrative-hall",irrigation:"granary"};
     local.forEach((b,i)=>{
       if(!types[b.type])return;
       const d=w*.36, x=s.x+(i%2?1:-1)*w*(.29+Math.floor(i/2)*.08), y=s.y+h*.23;

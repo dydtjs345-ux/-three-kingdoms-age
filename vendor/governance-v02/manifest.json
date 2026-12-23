@@ -1,0 +1,8 @@
+{
+  "archiveSha256": "43ded7f87a407cf5bd053de784f1a09e91839ccaad9b1c67ecf6f2edc121b15a",
+  "source": "age-of-dynasties-governance-v02-2.zip",
+  "standaloneTestFiles": 2,
+  "authorTestCases": 23,
+  "base": "PR18@ff314d5b78eb6924d139063ba1124a4c5ddd7c80",
+  "importPolicy": "Port rules into canonical world; exclude fixtures and standalone constructors"
+}

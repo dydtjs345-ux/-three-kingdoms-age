@@ -28,6 +28,7 @@ import {
   pickCounterpart,
 } from "./campaign-encounters.js?v=0.7.0";
 import { investSettlement, canManage } from "./settlements.js?v=0.7.0";
+import { autonomyTurn } from "./autonomy.js?v=0.8.0";
 export function peopleTurn(w, { autoPlayer = false } = {}) {
   if (!w.people) return;
   lifecycleTurn(w);
@@ -44,71 +45,79 @@ export function peopleTurn(w, { autoPlayer = false } = {}) {
         { ownerId: s.owner, stability: s.satisfaction },
       ]),
     );
-  for (let i = 0; i < 48 && actors.length; i++) {
-    const c = actors[w.people.cursor++ % actors.length];
-    if (c.id === w.player && !w.people.observer) continue;
-    const target = pickCounterpart(w, c),
-      s = w.settlements.find((s) => canManage(w, c.id, s)),
-      available = ["rest"];
-    if (c.liege) available.push("politics");
-    if (s) available.push("estate");
-    if (c.children.some((id) => person(w, id)?.alive && person(w, id).age < 18))
-      available.push("education");
-    if (
-      target &&
-      c.influence >= 23 &&
-      (traitModifiers(c.traits).driveIntrigue || 0) > 5
-    )
-      available.push("intrigue");
-    const intent = decideAction(
-      { month: w.turn, startYear: 400, estates },
-      personModel(w, c),
-      () => peopleRandom(w),
-      { targetId: target, estateNeed: s ? 100 - s.satisfaction : 0, available },
-    );
-    c.lastDecision = { ...intent, turn: w.turn };
-    w.people.stats.npcDecisions++;
-    if (intent.type === "rest") c.stress = clamp(c.stress - 2);
-    else if (intent.type === "estate" && s && c.treasury >= 250)
-      investSettlement(w, c.id, s.id);
-    else if (intent.type === "education") {
-      const child = c.children.find(
-        (id) => person(w, id)?.alive && person(w, id).age < 18,
-      );
-      appointGuardian(w, c.id, child, c.id);
-      // Parent self education uses the lifecycle's legal-parent fallback if no other teacher exists.
-    } else if (intent.type === "politics") {
+  if (w.autonomy?.mode !== "active")
+    for (let i = 0; i < 48 && actors.length; i++) {
+      const c = actors[w.people.cursor++ % actors.length];
+      if (c.id === w.player && !w.people.observer) continue;
+      const target = pickCounterpart(w, c),
+        s = w.settlements.find((s) => canManage(w, c.id, s)),
+        available = ["rest"];
+      if (c.liege) available.push("politics");
+      if (s) available.push("estate");
       if (
-        (traitModifiers(c.traits).drivePolitics || 0) > 8 &&
-        !w.people.factions.some((f) => f.active && f.members.includes(c.id))
-      ) {
-        const f = w.people.factions.find(
-          (f) =>
-            f.active &&
-            f.nationId === c.faction &&
-            person(w, f.leaderId)?.alive &&
-            opinion(w, c.id, f.leaderId) >= 10,
+        c.children.some((id) => person(w, id)?.alive && person(w, id).age < 18)
+      )
+        available.push("education");
+      if (
+        target &&
+        c.influence >= 23 &&
+        (traitModifiers(c.traits).driveIntrigue || 0) > 5
+      )
+        available.push("intrigue");
+      const intent = decideAction(
+        { month: w.turn, startYear: 400, estates },
+        personModel(w, c),
+        () => peopleRandom(w),
+        {
+          targetId: target,
+          estateNeed: s ? 100 - s.satisfaction : 0,
+          available,
+        },
+      );
+      c.lastDecision = { ...intent, turn: w.turn };
+      w.people.stats.npcDecisions++;
+      if (intent.type === "rest") c.stress = clamp(c.stress - 2);
+      else if (intent.type === "estate" && s && c.treasury >= 250)
+        investSettlement(w, c.id, s.id);
+      else if (intent.type === "education") {
+        const child = c.children.find(
+          (id) => person(w, id)?.alive && person(w, id).age < 18,
         );
-        dispatchCampaignCommand(
-          w,
-          f
-            ? { type: "joinFaction", actorId: c.id, factionId: f.id }
-            : { type: "createFaction", actorId: c.id },
-        );
-      } else if (c.liege)
-        changeOpinion(
-          w,
-          c.id,
-          c.liege,
-          (traitModifiers(c.traits).loyalty || 0) >= 0 ? 1 : -1,
-        );
-    } else if (intent.type === "intrigue" && target)
-      dispatchCampaignCommand(w, {
-        type: "plot",
-        actorId: c.id,
-        otherId: target,
-      });
-  }
+        appointGuardian(w, c.id, child, c.id);
+        // Parent self education uses the lifecycle's legal-parent fallback if no other teacher exists.
+      } else if (intent.type === "politics") {
+        if (
+          (traitModifiers(c.traits).drivePolitics || 0) > 8 &&
+          !w.people.factions.some((f) => f.active && f.members.includes(c.id))
+        ) {
+          const f = w.people.factions.find(
+            (f) =>
+              f.active &&
+              f.nationId === c.faction &&
+              person(w, f.leaderId)?.alive &&
+              opinion(w, c.id, f.leaderId) >= 10,
+          );
+          dispatchCampaignCommand(
+            w,
+            f
+              ? { type: "joinFaction", actorId: c.id, factionId: f.id }
+              : { type: "createFaction", actorId: c.id },
+          );
+        } else if (c.liege)
+          changeOpinion(
+            w,
+            c.id,
+            c.liege,
+            (traitModifiers(c.traits).loyalty || 0) >= 0 ? 1 : -1,
+          );
+      } else if (intent.type === "intrigue" && target)
+        dispatchCampaignCommand(w, {
+          type: "plot",
+          actorId: c.id,
+          otherId: target,
+        });
+    }
+  autonomyTurn(w);
   encounterTurn(w, { autoPlayer });
   if (w.turn % 12 === 0) {
     w.people.history.push({

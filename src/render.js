@@ -4,17 +4,17 @@ function seeded(seed) {
     return seed / 4294967296;
   };
 }
-import { style as faction } from "./graphics/catalog.js?v=0.7.0";
-import { assets } from "./resources.js?v=0.7.0";
-import { palette, paintMaterial } from "./graphics/world-art.js?v=0.7.0";
+import { style as faction } from "./graphics/catalog.js?v=0.8.0";
+import { assets } from "./resources.js?v=0.8.0";
+import { palette, paintMaterial } from "./graphics/world-art.js?v=0.8.0";
 import {
   soldierSprite,
   soldierSpriteCount,
-} from "./graphics/unit-placeholders.js?v=0.7.0";
-export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.7.0";
-import { drawTree as tree } from "./atlas.js?v=0.7.0";
-export { createMapRenderer } from "./strategy-map.js?v=0.7.0";
-import { createTacticalRenderer } from "./tactical-renderer.js";
+} from "./graphics/unit-placeholders.js?v=0.8.0";
+export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.8.0";
+import { drawTree as tree } from "./atlas.js?v=0.8.0";
+export { createMapRenderer } from "./strategy-map.js?v=0.8.0";
+import { createTacticalRenderer } from "./tactical-renderer.js?v=0.8.0";
 export function createBattleRenderer(canvas) {
   const tactical = createTacticalRenderer(canvas);
   const c = canvas.getContext("2d", { alpha: false });

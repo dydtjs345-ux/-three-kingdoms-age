@@ -1,21 +1,21 @@
 // Only the supplied combat libraries are loaded. No demo app, forces or campaign clock.
-import "./tactical-v20/engagement.js";
-import "./tactical-v20/battle-sound-events.js";
-import "./tactical-v20/battle-movement.js";
-import "./tactical-v20/battle-atmosphere.js";
-import "./tactical-v20/battle-reactions.js";
-import "./tactical-v20/battle-tactics.js";
-import "./tactical-v20/battle-tempo.js";
-import "./tactical-v20/combat-visuals.js";
-import "./tactical-v20/battle-duels.js";
-import "./tactical-v20/cavalry.js";
-import "./tactical-v20/sim.js";
-import { UNITS, faction } from "./data.js?v=0.7.0";
+import "./tactical-v20/engagement.js?v=0.8.0";
+import "./tactical-v20/battle-sound-events.js?v=0.8.0";
+import "./tactical-v20/battle-movement.js?v=0.8.0";
+import "./tactical-v20/battle-atmosphere.js?v=0.8.0";
+import "./tactical-v20/battle-reactions.js?v=0.8.0";
+import "./tactical-v20/battle-tactics.js?v=0.8.0";
+import "./tactical-v20/battle-tempo.js?v=0.8.0";
+import "./tactical-v20/combat-visuals.js?v=0.8.0";
+import "./tactical-v20/battle-duels.js?v=0.8.0";
+import "./tactical-v20/cavalry.js?v=0.8.0";
+import "./tactical-v20/sim.js?v=0.8.0";
+import { UNITS, faction } from "./data.js?v=0.8.0";
 import {
   campaignCommanderProfile,
   effectiveStat,
-} from "./people-rules.js?v=0.7.0";
-const runtime = new WeakMap();
+} from "./people-rules.js?v=0.8.0";
+import { tacticalRuntime as runtime } from './tactical-runtime-store.js?v=0.8.0';
 const roles = {
   militia: "light",
   light: "light",

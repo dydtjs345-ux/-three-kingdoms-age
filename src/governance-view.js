@@ -5,13 +5,13 @@ import {
   govBuildingLevel,
   governanceCapacity,
   publicGrain,
-} from "./governance-state.js?v=0.7.0";
-import { effectiveStat } from "./people-rules.js?v=0.7.0";
+} from "./governance-state.js?v=0.8.0";
+import { effectiveStat } from "./people-rules.js?v=0.8.0";
 import {
   eligibleGovernmentOfficer,
   governmentGrainPrice,
-} from "./governance-commands.js?v=0.7.0";
-import { governmentChoices } from "./governance-politics.js?v=0.7.0";
+} from "./governance-commands.js?v=0.8.0";
+import { governmentChoices } from "./governance-politics.js?v=0.8.0";
 export function governmentView(
   w,
   estateId,

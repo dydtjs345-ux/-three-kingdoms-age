@@ -1,10 +1,10 @@
-import { person, clamp } from "./people-state.js?v=0.7.0";
-import { opinion, changeOpinion } from "./people-life.js?v=0.7.0";
+import { person, clamp } from "./people-state.js?v=0.8.0";
+import { opinion, changeOpinion } from "./people-life.js?v=0.8.0";
 import {
   effectiveSkills,
   normalizeTraits,
   TRAIT_BY_ID,
-} from "./people-rules.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
 import { initializePortrait, portraitFor } from "./portraits.js?v=0.8.0";
 export const PRIVATE_ROLES = {
   general: { name: "무장", skill: "command", wage: 5 },

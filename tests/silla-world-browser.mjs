@@ -20,10 +20,10 @@ try {
   await page.goto(base + "/?test=1&legacy=1");
   await page.locator('[data-action=start][data-faction="2"]').click();
   const result = await page.evaluate(async () => {
-    const { assets, initializeAssets } = await import("./src/resources.js?v=0.7.0");
-    const { muster } = await import("./src/forces.js?v=0.7.0");
-    const { marchPlan } = await import("./src/orders.js?v=0.7.0");
-    const { hexPosition } = await import("./src/hex-movement.js?v=0.7.0");
+    const { assets, initializeAssets } = await import("./src/resources.js?v=0.8.0");
+    const { muster } = await import("./src/forces.js?v=0.8.0");
+    const { marchPlan } = await import("./src/orders.js?v=0.8.0");
+    const { hexPosition } = await import("./src/hex-movement.js?v=0.8.0");
     await initializeAssets();
     const game = window.__game, w = game.world;
     if (w.armies.length || game.map.debug.markers.length) throw Error("Unexpected peacetime army");

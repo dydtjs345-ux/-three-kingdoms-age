@@ -1,10 +1,10 @@
-import { FACTIONS } from "./data.js?v=0.7.0";
+import { FACTIONS } from "./data.js?v=0.8.0";
 import {
   legacyTrait,
   normalizeTraits,
   TRAITS,
   TRAIT_BY_ID,
-} from "./people-rules.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
 const indices = new WeakMap();
 export function peopleIndex(w) {
   let x = indices.get(w);

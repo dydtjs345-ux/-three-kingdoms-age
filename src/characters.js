@@ -1,7 +1,7 @@
-import { effectiveStat } from "./people-rules.js?v=0.7.0";
-import { canGovernNation } from "./hierarchy.js?v=0.7.0";
-import { faction } from "./data.js?v=0.7.0";
-import { OFFICE_TYPES } from "./regions.js?v=0.7.0";
+import { effectiveStat } from "./people-rules.js?v=0.8.0";
+import { canGovernNation } from "./hierarchy.js?v=0.8.0";
+import { faction } from "./data.js?v=0.8.0";
+import { OFFICE_TYPES } from "./regions.js?v=0.8.0";
 export function random(w) {
   let t = (w.rng += 0x6d2b79f5);
   t = Math.imul(t ^ (t >>> 15), t | 1);

@@ -1,23 +1,23 @@
 // Rules ported from the autonomy 0.1 handoff. No fixture, life tick or second economy.
-import { person, clamp } from "./people-state.js?v=0.7.0";
-import { effectiveSkills, traitModifiers } from "./people-rules.js?v=0.7.0";
+import { person, clamp } from "./people-state.js?v=0.8.0";
+import { effectiveSkills, traitModifiers } from "./people-rules.js?v=0.8.0";
 import {
   opinion,
   changeOpinion,
   legalKin,
   designateHeir,
-} from "./people-life.js?v=0.7.0";
+} from "./people-life.js?v=0.8.0";
 import {
   dispatchCampaignCommand,
   commandError,
-} from "./people-politics.js?v=0.7.0";
+} from "./people-politics.js?v=0.8.0";
 import {
   governanceCommand,
   eligibleGovernmentOfficer,
-} from "./governance-commands.js?v=0.7.0";
-import { GOV_OFFICES, publicGrain } from "./governance-state.js?v=0.7.0";
-import { canManage } from "./settlements.js?v=0.7.0";
-import { sovereign, canGovernNation } from "./hierarchy.js?v=0.7.0";
+} from "./governance-commands.js?v=0.8.0";
+import { GOV_OFFICES, publicGrain } from "./governance-state.js?v=0.8.0";
+import { canManage } from "./settlements.js?v=0.8.0";
+import { sovereign, canGovernNation } from "./hierarchy.js?v=0.8.0";
 
 const fail = (error) => ({ ok: false, error });
 const ok = (extra) => ({ ok: true, ...extra });

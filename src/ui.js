@@ -1,29 +1,29 @@
-import { TRAITS } from "./people-rules.js?v=0.7.0";
-import { createCampaign } from "./campaign-factory.js?v=0.7.0";
+import { TRAITS } from "./people-rules.js?v=0.8.0";
+import { createCampaign } from "./campaign-factory.js?v=0.8.0";
 import { campaignStartOptions } from "./campaign-start.js?v=0.8.0";
-import { tacticalWaiting } from "./tactical-engine.js";
+import { tacticalWaiting } from "./tactical-engine.js?v=0.8.0";
 import { PORTRAIT_BANK } from "./portraits.js?v=0.8.0";
 import {
   livePeoplePanel,
   creatorPanel,
   readCreator,
   esc,
-} from "./people-ui.js?v=0.7.0";
-import { customizeCampaignPerson } from "./people-runtime.js?v=0.7.0";
-import { person } from "./people-state.js?v=0.7.0";
+} from "./people-ui.js?v=0.8.0";
+import { customizeCampaignPerson } from "./people-runtime.js?v=0.8.0";
+import { person } from "./people-state.js?v=0.8.0";
 import {
   marryPeople,
   designateHeir,
   appointGuardian,
   continueAsHeir,
   continueAsObserver,
-} from "./people-life.js?v=0.7.0";
-import { dispatchCampaignCommand } from "./people-politics.js?v=0.7.0";
+} from "./people-life.js?v=0.8.0";
+import { dispatchCampaignCommand } from "./people-politics.js?v=0.8.0";
 import {
   visibleEncounter,
   resolveEncounter,
   visibleJournal,
-} from "./campaign-encounters.js?v=0.7.0";
+} from "./campaign-encounters.js?v=0.8.0";
 import {
   saveCampaign,
   loadCampaign,
@@ -32,29 +32,29 @@ import {
   readIntegratedBackup,
   backupBeforeGovernance,
   backupBeforeModules,
-} from "./save.js?v=0.7.0";
-import { pendingGovernment } from "./governance-politics.js?v=0.7.0";
-import { governanceCommand } from "./governance-commands.js?v=0.7.0";
+} from "./save.js?v=0.8.0";
+import { pendingGovernment } from "./governance-politics.js?v=0.8.0";
+import { governanceCommand } from "./governance-commands.js?v=0.8.0";
 const legacyHarness = new URLSearchParams(location.search).has("legacy");
 const modulePacks =
   !legacyHarness && new URLSearchParams(location.search).get("modules") === "1";
 let inspectedPersonId = null;
-import { campaignPeoplePanel } from "./people-projection.js?v=0.7.0";
+import { campaignPeoplePanel } from "./people-projection.js?v=0.8.0";
 import {
   canGovernNation,
   sovereign,
   canAppointAdministrator,
   appointAdministrator,
-} from "./hierarchy.js?v=0.7.0";
-import { villageSnapshot } from "./integration.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
-import { tilePanel } from "./tile-ui.js?v=0.7.0";
+} from "./hierarchy.js?v=0.8.0";
+import { villageSnapshot } from "./integration.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
+import { tilePanel } from "./tile-ui.js?v=0.8.0";
 import {
   TERRAIN_NAMES,
   placeName,
   syncTerritory,
-} from "./territory.js?v=0.7.0";
-import { estateBuildings, buildingAt } from "./settlements.js?v=0.7.0";
+} from "./territory.js?v=0.8.0";
+import { estateBuildings, buildingAt } from "./settlements.js?v=0.8.0";
 import {
   FACTIONS,
   faction,
@@ -63,14 +63,14 @@ import {
   RESOURCE_NAMES,
   RESOURCES,
   PRICE,
-} from "./data.js?v=0.7.0";
+} from "./data.js?v=0.8.0";
 import {
   createWorld,
   settlement,
   army,
   ownerFaction,
   strength,
-} from "./world.js?v=0.7.0";
+} from "./world.js?v=0.8.0";
 import {
   commander,
   stars,
@@ -78,7 +78,7 @@ import {
   atWar,
   allied,
   treaty,
-} from "./characters.js?v=0.7.0";
+} from "./characters.js?v=0.8.0";
 import {
   build,
   demolish,
@@ -87,27 +87,27 @@ import {
   incomePreview,
   transferEstateFunds,
   upkeep,
-} from "./economy.js?v=0.7.0";
+} from "./economy.js?v=0.8.0";
 import {
   recruit,
   hireMercenary,
   replenish,
   disband,
-} from "./recruitment.js?v=0.7.0";
+} from "./recruitment.js?v=0.8.0";
 import {
   assignCommander,
   detach,
   mergeArmies,
   cancelMarch,
   marchPlan,
-} from "./orders.js?v=0.7.0";
-import { nextTurn, move, findEngagement } from "./campaign.js?v=0.7.0";
+} from "./orders.js?v=0.8.0";
+import { nextTurn, move, findEngagement } from "./campaign.js?v=0.8.0";
 import {
   stepBattle,
   finishBattle,
   applyBattle,
   STEP,
-} from "./battle.js?v=0.7.0";
+} from "./battle.js?v=0.8.0";
 import {
   save,
   load,
@@ -116,26 +116,26 @@ import {
   backupBeforeNewCampaign,
   readCampaignBackup,
   readUpgradeBackup,
-} from "./save.js?v=0.7.0";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
-import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.7.0";
-import { mapView, battleView } from "./presentation.js?v=0.7.0";
+} from "./save.js?v=0.8.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.8.0";
+import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.8.0";
+import { mapView, battleView } from "./presentation.js?v=0.8.0";
 import {
   assets,
   initializeAssets,
   paintUIAssets,
-} from "./resources.js?v=0.7.0";
-import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.7.0";
-import { canManage } from "./world.js?v=0.7.0";
-import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.7.0";
-import { territoryForces, musterForm } from "./military-ui.js?v=0.7.0";
+} from "./resources.js?v=0.8.0";
+import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.8.0";
+import { canManage } from "./world.js?v=0.8.0";
+import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.8.0";
+import { territoryForces, musterForm } from "./military-ui.js?v=0.8.0";
 import {
   promoteSettlement,
   investSettlement,
   DEVELOPMENT,
   SETTLEMENT_TYPES,
   OFFICE_TYPES,
-} from "./settlements.js?v=0.7.0";
+} from "./settlements.js?v=0.8.0";
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),

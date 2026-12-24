@@ -1,4 +1,4 @@
-import { campaignCommanderProfile } from "./people-rules.js?v=0.7.0";
+import { campaignCommanderProfile } from "./people-rules.js?v=0.8.0";
 // Phase 1: a read-only adapter for the v0.6 campaign. Never start a second world,
 // change a save or use synthetic people-lab IDs as real campaign owners.
 import { TRAIT_BY_ID, CATEGORIES, normalizeTraits } from "./people/traits.mjs";

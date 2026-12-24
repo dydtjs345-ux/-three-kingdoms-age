@@ -1,4 +1,4 @@
-import { assets } from "../resources.js?v=0.7.0";
+import { assets } from "../resources.js?v=0.8.0";
 export const defenseTier = (level, site) =>
   level >= 4 ? "high" : level >= 2 || site === "mountainFort" || site === "fortress" ? "stone" : "palisade";
 export function externalDefenseId(faction, site) {

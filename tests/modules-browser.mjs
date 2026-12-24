@@ -16,7 +16,7 @@ async function confirm(p) {
 }
 async function month(p) {
   await p.evaluate(async () => {
-    const { nextTurn } = await import("./src/campaign.js?v=0.7.0");
+    const { nextTurn } = await import("./src/campaign.js?v=0.8.0");
     const r = nextTurn(window.__game.world, { autoPlayer: true });
     if (!r.ok) throw Error(r.error);
     window.__game.select("gungnae");
@@ -143,7 +143,7 @@ try {
     await p.locator("[data-private-cheat]").click();
     await confirm(p);
     await p.evaluate(async () => {
-      const { saveCampaign } = await import("./src/save.js?v=0.7.0");
+      const { saveCampaign } = await import("./src/save.js?v=0.8.0");
       await saveCampaign(window.__game.world);
     });
     await p.reload();
@@ -167,10 +167,10 @@ try {
     // The actual existing reserves are explicitly mustered. No demo army constructor is used.
     const setup = await p.evaluate(async () => {
       const { createCampaign } = await import(
-          "./src/campaign-factory.js?v=0.7.0"
+          "./src/campaign-factory.js?v=0.8.0"
         ),
-        { muster } = await import("./src/forces.js?v=0.7.0"),
-        { createBattle } = await import("./src/battle.js?v=0.7.0"),
+        { muster } = await import("./src/forces.js?v=0.8.0"),
+        { createBattle } = await import("./src/battle.js?v=0.8.0"),
         { tacticalSimulation } = await import("./src/tactical-engine.js");
       const w = createCampaign("r0", 400, {
           population: 3000,
@@ -210,7 +210,7 @@ try {
       () => window.__game.tacticalStatus.audio.state === "running",
     );
     await p.evaluate(async () => {
-      const { finishBattle } = await import("./src/battle.js?v=0.7.0");
+      const { finishBattle } = await import("./src/battle.js?v=0.8.0");
       finishBattle(window.__game.world.pendingBattle);
     });
     await p.waitForSelector("[data-action=continueBattleMonth]");
@@ -227,7 +227,7 @@ try {
       2,
     );
     await p.evaluate(async () => {
-      const { saveCampaign } = await import("./src/save.js?v=0.7.0");
+      const { saveCampaign } = await import("./src/save.js?v=0.8.0");
       await saveCampaign(window.__game.world);
     });
     await p.reload();
@@ -280,7 +280,7 @@ try {
   await p.locator("[data-enable-modules]").click();
   await confirm(p);
   const backup = await p.evaluate(async () => {
-    const { readIntegratedBackup } = await import("./src/save.js?v=0.7.0");
+    const { readIntegratedBackup } = await import("./src/save.js?v=0.8.0");
     return readIntegratedBackup("before-modules");
   });
   assert.equal(

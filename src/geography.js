@@ -1,4 +1,4 @@
-import { COAST, ISLAND_COASTS } from "./map-data.js?v=0.7.0";
+import { COAST, ISLAND_COASTS } from "./map-data.js?v=0.8.0";
 // Approximate settlement locations; political territories remain alternate-history gameplay.
 export const MAP_W = 5808,
   MAP_H = 4550;

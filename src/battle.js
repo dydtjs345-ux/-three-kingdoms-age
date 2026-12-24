@@ -1,23 +1,23 @@
 import {
   campaignCommanderProfile,
   effectiveStat,
-} from "./people-rules.js?v=0.7.0";
-import { syncTerritory } from "./territory.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
-import { UNITS, faction } from "./data.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
+import { syncTerritory } from "./territory.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
+import { UNITS, faction } from "./data.js?v=0.8.0";
 import {
   random,
   commander,
   relation,
   stars,
   atWar,
-} from "./characters.js?v=0.7.0";
-import { settlement, army, ownerFaction, strength } from "./world.js?v=0.7.0";
+} from "./characters.js?v=0.8.0";
+import { settlement, army, ownerFaction, strength } from "./world.js?v=0.8.0";
 import {
   initializeTacticalBattle,
   stepTacticalBattle,
   tacticalWaiting,
-} from "./tactical-engine.js";
+} from "./tactical-engine.js?v=0.8.0";
 export const STEP = 0.1,
   MAX_BATTLE_TIME = 150;
 export function createBattle(w, attackers, defenders, location) {

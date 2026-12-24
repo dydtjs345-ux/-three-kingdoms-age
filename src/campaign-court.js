@@ -1,4 +1,4 @@
-import { FACTIONS } from "./data.js?v=0.7.0";
+import { FACTIONS } from "./data.js?v=0.8.0";
 import {
   courtLifeView,
   courtLifeCommand,
@@ -6,27 +6,27 @@ import {
 } from "./court-life.js?v=0.8.0";
 import { portraitFor } from "./portraits.js?v=0.8.0";
 import { autonomyView, initializeAutonomy } from "./autonomy.js?v=0.8.0";
-import { governmentView } from "./governance-view.js?v=0.7.0";
+import { governmentView } from "./governance-view.js?v=0.8.0";
 import {
   initializeGovernance,
   GOV_OFFICES,
-} from "./governance-state.js?v=0.7.0";
-import { governanceCommand } from "./governance-commands.js?v=0.7.0";
-import { effectiveSkills, TRAIT_BY_ID } from "./people-rules.js?v=0.7.0";
-import { opinion } from "./people-life.js?v=0.7.0";
-import { canManage } from "./world.js?v=0.7.0";
+} from "./governance-state.js?v=0.8.0";
+import { governanceCommand } from "./governance-commands.js?v=0.8.0";
+import { effectiveSkills, TRAIT_BY_ID } from "./people-rules.js?v=0.8.0";
+import { opinion } from "./people-life.js?v=0.8.0";
+import { canManage } from "./world.js?v=0.8.0";
 import {
   canAppointAdministrator,
   appointAdministrator,
   sovereign,
-} from "./hierarchy.js?v=0.7.0";
-import { transferEstateFunds } from "./economy.js?v=0.7.0";
-import { dispatchCampaignCommand } from "./people-politics.js?v=0.7.0";
+} from "./hierarchy.js?v=0.8.0";
+import { transferEstateFunds } from "./economy.js?v=0.8.0";
+import { dispatchCampaignCommand } from "./people-politics.js?v=0.8.0";
 import {
   visibleEncounter,
   visibleJournal,
-} from "./campaign-encounters.js?v=0.7.0";
-import { estateSnapshot } from "./integration.js?v=0.7.0";
+} from "./campaign-encounters.js?v=0.8.0";
+import { estateSnapshot } from "./integration.js?v=0.8.0";
 
 export const COURT_INTERFACE_VERSION = 1;
 const fail = (error) => ({ ok: false, error });

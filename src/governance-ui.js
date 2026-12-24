@@ -1,4 +1,4 @@
-import { esc } from "./people-ui.js?v=0.7.0";
+import { esc } from "./people-ui.js?v=0.8.0";
 const fmt = (n) =>
   Number.isFinite(n) ? Math.round(n).toLocaleString("ko-KR") : "—";
 const btn = (text, attrs = "") =>

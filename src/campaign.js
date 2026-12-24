@@ -1,21 +1,21 @@
-import { peopleTurn } from "./people-runtime.js?v=0.7.0";
+import { peopleTurn } from "./people-runtime.js?v=0.8.0";
 import { courtLifeMonth } from "./court-life.js?v=0.8.0";
-import { consumeGovernmentGrain } from "./governance-economy.js?v=0.7.0";
-import { pendingGovernment } from "./governance-politics.js?v=0.7.0";
+import { consumeGovernmentGrain } from "./governance-economy.js?v=0.8.0";
+import { pendingGovernment } from "./governance-politics.js?v=0.8.0";
 import {
   afterGovernmentMonth,
   automaticGovernmentChoices,
-} from "./governance-commands.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
-import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.7.0";
-import { syncTerritory } from "./territory.js?v=0.7.0";
+} from "./governance-commands.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
+import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.8.0";
+import { syncTerritory } from "./territory.js?v=0.8.0";
 import {
   commander,
   atWar,
   relation,
   succession,
   allied,
-} from "./characters.js?v=0.7.0";
+} from "./characters.js?v=0.8.0";
 import {
   army,
   settlement,
@@ -24,20 +24,20 @@ import {
   sameRealm,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.7.0";
-import { economyTurn, build, fail } from "./economy.js?v=0.7.0";
-import { recruitmentTurn } from "./recruitment.js?v=0.7.0";
-import { marchPlan } from "./orders.js?v=0.7.0";
-import { createBattle } from "./battle.js?v=0.7.0";
+} from "./world.js?v=0.8.0";
+import { economyTurn, build, fail } from "./economy.js?v=0.8.0";
+import { recruitmentTurn } from "./recruitment.js?v=0.8.0";
+import { marchPlan } from "./orders.js?v=0.8.0";
+import { createBattle } from "./battle.js?v=0.8.0";
 import {
   tacticalWaiting,
   applyInterimTacticalLosses,
   continueTacticalBattle,
   reconcileTacticalTroops,
-} from "./tactical-engine.js";
-import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.7.0";
-import { settlementsTurn } from "./settlements.js?v=0.7.0";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
+} from "./tactical-engine.js?v=0.8.0";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.8.0";
+import { settlementsTurn } from "./settlements.js?v=0.8.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.8.0";
 export function move(w, owner, armyId, to) {
   if (w.pendingBattle?.sides.some((s) => s.armyIds.includes(armyId)))
     return fail("교전 중인 군단은 전투 종료 전에 이동할 수 없습니다.");

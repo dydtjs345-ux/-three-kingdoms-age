@@ -1,6 +1,6 @@
-import { tacticalSimulation } from "./tactical-engine.js";
-import "./tactical-v20/renderer.js";
-import "./tactical-v20/battle-sound.js";
+import { tacticalSimulation } from "./tactical-engine.js?v=0.8.0";
+import "./tactical-v20/renderer.js?v=0.8.0";
+import "./tactical-v20/battle-sound.js?v=0.8.0";
 const root = "./assets/tactical-v20/";
 const json = async (name) => {
   const r = await fetch(root + name);

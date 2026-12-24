@@ -4,15 +4,15 @@ import {
   peopleRandom,
   ageAt,
   clamp,
-} from "./people-state.js?v=0.7.0";
-import { transferGovernmentAuthority } from "./governance-state.js?v=0.7.0";
+} from "./people-state.js?v=0.8.0";
+import { transferGovernmentAuthority } from "./governance-state.js?v=0.8.0";
 import {
   TRAITS,
   TRAIT_BY_ID,
   normalizeTraits,
   traitModifiers,
   effectiveSkills,
-} from "./people-rules.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
 import { inheritTraits } from "./people/traits.mjs";
 const fail = (error) => ({ ok: false, error });
 export const legalKin = (w, a, b) => {

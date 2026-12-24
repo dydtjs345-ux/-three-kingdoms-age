@@ -1,4 +1,4 @@
-import { effectiveStat } from "./people-rules.js?v=0.7.0";
+import { effectiveStat } from "./people-rules.js?v=0.8.0";
 import {
   beginGovernmentMonth,
   governmentProductionFactor,
@@ -6,24 +6,24 @@ import {
   consumeGovernmentGrain,
   finishGovernmentMonth,
   storeGovernmentGrain,
-} from "./governance-economy.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
-import { estateResources, buildSite } from "./territory.js?v=0.7.0";
-import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.7.0";
-import { commander, atWar } from "./characters.js?v=0.7.0";
+} from "./governance-economy.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
+import { estateResources, buildSite } from "./territory.js?v=0.8.0";
+import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.8.0";
+import { commander, atWar } from "./characters.js?v=0.8.0";
 import {
   armyAt,
   availablePopulation,
   ownerFaction,
   canManage,
-} from "./world.js?v=0.7.0";
-import { militaryUpkeep } from "./forces.js?v=0.7.0";
+} from "./world.js?v=0.8.0";
+import { militaryUpkeep } from "./forces.js?v=0.8.0";
 import {
   slotCapacity,
   estateBuildings,
   buildingAt,
   putBuilding,
-} from "./settlements.js?v=0.7.0";
+} from "./settlements.js?v=0.8.0";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
   w.settlements.some(

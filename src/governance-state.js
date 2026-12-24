@@ -1,4 +1,4 @@
-import { person } from "./people-state.js?v=0.7.0";
+import { person } from "./people-state.js?v=0.8.0";
 // Additive schema6 state. These are real public accounts, never copies of private
 // character money or of settlement stocks. Upgrading does not move any balance.
 export const GOV_OFFICES = [

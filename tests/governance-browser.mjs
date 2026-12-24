@@ -46,7 +46,7 @@ try {
     await p.locator("#courtConfirmSubmit").click();
     await p.waitForFunction(() => !!window.__game.world.governance);
     const upgraded = await p.evaluate(async () => {
-      const { readIntegratedBackup } = await import("./src/save.js?v=0.7.0");
+      const { readIntegratedBackup } = await import("./src/save.js?v=0.8.0");
       const raw = await readIntegratedBackup("before-governance"),
         w = window.__game.world;
       return {
@@ -113,7 +113,7 @@ try {
     await p.locator("#turnBtn").click();
     await p.evaluate(async () => {
       const { resolveEncounter, visibleEncounter } = await import(
-        "./src/campaign-encounters.js?v=0.7.0"
+        "./src/campaign-encounters.js?v=0.8.0"
       );
       const w = window.__game.world;
       let n = 0;
@@ -126,10 +126,10 @@ try {
     });
     const first = await p.evaluate(async () => {
       const { validateGovernmentLedger } = await import(
-        "./src/governance-economy.js?v=0.7.0"
+        "./src/governance-economy.js?v=0.8.0"
       );
       const { validateGovernmentState } = await import(
-        "./src/governance-view.js?v=0.7.0"
+        "./src/governance-view.js?v=0.8.0"
       );
       const w = window.__game.world;
       validateGovernmentLedger(w);
@@ -149,7 +149,7 @@ try {
     assert.equal(first.task, "develop-land");
     assert.equal(first.armies, 0);
     await p.evaluate(async () => {
-      const { saveCampaign } = await import("./src/save.js?v=0.7.0");
+      const { saveCampaign } = await import("./src/save.js?v=0.8.0");
       await saveCampaign(window.__game.world);
     });
     await p.reload();
@@ -161,14 +161,14 @@ try {
     );
     const pending = await p.evaluate(async () => {
       const { governanceCommand } = await import(
-          "./src/governance-commands.js?v=0.7.0"
+          "./src/governance-commands.js?v=0.8.0"
         ),
         { pendingGovernment } = await import(
-          "./src/governance-politics.js?v=0.7.0"
+          "./src/governance-politics.js?v=0.8.0"
         ),
-        { nextTurn } = await import("./src/campaign.js?v=0.7.0"),
+        { nextTurn } = await import("./src/campaign.js?v=0.8.0"),
         { resolveEncounter, visibleEncounter } = await import(
-          "./src/campaign-encounters.js?v=0.7.0"
+          "./src/campaign-encounters.js?v=0.8.0"
         );
       const w = window.__game.world;
       for (const s of w.settlements.filter((s) => s.owner === w.player)) {
@@ -215,7 +215,7 @@ try {
       pending.turn,
     );
     await p.evaluate(async () => {
-      const { saveCampaign } = await import("./src/save.js?v=0.7.0");
+      const { saveCampaign } = await import("./src/save.js?v=0.8.0");
       await saveCampaign(window.__game.world);
     });
     await p.reload();
@@ -231,7 +231,7 @@ try {
       .click();
     const replay = await p.evaluate(async (d) => {
       const { governanceCommand } = await import(
-        "./src/governance-commands.js?v=0.7.0"
+        "./src/governance-commands.js?v=0.8.0"
       );
       const w = window.__game.world,
         before = JSON.stringify(w);
@@ -300,10 +300,10 @@ try {
     await p.locator('[data-action=start][data-faction="0"]').click();
     century = await p.evaluate(async (raw) => {
       const { deserializeCampaign, saveCampaign, loadCampaign } = await import(
-          "./src/save.js?v=0.7.0"
+          "./src/save.js?v=0.8.0"
         ),
         { validateGovernmentState } = await import(
-          "./src/governance-view.js?v=0.7.0"
+          "./src/governance-view.js?v=0.8.0"
         );
       const w = deserializeCampaign(raw);
       await saveCampaign(w);

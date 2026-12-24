@@ -3,14 +3,14 @@ import {
   person,
   peopleRandom,
   clamp,
-} from "./people-state.js?v=0.7.0";
+} from "./people-state.js?v=0.8.0";
 import {
   personModel,
   decideAction,
   traitModifiers,
   TRAIT_BY_ID,
   normalizeTraits,
-} from "./people-rules.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
 import {
   lifecycleTurn,
   continueAsHeir,
@@ -18,16 +18,16 @@ import {
   opinion,
   changeOpinion,
   appointGuardian,
-} from "./people-life.js?v=0.7.0";
+} from "./people-life.js?v=0.8.0";
 import {
   politicalTurn,
   dispatchCampaignCommand,
-} from "./people-politics.js?v=0.7.0";
+} from "./people-politics.js?v=0.8.0";
 import {
   encounterTurn,
   pickCounterpart,
-} from "./campaign-encounters.js?v=0.7.0";
-import { investSettlement, canManage } from "./settlements.js?v=0.7.0";
+} from "./campaign-encounters.js?v=0.8.0";
+import { investSettlement, canManage } from "./settlements.js?v=0.8.0";
 import { autonomyTurn } from "./autonomy.js?v=0.8.0";
 export function peopleTurn(w, { autoPlayer = false } = {}) {
   if (!w.people) return;

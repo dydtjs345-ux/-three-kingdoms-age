@@ -125,7 +125,7 @@ try {
     assert.equal((await money()).administrator, "g0");
     assert.equal((await money()).owner, before.owner);
     await p.evaluate(async () => {
-      const { saveCampaign } = await import("./src/save.js?v=0.7.0");
+      const { saveCampaign } = await import("./src/save.js?v=0.8.0");
       await saveCampaign(window.__game.world);
     });
     await p.reload();
@@ -222,7 +222,7 @@ try {
     const raw = await readFile("artifacts/v08-century-400-save.json", "utf8");
     centurySave = await p.evaluate(async (raw) => {
       const { deserializeCampaign, saveCampaign, loadCampaign } = await import(
-        "./src/save.js?v=0.7.0"
+        "./src/save.js?v=0.8.0"
       );
       const w = deserializeCampaign(raw);
       await saveCampaign(w);

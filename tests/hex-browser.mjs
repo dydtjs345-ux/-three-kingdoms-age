@@ -249,7 +249,7 @@ try {
   await p.locator("[data-action=confirmMuster]").click();
   const corps = await p.evaluate(() => window.__game.world.armies[0].id),
     dest = await p.evaluate(async () => {
-      const { hexRoute } = await import("./src/hex-movement.js?v=0.7.0");
+      const { hexRoute } = await import("./src/hex-movement.js?v=0.8.0");
       const w = window.__game.world,
         a = w.armies[0];
       return w.tiles.find(

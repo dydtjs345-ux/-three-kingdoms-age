@@ -1,5 +1,5 @@
-import { effectiveStat } from "./people-rules.js?v=0.7.0";
-import { estateResources } from "./territory.js?v=0.7.0";
+import { effectiveStat } from "./people-rules.js?v=0.8.0";
+import { estateResources } from "./territory.js?v=0.8.0";
 import {
   GOV_OFFICES,
   GOV_BUILDINGS,
@@ -11,17 +11,17 @@ import {
   publicGrain,
   rounded as N,
   clamp,
-} from "./governance-state.js?v=0.7.0";
+} from "./governance-state.js?v=0.8.0";
 import {
   governmentEffect,
   governmentOfficer,
-} from "./governance-economy.js?v=0.7.0";
+} from "./governance-economy.js?v=0.8.0";
 import {
   applyGovernmentChoice,
   governmentChoices,
   governmentPoliticalMonth,
   pendingGovernment,
-} from "./governance-politics.js?v=0.7.0";
+} from "./governance-politics.js?v=0.8.0";
 
 const fail = (error) => ({ ok: false, error });
 const signature = (c) =>

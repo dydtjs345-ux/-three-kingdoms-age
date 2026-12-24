@@ -1,6 +1,6 @@
-import { person } from "./people-state.js?v=0.7.0";
-import { customizeCampaignPerson } from "./people-runtime.js?v=0.7.0";
-import { syncTerritory } from "./territory.js?v=0.7.0";
+import { person } from "./people-state.js?v=0.8.0";
+import { customizeCampaignPerson } from "./people-runtime.js?v=0.8.0";
+import { syncTerritory } from "./territory.js?v=0.8.0";
 import { PORTRAIT_BANK, initializePortrait } from "./portraits.js?v=0.8.0";
 
 export function campaignStartOptions(w) {

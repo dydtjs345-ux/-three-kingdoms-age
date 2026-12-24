@@ -1,7 +1,7 @@
 import { courtSnapshot, executeCourtIntent } from "./campaign-court.js?v=0.8.0";
-import { esc } from "./people-ui.js?v=0.7.0";
-import { RESOURCE_NAMES } from "./data.js?v=0.7.0";
-import { governmentPanel } from "./governance-ui.js?v=0.7.0";
+import { esc } from "./people-ui.js?v=0.8.0";
+import { RESOURCE_NAMES } from "./data.js?v=0.8.0";
+import { governmentPanel } from "./governance-ui.js?v=0.8.0";
 import {
   privateCourtPanel,
   privateCourtForm,

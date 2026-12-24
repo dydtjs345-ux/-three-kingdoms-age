@@ -1,11 +1,11 @@
-import { opinion } from "./people-life.js?v=0.7.0";
+import { opinion } from "./people-life.js?v=0.8.0";
 import {
   govPerson,
   govRecord,
   publicGrain,
   rounded as N,
   clamp,
-} from "./governance-state.js?v=0.7.0";
+} from "./governance-state.js?v=0.8.0";
 const fail = (error) => ({ ok: false, error });
 const current = (court) =>
   court.politics.disputes.find((d) => d.id === court.politics.active);

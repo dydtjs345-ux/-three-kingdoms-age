@@ -1,4 +1,4 @@
-import { effectiveStat } from "./people-rules.js?v=0.7.0";
+import { effectiveStat } from "./people-rules.js?v=0.8.0";
 import {
   GOV_OFFICES,
   ensureCourt,
@@ -10,7 +10,7 @@ import {
   publicGrain,
   rounded as N,
   clamp,
-} from "./governance-state.js?v=0.7.0";
+} from "./governance-state.js?v=0.8.0";
 
 export function governmentOfficer(w, actor, office) {
   const c = w.governance?.courts[actor],

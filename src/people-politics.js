@@ -1,5 +1,5 @@
-import { manuscriptById } from "./manuscripts.js?v=0.7.0";
-import { person, alive, peopleRandom, clamp } from "./people-state.js?v=0.7.0";
+import { manuscriptById } from "./manuscripts.js?v=0.8.0";
+import { person, alive, peopleRandom, clamp } from "./people-state.js?v=0.8.0";
 import {
   opinion,
   legalKin,
@@ -9,16 +9,16 @@ import {
   appointGuardian,
   conceive,
   deathCharacter,
-} from "./people-life.js?v=0.7.0";
-import { effectiveSkills } from "./people-rules.js?v=0.7.0";
-import { canManage } from "./settlements.js?v=0.7.0";
+} from "./people-life.js?v=0.8.0";
+import { effectiveSkills } from "./people-rules.js?v=0.8.0";
+import { canManage } from "./settlements.js?v=0.8.0";
 import {
   canGovernNation,
   appointAdministrator,
   transferCrown,
   sovereign,
-} from "./hierarchy.js?v=0.7.0";
-import { diplomacy } from "./characters.js?v=0.7.0";
+} from "./hierarchy.js?v=0.8.0";
+import { diplomacy } from "./characters.js?v=0.8.0";
 const fail = (error) => ({ ok: false, error }),
   ok = (extra) => ({ ok: true, ...extra });
 export const CAMPAIGN_COMMANDS = new Set(

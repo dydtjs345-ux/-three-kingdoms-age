@@ -1,5 +1,5 @@
-import { esc } from "./people-ui.js?v=0.7.0";
-import { TRAITS } from "./people-rules.js?v=0.7.0";
+import { esc } from "./people-ui.js?v=0.8.0";
+import { TRAITS } from "./people-rules.js?v=0.8.0";
 const btn = (text, data) => `<button type="button" ${data}>${text}</button>`;
 export function privateCourtPanel(v) {
   if (!v) return "";

@@ -1,7 +1,7 @@
-import { createWorld } from "./world.js?v=0.7.0";
-import { initializePeople, person } from "./people-state.js?v=0.7.0";
-import { customizeCampaignPerson } from "./people-runtime.js?v=0.7.0";
-import { initializeGovernance } from "./governance-state.js?v=0.7.0";
+import { createWorld } from "./world.js?v=0.8.0";
+import { initializePeople, person } from "./people-state.js?v=0.8.0";
+import { customizeCampaignPerson } from "./people-runtime.js?v=0.8.0";
+import { initializeGovernance } from "./governance-state.js?v=0.8.0";
 import { initializeAutonomy } from "./autonomy.js?v=0.8.0";
 import { initializeCourtLife } from "./court-life.js?v=0.8.0";
 import { startAtCampaignSeat } from "./campaign-start.js?v=0.8.0";

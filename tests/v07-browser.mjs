@@ -50,7 +50,7 @@ try {
     });
     // Save the unresolved choice, reload, and confirm the same campaign decision is shown.
     await p.evaluate(async () => {
-      const { saveCampaign } = await import("./src/save.js?v=0.7.0");
+      const { saveCampaign } = await import("./src/save.js?v=0.8.0");
       await saveCampaign(window.__game.world);
     });
     await p.reload();
@@ -69,7 +69,7 @@ try {
       await p.locator("[data-action=close]").click();
     const duplicate = await p.evaluate(async ({ id }) => {
       const { resolveEncounter } = await import(
-        "./src/campaign-encounters.js?v=0.7.0"
+        "./src/campaign-encounters.js?v=0.8.0"
       );
       return resolveEncounter(window.__game.world, id, "@decline").ok;
     }, pending);
@@ -81,7 +81,7 @@ try {
     });
     // Real succession pauses the same authoritative world and returns via the selected heir.
     const heir = await p.evaluate(async () => {
-      const { deathCharacter } = await import("./src/people-life.js?v=0.7.0");
+      const { deathCharacter } = await import("./src/people-life.js?v=0.8.0");
       const w = window.__game.world;
       const r = deathCharacter(w, w.player, "검증");
       window.__game.setPanel("court");
@@ -100,7 +100,7 @@ try {
     ).toString();
     await p.evaluate(async (raw) => {
       const { deserializeCampaign, saveCampaign, loadCampaign } = await import(
-        "./src/save.js?v=0.7.0"
+        "./src/save.js?v=0.8.0"
       );
       localStorage.setItem("age-of-dynasties-v1", raw);
       const w = deserializeCampaign(raw);
@@ -177,7 +177,7 @@ try {
     const raw = await readFile("artifacts/v07-century-400-save.json", "utf8");
     const large = await p.evaluate(async (raw) => {
       const { deserializeCampaign, saveCampaign, loadCampaign } = await import(
-        "./src/save.js?v=0.7.0"
+        "./src/save.js?v=0.8.0"
       );
       const w = deserializeCampaign(raw);
       await saveCampaign(w);

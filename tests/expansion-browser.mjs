@@ -141,11 +141,11 @@ try {
     await p.reload();
     await p.locator("[data-action=continueCampaign]").click();
     await p.evaluate(async () => {
-      const { save } = await import("./src/save.js?v=0.7.0");
+      const { save } = await import("./src/save.js?v=0.8.0");
       await save(window.__game.world);
     });
     const migration = await p.evaluate(async () => {
-      const { readUpgradeBackup, load } = await import("./src/save.js?v=0.7.0");
+      const { readUpgradeBackup, load } = await import("./src/save.js?v=0.8.0");
       const backup = await readUpgradeBackup();
       return {
         backup: JSON.parse(backup).version,

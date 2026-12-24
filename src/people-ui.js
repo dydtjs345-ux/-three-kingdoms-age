@@ -4,9 +4,9 @@ import {
   personModel,
   effectiveSkills,
   campaignCommanderProfile,
-} from "./people-rules.js?v=0.7.0";
-import { person } from "./people-state.js?v=0.7.0";
-import { opinion, legalKin } from "./people-life.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
+import { person } from "./people-state.js?v=0.8.0";
+import { opinion, legalKin } from "./people-life.js?v=0.8.0";
 export const esc = (v) =>
   String(v ?? "").replace(
     /[&<>"']/g,
@@ -39,6 +39,7 @@ export function readCreator(document) {
     age: Number(document.getElementById("customAge").value),
     sex: document.getElementById("customSex").value,
     cheat: document.getElementById("customCheat").checked,
+    portraitId: document.getElementById("customPortrait")?.value || undefined,
     traits: [...document.querySelectorAll("[data-custom-trait]:checked")].map(
       (e) => e.dataset.customTrait,
     ),

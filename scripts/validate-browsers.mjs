@@ -2,6 +2,9 @@ import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 const engine = process.env.BROWSER || "chromium";
 const suites = [
+  "modules",
+  "governance",
+  "v08",
   "v07",
   "expansion",
   "peaceful-start",

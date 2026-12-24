@@ -27,6 +27,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: python3 scripts/verify-people-source.py
+      - run: python3 scripts/verify-ui-source.py
+      - run: python3 scripts/verify-governance-source.py --test
+      - run: python3 scripts/verify-module-packs.py --test
       - run: npm test
       - run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser integration tests
@@ -34,6 +37,9 @@ jobs:
           python3 -m http.server 3000 --bind 0.0.0.0 > /tmp/dynasties-http.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/ >/dev/null && break || sleep 1; done
           npm run test:v07
+          npm run test:v08
+          npm run test:governance
+          node tests/modules-browser.mjs
           npm run test:expansion
           npm run test:peace
           npm run test:browser
@@ -48,20 +54,24 @@ jobs:
         with:
           name: browser-evidence-${{ matrix.browser }}
           path: artifacts/
-# Hosting uses Settings > Pages > Deploy from a branch > main / (root).
-# GitHub Pages publishes the tracked static app independently of this test job.
+  # Hosting uses Settings > Pages > Deploy from a branch > main / (root).
+  # GitHub Pages publishes the tracked static app independently of this test job.
 
   century:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        economy: [legacy, governance, modules]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: node scripts/audit-v07-century.mjs
+      - run: COURT_UI=1 GOVERNANCE=${{ matrix.economy != 'legacy' && '1' || '0' }} MODULES=${{ matrix.economy == 'modules' && '1' || '0' }} node scripts/audit-v07-century.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: v07-century
-          path: artifacts/v07-century-*
+          name: century-${{ matrix.economy }}
+          path: artifacts/*century-*

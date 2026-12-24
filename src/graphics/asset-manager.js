@@ -2,8 +2,8 @@ import {
   validateManifest,
   animationFrame,
   LIMITS,
-} from "./asset-schema.js?v=0.7.0";
-import { slots, aliases } from "./catalog.js?v=0.7.0";
+} from "./asset-schema.js?v=0.8.0";
+import { slots, aliases } from "./catalog.js?v=0.8.0";
 // Read the PNG header before decoding: a tiny manifest frame cannot hide a huge bitmap.
 export async function browserImage(url, timeoutMs) {
   const controller = new AbortController();

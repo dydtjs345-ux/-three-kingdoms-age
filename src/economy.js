@@ -1,21 +1,29 @@
-import { effectiveStat } from "./people-rules.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
-import { estateResources, buildSite } from "./territory.js?v=0.7.0";
-import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.7.0";
-import { commander, atWar } from "./characters.js?v=0.7.0";
+import { effectiveStat } from "./people-rules.js?v=0.8.0";
+import {
+  beginGovernmentMonth,
+  governmentProductionFactor,
+  governmentEstateMonth,
+  consumeGovernmentGrain,
+  finishGovernmentMonth,
+  storeGovernmentGrain,
+} from "./governance-economy.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
+import { estateResources, buildSite } from "./territory.js?v=0.8.0";
+import { BUILDINGS, PRICE, UNITS, faction } from "./data.js?v=0.8.0";
+import { commander, atWar } from "./characters.js?v=0.8.0";
 import {
   armyAt,
   availablePopulation,
   ownerFaction,
   canManage,
-} from "./world.js?v=0.7.0";
-import { militaryUpkeep } from "./forces.js?v=0.7.0";
+} from "./world.js?v=0.8.0";
+import { militaryUpkeep } from "./forces.js?v=0.8.0";
 import {
   slotCapacity,
   estateBuildings,
   buildingAt,
   putBuilding,
-} from "./settlements.js?v=0.7.0";
+} from "./settlements.js?v=0.8.0";
 export const fail = (error) => ({ ok: false, error });
 export const directSource = (w, owner, r) =>
   w.settlements.some(
@@ -27,6 +35,8 @@ export function build(w, owner, id, slot, type, requestedTile = null) {
     b = BUILDINGS[type];
   if (!s || !canManage(w, owner, s) || !b)
     return fail("직할령에서만 건설할 수 있습니다.");
+  if (b.governmentOnly)
+    return fail("공공 곡창·농기구 공방은 내정 공역 화면에서 건설·증축합니다.");
   if (s.queue) return fail("이미 공사 중입니다.");
   if (
     !Number.isInteger(slot) ||
@@ -102,6 +112,7 @@ export function demolish(w, owner, id, slot) {
   )
     return fail("공사 중이거나 권한이 없습니다.");
   putBuilding(s, slot, null);
+  storeGovernmentGrain(s);
   return { ok: true };
 }
 export function fortify(w, owner, id) {
@@ -141,11 +152,15 @@ export function trade(w, owner, id, resource, amount) {
       : Math.floor(PRICE[resource] * amount * mult * metal * 0.75);
   if (
     (amount > 0 && c.treasury < money) ||
-    (amount < 0 && s.stock[resource] < -amount)
+    (amount < 0 &&
+      s.stock[resource] -
+        (resource === "grain" ? s.governance?.reserve || 0 : 0) <
+        -amount)
   )
     return fail("금 또는 재고 부족");
   c.treasury -= money;
-  s.stock[resource] += amount;
+  if (resource === "grain" && amount > 0) storeGovernmentGrain(s, amount);
+  else s.stock[resource] += amount;
   return { ok: true };
 }
 export function incomePreview(w, s) {
@@ -173,6 +188,10 @@ export function upkeep(w, owner) {
   return upkeepBreakdown(w, owner).total;
 }
 export function economyTurn(w) {
+  const engagedUnits = new Set(
+    w.pendingBattle?.tactical ? w.pendingBattle.units.map((u) => u.id) : [],
+  );
+  beginGovernmentMonth(w);
   const seasonal = [0.35, 0.4, 0.7, 1, 1.1, 1.2, 1.1, 1, 2.4, 2, 0.8, 0.4][
     w.month - 1
   ];
@@ -190,6 +209,7 @@ export function economyTurn(w) {
           s.population) *
           2,
     );
+    const inputs = {};
     const production = {
       grain: Math.floor(
         35 *
@@ -212,6 +232,7 @@ export function economyTurn(w) {
         const need = b.level * 5;
         if (s.stock[d.input] < need) continue;
         s.stock[d.input] -= need;
+        inputs[d.input] = (inputs[d.input] || 0) + need;
       }
       let amount = d.amount * b.level;
       if (w.worldEdition === "expanded-400-v1")
@@ -227,20 +248,27 @@ export function economyTurn(w) {
       if (b.type === "farm" && s.natural.includes("textile"))
         production.textile = (production.textile || 0) + 5 * b.level;
     }
-    for (const [r, n] of Object.entries(production)) s.stock[r] += n;
-    s.production = production;
-    const tax = incomePreview(w, s),
-      administrator = commander(w, s.administrator);
-    s.economy.tax = tax;
-    s.economy.food = production.grain || 0;
-    const localBudget =
-      w.worldEdition === "expanded-400-v1" ? Math.floor(tax * 0.1) : 0;
-    s.treasury = (s.treasury || 0) + localBudget;
-    if (administrator && administrator.id !== c.id) {
-      const salary = Math.floor(tax * 0.25);
-      administrator.treasury += salary;
-      c.treasury += tax - salary - localBudget;
-    } else c.treasury += tax - localBudget;
+    if (s.governance) {
+      const factor = governmentProductionFactor(w, s);
+      for (const r of Object.keys(production))
+        production[r] = Math.floor(production[r] * factor);
+      governmentEstateMonth(w, s, production, incomePreview(w, s), inputs);
+    } else {
+      for (const [r, n] of Object.entries(production)) s.stock[r] += n;
+      s.production = production;
+      const tax = incomePreview(w, s),
+        administrator = commander(w, s.administrator);
+      s.economy.tax = tax;
+      s.economy.food = production.grain || 0;
+      const localBudget =
+        w.worldEdition === "expanded-400-v1" ? Math.floor(tax * 0.1) : 0;
+      s.treasury = (s.treasury || 0) + localBudget;
+      if (administrator && administrator.id !== c.id) {
+        const salary = Math.floor(tax * 0.25);
+        administrator.treasury += salary;
+        c.treasury += tax - salary - localBudget;
+      } else c.treasury += tax - localBudget;
+    }
     if (s.queue && --s.queue.remaining <= 0) {
       const q = s.queue;
       if (q.kind === "fort") {
@@ -259,7 +287,20 @@ export function economyTurn(w) {
     s.manpower = Math.min(s.manpower, availablePopulation(w, s));
   }
   for (const c of w.characters.filter((c) => c.alive)) {
-    const pay = upkeep(w, c.id);
+    let pay = upkeep(w, c.id);
+    const publicAccount = w.governance?.courts[c.id];
+    if (publicAccount) {
+      const paid = Math.min(publicAccount.cash, pay);
+      publicAccount.cash -= paid;
+      pay -= paid;
+      w.governance.month.courts[c.id].legacyMaintenance =
+        (w.governance.month.courts[c.id].legacyMaintenance || 0) + paid;
+    }
+    if (publicAccount)
+      w.governance.month.courts[c.id].privateMaintenance = Math.min(
+        c.treasury,
+        pay,
+      );
     if (c.treasury < pay) {
       c.arrears++;
       c.treasury = 0;
@@ -267,7 +308,7 @@ export function economyTurn(w) {
       c.treasury -= pay;
       c.arrears = 0;
     }
-    if (c.liege && c.treasury > 200) {
+    if (!w.governance && c.liege && c.treasury > 200) {
       const tribute = Math.floor(c.treasury * 0.015);
       c.treasury -= tribute;
       commander(w, c.liege).treasury += tribute;
@@ -293,7 +334,7 @@ export function economyTurn(w) {
               h.owner === a.owner,
           );
     const short = !depot || depot.stock.grain < demand;
-    if (depot) depot.stock.grain = Math.max(0, depot.stock.grain - demand);
+    if (depot) consumeGovernmentGrain(depot, demand, true);
     for (const u of a.units) {
       if (short || c.arrears) {
         const dead = Math.min(u.strength, Math.ceil(u.strength * 0.025));
@@ -303,7 +344,9 @@ export function economyTurn(w) {
           home.population = Math.max(0, home.population - dead);
         }
       }
-      const recovery = Math.min(u.wounded, Math.ceil(8 * (f.recovery || 1)));
+      const recovery = engagedUnits.has(u.id)
+        ? 0
+        : Math.min(u.wounded, Math.ceil(8 * (f.recovery || 1)));
       u.wounded -= recovery;
       u.strength += recovery;
     }
@@ -315,7 +358,7 @@ export function economyTurn(w) {
         const c = commander(w, u.owner),
           demand = Math.ceil((u.strength + u.wounded) * 0.025),
           short = s.stock.grain < demand;
-        s.stock.grain = Math.max(0, s.stock.grain - demand);
+        consumeGovernmentGrain(s, demand, true);
         if (short || c?.arrears >= 2) {
           const dead = Math.min(u.strength, Math.ceil(u.strength * 0.025));
           u.strength -= dead;
@@ -325,13 +368,14 @@ export function economyTurn(w) {
               settlementHome(w, u.home).population - dead,
             );
         }
-        const recovery = Math.min(u.wounded, 8);
+        const recovery = engagedUnits.has(u.id) ? 0 : Math.min(u.wounded, 8);
         u.wounded -= recovery;
         u.strength += recovery;
       }
       for (let i = list.length - 1; i >= 0; i--)
         if (list[i].strength + list[i].wounded <= 0) list.splice(i, 1);
     }
+  finishGovernmentMonth(w);
 }
 
 function settlementHome(w, id) {

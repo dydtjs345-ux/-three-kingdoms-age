@@ -1,6 +1,6 @@
-import { tile, nearestLand, MinHeap } from "./hex.js?v=0.7.0";
-import { faction, UNITS } from "./data.js?v=0.7.0";
-import { atWar, allied } from "./characters.js?v=0.7.0";
+import { tile, nearestLand, MinHeap } from "./hex.js?v=0.8.0";
+import { faction, UNITS } from "./data.js?v=0.8.0";
+import { atWar, allied } from "./characters.js?v=0.8.0";
 const character = (w, id) => w.characters.find((c) => c.id === id);
 const nation = (w, id) => character(w, id)?.faction;
 export const destinationTile = (w, id) =>

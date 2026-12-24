@@ -1,13 +1,13 @@
-import { initializePeople, validatePeople } from "./people-state.js?v=0.7.0";
-import { initializeHierarchy, validateHierarchy } from "./hierarchy.js?v=0.7.0";
-import { nearestLand, tile } from "./hex.js?v=0.7.0";
-import { migrateHexOrders } from "./hex-movement.js?v=0.7.0";
-import { initializeTerritory, validateTerritory } from "./territory.js?v=0.7.0";
-import { applyGeography } from "./geography.js?v=0.7.0";
-import { normalizeMarch, marchPosition } from "./movement.js?v=0.7.0";
-import { createWorld, allUnits } from "./world.js?v=0.7.0";
-import { foundationFields, slotCapacity } from "./settlements.js?v=0.7.0";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
+import { initializePeople, validatePeople } from "./people-state.js?v=0.8.0";
+import { initializeHierarchy, validateHierarchy } from "./hierarchy.js?v=0.8.0";
+import { nearestLand, tile } from "./hex.js?v=0.8.0";
+import { migrateHexOrders } from "./hex-movement.js?v=0.8.0";
+import { initializeTerritory, validateTerritory } from "./territory.js?v=0.8.0";
+import { applyGeography } from "./geography.js?v=0.8.0";
+import { normalizeMarch, marchPosition } from "./movement.js?v=0.8.0";
+import { createWorld, allUnits } from "./world.js?v=0.8.0";
+import { foundationFields, slotCapacity } from "./settlements.js?v=0.8.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.8.0";
 export const SAVE_KEY = "age-of-dynasties-v1";
 export const serialize = (w) => JSON.stringify(w);
 // Table encoding removes repeated tile keys in browser storage; exports stay plain JSON.
@@ -346,5 +346,18 @@ export async function backupCampaign() {
 export async function readIntegratedBackup(key = "before-new") {
   return globalThis.indexedDB
     ? campaignStore("readonly", (s) => s.get(key))
-    : null;
+    : ["before-governance", "before-modules"].includes(key)
+      ? localStorage.getItem(SAVE_KEY + "-" + key)
+      : null;
+}
+export const backupBeforeModules = (w) =>
+  backupBeforeGovernance(w, "before-modules");
+export async function backupBeforeGovernance(w, key = "before-governance") {
+  if (!["before-governance", "before-modules"].includes(key))
+    throw Error("잘못된 보호 백업 키");
+  await writeQueue;
+  const raw = serialize(w);
+  if (globalThis.indexedDB)
+    await campaignStore("readwrite", (s) => s.put(raw, key));
+  else localStorage.setItem(SAVE_KEY + "-" + key, raw);
 }

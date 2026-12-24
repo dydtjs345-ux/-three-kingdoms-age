@@ -109,8 +109,16 @@ export const FACTIONS = [
     development: 1.25,
   },
 ];
-FACTIONS.push({id:"wa",name:"왜 연합",color:"#8a8573",light:"#dfdac8",tradition:"wa",
-  ruler:"야마토 연합장",bonus:"서부 열도 여러 정치체 · 통합 통치는 가상 설정",trade:1.1});
+FACTIONS.push({
+  id: "wa",
+  name: "왜 연합",
+  color: "#8a8573",
+  light: "#dfdac8",
+  tradition: "wa",
+  ruler: "야마토 연합장",
+  bonus: "서부 열도 여러 정치체 · 통합 통치는 가상 설정",
+  trade: 1.1,
+});
 export const faction = (id) => FACTIONS.find((f) => f.id === id);
 const unit = (
   name,
@@ -297,6 +305,21 @@ BUILDINGS.irrigation = {
   upkeep: 5,
   produces: "grain",
   amount: 45,
+};
+BUILDINGS.granary = {
+  name: "공공 곡창",
+  cost: 320,
+  turns: 4,
+  upkeep: 4,
+  governmentOnly: true,
+};
+BUILDINGS.agriWorkshop = {
+  name: "철제 농기구 공방",
+  governmentOnly: true,
+  cost: 430,
+  turns: 5,
+  upkeep: 5,
+  direct: "iron",
 };
 export const SETTLEMENTS = [
   [

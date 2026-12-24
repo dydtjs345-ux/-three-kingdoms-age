@@ -1,7 +1,7 @@
-import { FACTIONS } from "./data.js?v=0.7.0";
-import { PROVINCE_COUNTS } from "./world-expansion.js?v=0.7.0";
-import { syncTerritory } from "./territory.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
+import { FACTIONS } from "./data.js?v=0.8.0";
+import { PROVINCE_COUNTS } from "./world-expansion.js?v=0.8.0";
+import { syncTerritory } from "./territory.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
 
 const person = (w, id) => w.characters.find((c) => c.id === id);
 function addOfficial(w, id, name, base, liege, type) {
@@ -286,7 +286,12 @@ export function validateHierarchy(w) {
 export function canAppointAdministrator(w, actor, estateId) {
   const s = w.settlements.find((s) => s.id === estateId),
     c = person(w, actor);
-  if (!s || !c?.alive || person(w, s.owner)?.faction !== c.faction)
+  if (
+    !s ||
+    s.governance?.politicalHold ||
+    !c?.alive ||
+    person(w, s.owner)?.faction !== c.faction
+  )
     return false;
   return (
     canGovernNation(w, actor, c.faction) ||
@@ -304,12 +309,13 @@ export function appointAdministrator(w, actor, estateId, targetId) {
   if (
     !canAppointAdministrator(w, actor, estateId) ||
     !target?.alive ||
+    target.age < 18 ||
     target.faction !== person(w, s.owner)?.faction
   )
     return {
       ok: false,
       error:
-        "국왕 또는 해당 지방 통치관만 같은 국가 인물을 관리자로 임명할 수 있습니다.",
+        "국왕 또는 해당 지방 통치관만 같은 국가의 생존 성인을 관리자로 임명할 수 있습니다.",
     };
   for (const o of w.offices)
     if (["castellan", "administrator"].includes(o.type))

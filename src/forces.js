@@ -2,9 +2,9 @@ import {
   atEstateCenter,
   hexRoute,
   destinationTile,
-} from "./hex-movement.js?v=0.7.0";
+} from "./hex-movement.js?v=0.8.0";
 // Real troop records move between containers; map armies exist only after muster.
-import { UNITS, faction } from "./data.js?v=0.7.0";
+import { UNITS, faction } from "./data.js?v=0.8.0";
 import {
   army,
   settlement,
@@ -12,8 +12,8 @@ import {
   ownerFaction,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.7.0";
-import { commander, atWar } from "./characters.js?v=0.7.0";
+} from "./world.js?v=0.8.0";
+import { commander, atWar } from "./characters.js?v=0.8.0";
 const fail = (error) => ({ ok: false, error });
 export const garrisonCapacity = (s) =>
   s.fort.level * 150 + (s.development.stage >= 2 ? 100 : 25);

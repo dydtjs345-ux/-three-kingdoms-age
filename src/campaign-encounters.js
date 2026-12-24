@@ -1,21 +1,25 @@
 import {
+  consumeGovernmentGrain,
+  storeGovernmentGrain,
+} from "./governance-economy.js?v=0.8.0";
+import {
   MANUSCRIPTS,
   manuscriptById,
   followIds,
-} from "./manuscripts.js?v=0.7.0";
+} from "./manuscripts.js?v=0.8.0";
 import { matches, kinship } from "./people/frozen-v4/legacy/engine.mjs";
-import { person, alive, peopleRandom, clamp } from "./people-state.js?v=0.7.0";
-import { opinion, changeOpinion } from "./people-life.js?v=0.7.0";
+import { person, alive, peopleRandom, clamp } from "./people-state.js?v=0.8.0";
+import { opinion, changeOpinion } from "./people-life.js?v=0.8.0";
 import {
   effectiveSkills,
   traitModifiers,
   roleOf,
-} from "./people-rules.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
 import {
   commandError,
   dispatchCampaignCommand,
-} from "./people-politics.js?v=0.7.0";
-import { availablePopulation } from "./world.js?v=0.7.0";
+} from "./people-politics.js?v=0.8.0";
+import { availablePopulation } from "./world.js?v=0.8.0";
 const fail = (error) => ({ ok: false, error }),
   pair = (a, b) => a + "|" + b,
   listed = (v, x) => (Array.isArray(v) ? v.includes(x) : v === x);
@@ -392,9 +396,10 @@ function applyLegacy(w, c, effects) {
           : who === "other"
             ? person(w, c.b.id)
             : c.estate;
-      if (key === "grain")
-        target.stock.grain = Math.max(0, target.stock.grain + n);
-      else if (key === "gold")
+      if (key === "grain") {
+        if (n < 0) consumeGovernmentGrain(target, -n);
+        else storeGovernmentGrain(target, n);
+      } else if (key === "gold")
         target.treasury = Math.max(0, target.treasury + n);
       else if (key === "stability")
         target.satisfaction = clamp(target.satisfaction + n);

@@ -4,17 +4,19 @@ function seeded(seed) {
     return seed / 4294967296;
   };
 }
-import { style as faction } from "./graphics/catalog.js?v=0.7.0";
-import { assets } from "./resources.js?v=0.7.0";
-import { palette, paintMaterial } from "./graphics/world-art.js?v=0.7.0";
+import { style as faction } from "./graphics/catalog.js?v=0.8.0";
+import { assets } from "./resources.js?v=0.8.0";
+import { palette, paintMaterial } from "./graphics/world-art.js?v=0.8.0";
 import {
   soldierSprite,
   soldierSpriteCount,
-} from "./graphics/unit-placeholders.js?v=0.7.0";
-export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.7.0";
-import { drawTree as tree } from "./atlas.js?v=0.7.0";
-export { createMapRenderer } from "./strategy-map.js?v=0.7.0";
+} from "./graphics/unit-placeholders.js?v=0.8.0";
+export { soldierSprite } from "./graphics/unit-placeholders.js?v=0.8.0";
+import { drawTree as tree } from "./atlas.js?v=0.8.0";
+export { createMapRenderer } from "./strategy-map.js?v=0.8.0";
+import { createTacticalRenderer } from "./tactical-renderer.js?v=0.8.0";
 export function createBattleRenderer(canvas) {
+  const tactical = createTacticalRenderer(canvas);
   const c = canvas.getContext("2d", { alpha: false });
   let width = 1,
     height = 1,
@@ -36,6 +38,7 @@ export function createBattleRenderer(canvas) {
   }).observe(canvas);
   let selected = null;
   function draw(b) {
+    if (tactical.draw(b)) return;
     if (width <= 0 || height <= 0 || canvas.width === 0 || canvas.height === 0)
       return;
     const drawKey = `${b.id}:${b.time}:${selected}:${width}:${height}:${assets.revision}`;
@@ -171,6 +174,8 @@ export function createBattleRenderer(canvas) {
   return {
     draw,
     inspect(b, x, y) {
+      if (b.tacticalBattle && tactical.status.ready)
+        return tactical.inspect(b, x, y);
       const u = [...b.units]
         .filter((u) => u.strength > 0)
         .sort(
@@ -184,7 +189,10 @@ export function createBattleRenderer(canvas) {
       }
     },
     get spriteCount() {
-      return soldierSpriteCount();
+      return tactical.status.ready
+        ? tactical.status.drawn
+        : soldierSpriteCount();
     },
+    tactical,
   };
 }

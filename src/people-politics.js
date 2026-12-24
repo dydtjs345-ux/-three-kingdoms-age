@@ -1,5 +1,5 @@
-import { manuscriptById } from "./manuscripts.js?v=0.7.0";
-import { person, alive, peopleRandom, clamp } from "./people-state.js?v=0.7.0";
+import { manuscriptById } from "./manuscripts.js?v=0.8.0";
+import { person, alive, peopleRandom, clamp } from "./people-state.js?v=0.8.0";
 import {
   opinion,
   legalKin,
@@ -9,16 +9,16 @@ import {
   appointGuardian,
   conceive,
   deathCharacter,
-} from "./people-life.js?v=0.7.0";
-import { effectiveSkills } from "./people-rules.js?v=0.7.0";
-import { canManage } from "./settlements.js?v=0.7.0";
+} from "./people-life.js?v=0.8.0";
+import { effectiveSkills } from "./people-rules.js?v=0.8.0";
+import { canManage } from "./settlements.js?v=0.8.0";
 import {
   canGovernNation,
   appointAdministrator,
   transferCrown,
   sovereign,
-} from "./hierarchy.js?v=0.7.0";
-import { diplomacy } from "./characters.js?v=0.7.0";
+} from "./hierarchy.js?v=0.8.0";
+import { diplomacy } from "./characters.js?v=0.8.0";
 const fail = (error) => ({ ok: false, error }),
   ok = (extra) => ({ ok: true, ...extra });
 export const CAMPAIGN_COMMANDS = new Set(
@@ -87,7 +87,13 @@ export function commandError(w, cmd) {
   if (t === "pay" && a.treasury < 8) return "개인 재산 8금 필요";
   if (t === "relief" && a.treasury < 9) return "개인 재산 9금 필요";
   if (t === "authorizeShelter" && a.treasury < 7) return "개인 재산 7금 필요";
-  if (t === "tax" && s.stock.grain < 8) return "현지 곡물 8 필요";
+  if (t === "tax" && s.stock.grain - (s.governance?.reserve || 0) < 8)
+    return "현지 공공 곡물 8 필요";
+  if (
+    ["transferEstate", "appointOffice"].includes(t) &&
+    s?.governance?.politicalHold
+  )
+    return "통제권 분쟁을 먼저 해결해야 합니다.";
   if (
     t === "offerAlliance" &&
     (!canGovernNation(w, a.id, a.faction) ||

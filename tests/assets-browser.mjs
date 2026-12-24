@@ -52,18 +52,18 @@ try {
   await page.locator("[data-nav=estate]").click();
   assert.ok(await page.locator('[data-asset="building.farm"] canvas').count());
   const result = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.7.0"),
+    const { assets } = await import("./src/resources.js?v=0.8.0"),
       { AssetManager, browserImage } = await import(
-        "./src/graphics/asset-manager.js?v=0.7.0"
+        "./src/graphics/asset-manager.js?v=0.8.0"
       ),
-      { createBattleRenderer } = await import("./src/render.js?v=0.7.0"),
-      { battleView, mapView } = await import("./src/presentation.js?v=0.7.0"),
-      { createBattle, stepBattle } = await import("./src/battle.js?v=0.7.0");
+      { createBattleRenderer } = await import("./src/render.js?v=0.8.0"),
+      { battleView, mapView } = await import("./src/presentation.js?v=0.8.0"),
+      { createBattle, stepBattle } = await import("./src/battle.js?v=0.8.0");
     const assert = (condition, message) => {
       if (!condition) throw Error(message);
     };
     const { createWorld } = await import(
-      "./tests/helpers/legacy-world.js?v=0.7.0"
+      "./tests/helpers/legacy-world.js?v=0.8.0"
     );
     const w = createWorld(),
       b = createBattle(
@@ -190,7 +190,7 @@ try {
   // Replacing terrain rebuilds the cached map, without a new turn or state mutation.
   await page.locator("#panelClose").click();
   const changed = await page.evaluate(async () => {
-    const { assets } = await import("./src/resources.js?v=0.7.0");
+    const { assets } = await import("./src/resources.js?v=0.8.0");
     const before = JSON.stringify(window.__game.world),
       old = document.querySelector("#map").toDataURL();
     assets.configure({

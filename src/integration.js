@@ -1,4 +1,4 @@
-import { campaignCommanderProfile } from "./people-rules.js?v=0.7.0";
+import { campaignCommanderProfile } from "./people-rules.js?v=0.8.0";
 // Versioned, JSON-only boundary for traits, encounters and tactical engines.
 // IDs are persistent strings. Callers must never infer identity from array order.
 export const INTERFACE_VERSION = 1;

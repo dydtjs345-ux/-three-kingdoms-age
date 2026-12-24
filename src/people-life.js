@@ -4,14 +4,15 @@ import {
   peopleRandom,
   ageAt,
   clamp,
-} from "./people-state.js?v=0.7.0";
+} from "./people-state.js?v=0.8.0";
+import { transferGovernmentAuthority } from "./governance-state.js?v=0.8.0";
 import {
   TRAITS,
   TRAIT_BY_ID,
   normalizeTraits,
   traitModifiers,
   effectiveSkills,
-} from "./people-rules.js?v=0.7.0";
+} from "./people-rules.js?v=0.8.0";
 import { inheritTraits } from "./people/traits.mjs";
 const fail = (error) => ({ ok: false, error });
 export const legalKin = (w, a, b) => {
@@ -176,6 +177,12 @@ export function deathCharacter(w, id, cause = "노화") {
     .find((x) => x?.alive && x.id !== c.id && x.faction === c.faction);
   if (!heir)
     return fail("국가의 유효한 계승자가 없어 사망 처리를 보류했습니다.");
+  const inheritedAuthority =
+    w.settlements.some(
+      (s) => s.owner === id || s.administrator === id || s.castellanId === id,
+    ) ||
+    w.regions.some((r) => r.governor === id) ||
+    w.offices.some((o) => o.holder === id && o.jurisdiction?.length);
   c.alive = false;
   c.deathTurn = w.turn;
   c.deathCause = cause;
@@ -224,9 +231,14 @@ export function deathCharacter(w, id, cause = "노화") {
       !["king", "governor"].includes(heir.officeType))
   )
     heir.officeType = c.officeType;
-  heir.liege = c.liege === heir.id ? null : c.liege;
+  // Inheriting an ordinary parent's private estate/money does not resign an
+  // existing employment contract. Public succession still transfers allegiance.
+  if (w.courtLife?.rows[heir.id]?.status !== "member" || inheritedAuthority)
+    heir.liege = c.liege === heir.id ? null : c.liege;
   heir.treasury += c.treasury;
   c.treasury = 0;
+  if (w.courtLife) c.successorId = heir.id;
+  transferGovernmentAuthority(w, c.id, heir.id);
   w.people.stats.successions++;
   const flag = {
     gwanggaeto: "gwanggaetoDead",

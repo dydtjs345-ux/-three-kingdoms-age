@@ -2,12 +2,13 @@ import {
   DEVELOPMENT,
   SETTLEMENT_TYPES,
   OFFICE_TYPES,
-} from "./regions.js?v=0.7.0";
-import { FACTIONS } from "./data.js?v=0.7.0";
+} from "./regions.js?v=0.8.0";
+import { FACTIONS } from "./data.js?v=0.8.0";
 export { DEVELOPMENT, SETTLEMENT_TYPES, OFFICE_TYPES };
 export const canManage = (w, actor, s) =>
   !!s &&
   (s.owner === actor || s.administrator === actor) &&
+  (!s.governance?.politicalHold || s.governance.controllerId === actor) &&
   !!w.characters.find((c) => c.id === actor && c.alive);
 export function slotCapacity() {
   return 4;
@@ -78,7 +79,7 @@ export function promoteSettlement(w, actor, id) {
     s.population < next.population ||
     s.satisfaction < 55 ||
     c.treasury < next.cost ||
-    s.stock.grain < 200
+    s.stock.grain - (s.governance?.reserve || 0) < 200
   )
     return {
       ok: false,
@@ -114,7 +115,7 @@ export function investSettlement(w, actor, id) {
     s.siege ||
     s.development.lastInvestment === w.turn ||
     c.treasury < 250 ||
-    s.stock.grain < 60 ||
+    s.stock.grain - (s.governance?.reserve || 0) < 60 ||
     (w.demography?.migrationPool || 0) < 75
   )
     return {
@@ -137,6 +138,7 @@ export function investSettlement(w, actor, id) {
 export function settlementsTurn(w) {
   if (w.settings?.demography === false) return;
   for (const s of w.settlements) {
+    if (s.governance) continue; // Its population, order and opinion have one monthly authority.
     if (s.siege) continue;
     const growth =
       s.stock.grain > 50 && s.satisfaction >= 55

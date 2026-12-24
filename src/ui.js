@@ -1,51 +1,60 @@
-import { TRAITS } from "./people-rules.js?v=0.7.0";
-import { createCampaign } from "./campaign-factory.js?v=0.7.0";
+import { TRAITS } from "./people-rules.js?v=0.8.0";
+import { createCampaign } from "./campaign-factory.js?v=0.8.0";
+import { campaignStartOptions } from "./campaign-start.js?v=0.8.0";
+import { tacticalWaiting } from "./tactical-engine.js?v=0.8.0";
+import { PORTRAIT_BANK } from "./portraits.js?v=0.8.0";
 import {
   livePeoplePanel,
   creatorPanel,
   readCreator,
   esc,
-} from "./people-ui.js?v=0.7.0";
-import { customizeCampaignPerson } from "./people-runtime.js?v=0.7.0";
-import { person } from "./people-state.js?v=0.7.0";
+} from "./people-ui.js?v=0.8.0";
+import { customizeCampaignPerson } from "./people-runtime.js?v=0.8.0";
+import { person } from "./people-state.js?v=0.8.0";
 import {
   marryPeople,
   designateHeir,
   appointGuardian,
   continueAsHeir,
   continueAsObserver,
-} from "./people-life.js?v=0.7.0";
-import { dispatchCampaignCommand } from "./people-politics.js?v=0.7.0";
+} from "./people-life.js?v=0.8.0";
+import { dispatchCampaignCommand } from "./people-politics.js?v=0.8.0";
 import {
   visibleEncounter,
   resolveEncounter,
   visibleJournal,
-} from "./campaign-encounters.js?v=0.7.0";
+} from "./campaign-encounters.js?v=0.8.0";
 import {
   saveCampaign,
   loadCampaign,
   deserializeCampaign,
   backupCampaign,
   readIntegratedBackup,
-} from "./save.js?v=0.7.0";
+  backupBeforeGovernance,
+  backupBeforeModules,
+} from "./save.js?v=0.8.0";
+import { pendingGovernment } from "./governance-politics.js?v=0.8.0";
+import { governanceCommand } from "./governance-commands.js?v=0.8.0";
 const legacyHarness = new URLSearchParams(location.search).has("legacy");
+const modulePacks =
+  !legacyHarness && new URLSearchParams(location.search).get("modules") === "1";
 let inspectedPersonId = null;
-import { campaignPeoplePanel } from "./people-projection.js?v=0.7.0";
+import { campaignPeoplePanel } from "./people-projection.js?v=0.8.0";
 import {
   canGovernNation,
   sovereign,
   canAppointAdministrator,
   appointAdministrator,
-} from "./hierarchy.js?v=0.7.0";
-import { villageSnapshot } from "./integration.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
-import { tilePanel } from "./tile-ui.js?v=0.7.0";
+} from "./hierarchy.js?v=0.8.0";
+import { villageSnapshot } from "./integration.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
+import { tilePanel } from "./tile-ui.js?v=0.8.0";
 import {
   TERRAIN_NAMES,
   placeName,
   syncTerritory,
-} from "./territory.js?v=0.7.0";
-import { estateBuildings, buildingAt } from "./settlements.js?v=0.7.0";
+} from "./territory.js?v=0.8.0";
+import { estateBuildings, buildingAt } from "./settlements.js?v=0.8.0";
 import {
   FACTIONS,
   faction,
@@ -54,14 +63,14 @@ import {
   RESOURCE_NAMES,
   RESOURCES,
   PRICE,
-} from "./data.js?v=0.7.0";
+} from "./data.js?v=0.8.0";
 import {
   createWorld,
   settlement,
   army,
   ownerFaction,
   strength,
-} from "./world.js?v=0.7.0";
+} from "./world.js?v=0.8.0";
 import {
   commander,
   stars,
@@ -69,7 +78,7 @@ import {
   atWar,
   allied,
   treaty,
-} from "./characters.js?v=0.7.0";
+} from "./characters.js?v=0.8.0";
 import {
   build,
   demolish,
@@ -78,27 +87,27 @@ import {
   incomePreview,
   transferEstateFunds,
   upkeep,
-} from "./economy.js?v=0.7.0";
+} from "./economy.js?v=0.8.0";
 import {
   recruit,
   hireMercenary,
   replenish,
   disband,
-} from "./recruitment.js?v=0.7.0";
+} from "./recruitment.js?v=0.8.0";
 import {
   assignCommander,
   detach,
   mergeArmies,
   cancelMarch,
   marchPlan,
-} from "./orders.js?v=0.7.0";
-import { nextTurn, move, findEngagement } from "./campaign.js?v=0.7.0";
+} from "./orders.js?v=0.8.0";
+import { nextTurn, move, findEngagement } from "./campaign.js?v=0.8.0";
 import {
   stepBattle,
   finishBattle,
   applyBattle,
   STEP,
-} from "./battle.js?v=0.7.0";
+} from "./battle.js?v=0.8.0";
 import {
   save,
   load,
@@ -107,26 +116,26 @@ import {
   backupBeforeNewCampaign,
   readCampaignBackup,
   readUpgradeBackup,
-} from "./save.js?v=0.7.0";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
-import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.7.0";
-import { mapView, battleView } from "./presentation.js?v=0.7.0";
+} from "./save.js?v=0.8.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.8.0";
+import { createMapRenderer, createBattleRenderer } from "./render.js?v=0.8.0";
+import { mapView, battleView } from "./presentation.js?v=0.8.0";
 import {
   assets,
   initializeAssets,
   paintUIAssets,
-} from "./resources.js?v=0.7.0";
-import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.7.0";
-import { canManage } from "./world.js?v=0.7.0";
-import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.7.0";
-import { territoryForces, musterForm } from "./military-ui.js?v=0.7.0";
+} from "./resources.js?v=0.8.0";
+import { buildingGlyphs, unitGlyph } from "./graphics/catalog.js?v=0.8.0";
+import { canManage } from "./world.js?v=0.8.0";
+import { muster, setGarrison, demobilizeArmy } from "./forces.js?v=0.8.0";
+import { territoryForces, musterForm } from "./military-ui.js?v=0.8.0";
 import {
   promoteSettlement,
   investSettlement,
   DEVELOPMENT,
   SETTLEMENT_TYPES,
   OFFICE_TYPES,
-} from "./settlements.js?v=0.7.0";
+} from "./settlements.js?v=0.8.0";
 const $ = (id) => document.getElementById(id),
   fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
 let world = createWorld(),
@@ -160,7 +169,9 @@ const icons = Object.fromEntries(
 );
 const glyph = unitGlyph;
 let mapScene, sceneArmy;
+let courtShell = null;
 function replaceWorld(next) {
+  courtShell?.replace();
   if ($("battleDialog").open) $("battleDialog").close();
   $("battleBottom").dataset.view = "";
   paused = false;
@@ -347,10 +358,34 @@ function refresh() {
       .filter((a) => a.owner === c.id)
       .reduce((n, a) => n + strength(a), 0),
     net =
-      holdings.reduce((n, s) => n + incomePreview(world, s), 0) -
-      upkeep(world, c.id);
+      (world.governance
+        ? Object.values(world.governance.courts).reduce(
+            (n, court) =>
+              n +
+              (court.last?.salaries || [])
+                .filter((s) => s.personId === c.id)
+                .reduce((n, s) => n + s.paid, 0),
+            0,
+          ) +
+          world.settlements
+            .filter((s) => s.administrator === c.id)
+            .reduce(
+              (n, s) => n + (s.governance.last?.administratorSalary || 0),
+              0,
+            )
+        : holdings.reduce((n, s) => n + incomePreview(world, s), 0)) -
+      Math.max(
+        0,
+        upkeep(world, c.id) -
+          (world.governance?.courts[c.id]?.last?.legacyMaintenance || 0),
+      );
   $("resources").innerHTML = [
-    ["◈", "개인 국고", fmt(c.treasury), `${net >= 0 ? "+" : ""}${net} / 월`],
+    [
+      "◈",
+      world.governance ? "개인 재산" : "개인 국고",
+      fmt(c.treasury),
+      `${net >= 0 ? "+" : ""}${net} / 월`,
+    ],
     ["♧", "직할 군량", fmt(food), ""],
     ["♟", "가용 인구", fmt(men), ""],
     ["⚑", "출정 병력", fmt(soldiers), ""],
@@ -437,6 +472,7 @@ function refresh() {
   map.update(selected);
   handlePeoplePause();
   paintUIAssets();
+  courtShell?.refresh({ selected, nav });
 }
 function hierarchyPanel(s) {
   const p = world.regions.find((p) => p.id === s.regionId),
@@ -594,7 +630,7 @@ function diplomacyPanel(c) {
     )}<p class="rule-note">AI도 같은 비용과 수락 조건을 사용합니다. 동맹은 통행권이며 자동 참전·군대 공동 지휘는 아직 지원하지 않습니다.</p>`;
 }
 function recordsPanel() {
-  return `<button class="wide" data-action="exportUpgrade">통합 이전 원본 저장 내보내기</button><div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v0.7 · v1–v5 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${
+  return `${world.courtLife ? '<button class="wide" data-action="exportModulesBackup">최근 세 모듈 적용 이전 원본 내보내기</button>' : ""}${world.governance ? '<button class="wide" data-action="exportGovernmentBackup">최근 내정 적용 이전 원본 내보내기</button>' : ""}<button class="wide" data-action="exportUpgrade">통합 이전 원본 저장 내보내기</button><div class="world-summary">${world.year}년 ${world.month}월 · ${world.turn}개월 경과<br>자동 저장 · v0.7 · v1–v5 보존 이전${world.migration ? `<br>이전 병력 ${world.migration.returnedTroops}명 미동원 전환 / 출정 ${world.migration.retainedArmies}군단 유지` : ""} · 전투 결과 중복 방지</div><div class="section-tools"><button data-action="storeNow">저장</button><button data-action="restoreNow">불러오기</button><button data-action="export">파일 내보내기</button></div>${
     world.people
       ? visibleJournal(world)
           .slice(-40)
@@ -635,9 +671,16 @@ async function openStart() {
     : saveError
       ? `<p class="rule-note">저장을 읽지 못했습니다. 원본은 유지합니다: ${saveError}</p>`
       : "";
+  let seatPanel = "";
+  if (modulePacks) {
+    const seats = campaignStartOptions(
+      createCampaign("r0", 400, { population: 0 }),
+    );
+    seatPanel = `<details class="v07-creator" open><summary>실제 성·지방 자리에서 시작</summary><p>성주 관직200개·지방 통치관50개·소유권200개를 구분합니다. 커스텀은 선택한 자리만 넘겨받고 전임자의 가족·사유 재산은 보존합니다.</p><label>실제 자리<select id="freeSeat">${seats.map((s) => `<option value="${esc(s.id)}">${esc(FACTIONS.find((f) => f.id === s.nationId)?.name)} · ${esc(s.name)} · ${{ castellan: "성주 관직", governor: "지방 통치관", ownership: "영지 소유권" }[s.kind]} · ${esc(s.holderId)}</option>`).join("")}</select></label><label>커스텀 초상<select id="customPortrait"><option value="">자동 · 고정된 얼굴</option>${PORTRAIT_BANK.map((id) => `<option value="${id}">${id}</option>`).join("")}</select></label><button class="wide" data-action="startFreeSeat">선택한 실제 자리에서 시작</button></details>`;
+  }
   modal(
     "왕조의 첫 장을 쓰다",
-    `${resume}<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">새 캠페인 · 서기400년, 군단과 이동 명령0개.<br>병력을 훈련해도 직접 동원할 때까지 영지 내부에 머뭅니다.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option><option value="g">무장 · 영지 소유권 없는 지휘관</option></select></label>${legacyHarness ? "" : creatorPanel()}<div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北", "倭"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들", "서부 열도의 연합 세력"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">50개 지방 · 200개 성·도시 관할 · 소속 마을 1,000개 · NPC 약3,000명 · 다섯 신분 · 평화로운 영지 성장 · 완전 자동전투<br>현재 군사AI의 모집·동원·행군·침공·선전포고는 중단되어 있습니다. 내정AI와 경제·인구는 진행합니다.<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
+    `${resume}<span class="eyebrow">THREE KINGDOMS · AGE OF DYNASTIES</span><p class="modal-sub">새 캠페인 · 서기400년, 군단과 이동 명령0개.<br>병력을 훈련해도 직접 동원할 때까지 영지 내부에 머뭅니다.</p><label class="sub">플레이 신분<select class="mode-select" id="rulerMode"><option value="r">왕 · 가문과 광역 영지</option><option value="v">지방 총독 · 지역 관할</option><option value="l">성주 · 성과 주변 영지</option><option value="m">마을 관리자 · 작은 마을에서 시작</option><option value="g">무장 · 영지 소유권 없는 지휘관</option></select></label>${legacyHarness ? "" : creatorPanel()}${seatPanel}<div class="ruler-grid">${FACTIONS.map((f, i) => `<button class="ruler-choice" data-action="start" data-faction="${i}" style="--faction:${f.color}"><span class="banner">${["高", "百", "新", "伽", "燕", "北", "倭"][i]}</span><b>${f.name}</b><small>${f.ruler} · ${["강철의 기마 군단", "바다를 잇는 교역국", "황금빛 불굴의 왕국", "철과 불의 연맹", "북방의 유목 왕조", "숲의 자유로운 전사들", "서부 열도의 연합 세력"][i]}</small><small>${f.bonus}</small></button>`).join("")}</div><p class="rule-note">50개 지방 · 200개 성·도시 관할 · 소속 마을 1,000개 · NPC 약3,000명 · 다섯 신분 · 평화로운 영지 성장 · 완전 자동전투<br>현재 군사AI의 모집·동원·행군·침공·선전포고는 중단되어 있습니다. 내정AI와 경제·인구는 진행합니다.<br>가상 역사 프로토타입. 경계·지명·성곽은 근사치이며 역사 고증을 보장하지 않습니다.</p>`,
   );
   if (!campaignActive)
     $("modalContent").querySelector('[data-action="close"]').disabled = true;
@@ -754,6 +797,25 @@ document.addEventListener("click", async (e) => {
         );
       break;
     }
+    case "resolveGovernment": {
+      const result = governanceCommand(world, {
+        id: d.commandId,
+        expectedRevision: Number(d.governmentRevision),
+        actorId: world.player,
+        type: "political-choice",
+        disputeId: d.dispute,
+        choiceId: d.choice,
+      });
+      if (!result.ok) {
+        toast(result.error);
+        handlePeoplePause();
+        break;
+      }
+      $("encounterDialog").close();
+      persist();
+      refresh();
+      break;
+    }
     case "fundEstate":
       action(
         transferEstateFunds(world, owner, selected, Number(d.amount)),
@@ -855,6 +917,7 @@ document.addEventListener("click", async (e) => {
       closeModal();
       refresh();
       break;
+    case "startFreeSeat":
     case "start": {
       if (startingCampaign) return;
       startingCampaign = true;
@@ -873,8 +936,21 @@ document.addEventListener("click", async (e) => {
         replaceWorld(
           legacyHarness
             ? createWorld(`${mode}${d.faction}`)
-            : createCampaign(`${mode}${d.faction}`, 400, {
+            : createCampaign(`${mode}${d.faction ?? 0}`, 400, {
                 custom: readCreator(document),
+                seat:
+                  d.action === "startFreeSeat"
+                    ? { id: $("freeSeat").value }
+                    : null,
+                modules: modulePacks,
+                autonomy:
+                  modulePacks &&
+                  new URLSearchParams(location.search).get("ai") === "shadow"
+                    ? { mode: "shadow" }
+                    : false,
+                governance:
+                  new URLSearchParams(location.search).get("governance") ===
+                  "1",
               }),
         );
       } catch (error) {
@@ -900,12 +976,20 @@ document.addEventListener("click", async (e) => {
       startingCampaign = false;
       break;
     }
+    case "exportModulesBackup":
+    case "exportGovernmentBackup":
     case "exportUpgrade":
     case "exportPrevious": {
       try {
         const raw = world.people
           ? await readIntegratedBackup(
-              d.action === "exportUpgrade" ? "before-v07" : "before-new",
+              d.action === "exportModulesBackup"
+                ? "before-modules"
+                : d.action === "exportGovernmentBackup"
+                  ? "before-governance"
+                  : d.action === "exportUpgrade"
+                    ? "before-v07"
+                    : "before-new",
             )
           : d.action === "exportUpgrade"
             ? await readUpgradeBackup()
@@ -917,11 +1001,17 @@ document.addEventListener("click", async (e) => {
         const link = document.createElement("a");
         link.href = url;
         link.download =
-          d.action === "exportUpgrade"
-            ? "dynasties-before-v5.json"
-            : "dynasties-before-new-campaign.json";
+          d.action === "exportModulesBackup"
+            ? "dynasties-before-modules.json"
+            : d.action === "exportGovernmentBackup"
+              ? "dynasties-before-governance.json"
+              : d.action === "exportUpgrade"
+                ? "dynasties-before-v5.json"
+                : "dynasties-before-new-campaign.json";
+        document.body.append(link);
         link.click();
-        URL.revokeObjectURL(url);
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       } catch {
         toast("이전 캠페인 백업을 읽지 못했습니다.");
       }
@@ -952,10 +1042,17 @@ document.addEventListener("click", async (e) => {
     case "slot": {
       const i = +d.index,
         b = buildingAt(s, i);
+      if (b && BUILDINGS[b.type].governmentOnly) {
+        modal(
+          `${BUILDINGS[b.type].name} · ${b.level}단계`,
+          `<p>공공 시설의 증축은 영지의 내정 공역에서 진행합니다. 월 유지비 ${BUILDINGS[b.type].upkeep * b.level}금.</p><button class="danger" data-action="demolish" data-index="${i}">철거 (환불 없음)</button>`,
+        );
+        break;
+      }
       if (b)
         modal(
           `${BUILDINGS[b.type].name} · ${b.level}단계`,
-          `<p class="modal-sub">증축 비용 ${Math.round(BUILDINGS[b.type].cost * (b.level + 1) * (faction(ownerFaction(world, owner)).development || 1) * (b.type === "administration" ? faction(ownerFaction(world, owner)).admin || 1 : 1))}금 · 목재 ${(b.level + 1) * 15} · 석재 ${(b.level + 1) * 10}<br>유지비 ${BUILDINGS[b.type].upkeep * b.level}금/월</p><button class="primary" data-action="build" data-type="${b.type}" data-index="${i}">다음 단계 증축</button> <button class="danger" data-action="demolish" data-index="${i}">철거 (환불 없음)</button>`,
+          `<p class="modal-sub">증축 비용 ${Math.round(BUILDINGS[b.type].cost * (b.level + 1) * (faction(ownerFaction(world, owner)).development || 1) * (b.type === "administration" ? faction(ownerFaction(world, owner)).admin || 1 : 1))}금 · 목재 ${(b.level + 1) * 15} · 석재 ${(b.level + 1) * 10}<br>유지비 ${BUILDINGS[b.type].upkeep * b.level}금/월</p>${BUILDINGS[b.type].governmentOnly ? "<p>공공 시설의 증축은 영지의 내정 공역에서 진행합니다.</p>" : `<button class="primary" data-action="build" data-type="${b.type}" data-index="${i}">다음 단계 증축</button>`} <button class="danger" data-action="demolish" data-index="${i}">철거 (환불 없음)</button>`,
         );
       else
         modal(
@@ -963,6 +1060,7 @@ document.addEventListener("click", async (e) => {
           `<p class="modal-sub">일반 건설 슬롯은 발전 단계와 관계없이 영지 전체 네 칸입니다. 실제 육각 타일의 지형·산지와 직할 자원 조건을 확인하세요.</p><div class="modal-buildings">${Object.entries(
             BUILDINGS,
           )
+            .filter(([, b]) => !b.governmentOnly)
             .map(
               ([id, b]) =>
                 `<button data-action="build" data-index="${i}" data-type="${id}">${icons[id]} ${b.name}<small>${Math.round(b.cost * (faction(ownerFaction(world, owner)).development || 1) * (id === "administration" ? faction(ownerFaction(world, owner)).admin || 1 : 1))}금 · ${b.turns}개월 · 월 유지 ${b.upkeep}<br>목재 15 · 석재 10${b.deposit ? ` · 현지 ${(b.deposits || [b.deposit]).map((r) => RESOURCE_NAMES[r]).join("·")} 중 하나 필요` : b.direct ? ` · 직할 ${RESOURCE_NAMES[b.direct]} 산지 필요` : b.coast ? " · 해안/수운 필요" : ""}</small></button>`,
@@ -1167,6 +1265,31 @@ document.addEventListener("click", async (e) => {
       finishBattle(world.pendingBattle);
       battleHUD();
       break;
+    case "continueBattleMonth": {
+      if (!tacticalWaiting(world.pendingBattle)) break;
+      const result = nextTurn(world);
+      if (!result.ok) toast(result.error);
+      persist();
+      refresh();
+      handlePeoplePause();
+      battleHUD();
+      break;
+    }
+    case "tacticalZoomIn":
+      battleRenderer.tactical.zoom(1.3);
+      break;
+    case "tacticalZoomOut":
+      battleRenderer.tactical.zoom(1 / 1.3);
+      break;
+    case "tacticalSound": {
+      const enabled = await battleRenderer.tactical.toggleSound(
+        world.pendingBattle,
+      );
+      $("tacticalSound").textContent = enabled ? "소리 끄기" : "소리 켜기";
+      if (battleRenderer.tactical.status.audio.error)
+        toast(battleRenderer.tactical.status.audio.error);
+      break;
+    }
     case "acceptBattle":
       acceptResult();
       break;
@@ -1302,6 +1425,11 @@ function handleBattles() {
       return;
     }
     finishBattle(b);
+    if (!b.finished) {
+      persist();
+      refresh();
+      return;
+    }
     applyBattle(world, b);
     findEngagement(world);
   }
@@ -1324,15 +1452,17 @@ function inspectText(u) {
 function battleHUD() {
   const b = world.pendingBattle;
   if (!b) return;
+  $("tacticalControls").hidden = !b.tactical;
+  const waiting = tacticalWaiting(b);
   const s = settlement(world, b.location);
   $("battleTitle").textContent = `${s.name}의 전투 · ${terrainName(b.terrain)}`;
   const totals = [0, 1].map((side) =>
     b.units.filter((u) => u.side === side).reduce((n, u) => n + u.strength, 0),
   );
   $("battleScore").innerHTML =
-    `<b style="color:${faction(b.sides[0].faction).color}">${faction(b.sides[0].faction).name} · ${b.sides[0].commander.name} ${fmt(totals[0])}명</b><span>${b.time.toFixed(1)}초 / 150초</span><b style="color:${faction(b.sides[1].faction).color}">${fmt(totals[1])}명 ${b.sides[1].commander.name} · ${faction(b.sides[1].faction).name}</b>`;
+    `<b style="color:${faction(b.sides[0].faction).color}">${faction(b.sides[0].faction).name} · ${b.sides[0].commander.name} ${fmt(totals[0])}명</b><span>${b.time.toFixed(1)}초 ${b.tactical ? `· 전투 ${b.tactical.turn.index}월차${waiting ? " · 양군 교전 지속" : ""}` : "/ 150초"}</span><b style="color:${faction(b.sides[1].faction).color}">${fmt(totals[1])}명 ${b.sides[1].commander.name} · ${faction(b.sides[1].faction).name}</b>`;
   const bottom = $("battleBottom");
-  const view = `${b.id}:${b.finished ? "finished" : "active"}`;
+  const view = `${b.id}:${b.finished ? "finished" : waiting ? "waiting" : "active"}`;
   if (b.finished && bottom.dataset.view !== view) {
     const winner =
       b.winner === null
@@ -1349,6 +1479,10 @@ function battleHUD() {
         .join(
           "",
         )}</div></div><button class="primary" data-action="acceptBattle">${spectating ? "3초 후 자동 복귀 · 즉시 반영" : "결과 반영 · 복귀"}</button>`;
+  } else if (waiting) {
+    if (bottom.dataset.view !== view)
+      bottom.innerHTML =
+        '<span>양군이 남아 있어 승패 미정입니다. 실제 캠페인의 경제·생애를 한 달 진행한 뒤 같은 전투를 이어갑니다.</span><button data-action="continueBattleMonth">다음 달 전투 계속</button>';
   } else if (!b.finished) {
     if (bottom.dataset.view !== view)
       bottom.innerHTML =
@@ -1393,7 +1527,13 @@ function frame(now) {
   lastTime = now;
   const b = world.pendingBattle;
   if (b && $("battleDialog").open && !document.hidden) {
-    if (!paused && !b.finished) {
+    if (
+      !paused &&
+      !b.finished &&
+      !world.encounters?.pending &&
+      !world.people?.heirChoices &&
+      !pendingGovernment(world)
+    ) {
       battleAccumulator += dt * speed;
       while (battleAccumulator >= STEP) {
         stepBattle(b);
@@ -1401,6 +1541,16 @@ function frame(now) {
       }
     }
     battleRenderer.draw(battleView(b));
+    battleRenderer.tactical.soundUpdate(b, {
+      speed,
+      paused:
+        paused ||
+        b.finished ||
+        !!world.encounters?.pending ||
+        !!world.people?.heirChoices ||
+        !!pendingGovernment(world),
+      hidden: document.hidden,
+    });
     if (
       now - lastBattleHUD > 200 &&
       (!b.finished || lastFinishedHUD !== b.id)
@@ -1413,7 +1563,12 @@ function frame(now) {
       persist();
       lastBattleSave = now;
     }
-  }
+  } else
+    battleRenderer.tactical.soundUpdate(b, {
+      speed,
+      paused: true,
+      hidden: true,
+    });
   if (b?.finished && $("battleDialog").open && spectating && !paused) {
     if (automaticResultId !== b.id) {
       automaticResultId = b.id;
@@ -1434,6 +1589,49 @@ $("modal").addEventListener("cancel", (e) => {
 });
 assets.onChange(() => paintUIAssets());
 initializeAssets();
+if (
+  new URLSearchParams(location.search).get("ui") === "council" &&
+  !legacyHarness
+) {
+  const { mountCourtShell } = await import("./court-shell.js?v=0.8.0");
+  courtShell = mountCourtShell({
+    world: () => world,
+    active: () => campaignActive,
+    legacyPanel: () => nav,
+    legacy: setPanel,
+    select(id) {
+      selected = id;
+      map.focus(id);
+      refresh();
+    },
+    inspect(id) {
+      inspectedPersonId = id;
+    },
+    pause() {
+      spectating = false;
+      refresh();
+    },
+    pending: handlePeoplePause,
+    beforeGovernance: () => backupBeforeGovernance(world),
+    beforeModules: () => backupBeforeModules(world),
+    changed() {
+      syncTerritory(world);
+      persist();
+      refresh();
+    },
+    toast,
+  });
+  $("realmBadge").setAttribute("role", "button");
+  $("realmBadge").setAttribute("tabindex", "0");
+  $("realmBadge").setAttribute("aria-label", "플레이어 인물 상세");
+  $("realmBadge").onclick = () => courtShell.navigate("person", world.player);
+  $("realmBadge").onkeydown = (e) => {
+    if (["Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      courtShell.navigate("person", world.player);
+    }
+  };
+}
 setPanel("map");
 requestAnimationFrame(frame);
 // Boot always offers New / Continue. A stored war is never silently activated
@@ -1468,6 +1666,9 @@ if (new URLSearchParams(location.search).has("test"))
     get spriteCount() {
       return battleRenderer.spriteCount;
     },
+    get tacticalStatus() {
+      return battleRenderer.tactical.status;
+    },
   };
 
 $("modeToggle").onclick = () => {
@@ -1483,8 +1684,9 @@ function handlePeoplePause() {
   if (!world.people || !campaignActive) return;
   const heir = world.people.heirChoices,
     event = visibleEncounter(world),
+    government = pendingGovernment(world),
     dialog = $("encounterDialog");
-  if (!heir && !event) return;
+  if (!heir && !event && !government) return;
   spectating = false;
   if (heir) {
     $("encounterContent").innerHTML =
@@ -1495,13 +1697,23 @@ function handlePeoplePause() {
             `<button data-action="chooseHeir" data-person="${id}">${esc(person(world, id).name)}</button>`,
         )
         .join("")}<button data-action="observeHeir">관찰자로 계속</button>`;
-  } else
+  } else if (event)
     $("encounterContent").innerHTML =
       `<h2>${esc(event.title)}</h2><p>${esc(event.scene)}</p>${event.source ? `<p class="rule-note">역사 기반 원고 · ${esc(event.source.fact)} <a href="${esc(event.source.url)}" target="_blank" rel="noopener">출처</a></p>` : ""}${event.choices.map((ch) => `<button data-action="resolveEncounter" data-encounter="${event.id}" data-choice="${ch.id}" ${ch.available ? "" : "disabled"}>${esc(ch.label)}${ch.error ? `<small>${esc(ch.error)}</small>` : ""}${ch.followUp ? "<small>후속 사건 있음</small>" : ""}</button>`).join("")}`;
+  if (!heir && !event && government) {
+    const revision = world.governance.revision,
+      d = government.dispute;
+    $("encounterContent").innerHTML =
+      `<h2>내정 청원 · ${esc(settlement(world, d.estateId)?.name)}</h2><p>${d.reasons.map(esc).join(" / ")}</p><p>선택 전에는 월이 진행되지 않습니다.</p>${government.choices.map((ch) => `<button data-action="resolveGovernment" data-dispute="${esc(d.id)}" data-choice="${ch.id}" data-government-revision="${revision}" data-command-id="government-decision:${esc(world.player)}:${revision}:${ch.id}">${esc(ch.label)}</button>`).join("")}`;
+  }
   if (!dialog.open) dialog.showModal();
 }
 $("encounterDialog").addEventListener("cancel", (e) => e.preventDefault());
 document.addEventListener("input", (e) => {
+  if (e.target.id === "tacticalVolume")
+    battleRenderer.tactical.setVolume(Number(e.target.value) / 100);
+  if (e.target.id === "tacticalEffects")
+    battleRenderer.tactical.effects(Number(e.target.value));
   if (e.target.id === "traitSearch") {
     const q = e.target.value.toLowerCase();
     document

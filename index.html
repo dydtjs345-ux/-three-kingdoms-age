@@ -10,8 +10,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>왕조의 땅 v0.7.0</title>
     <link rel="icon" href="./favicon.svg" />
-    <link rel="stylesheet" href="./style.css?v=0.7.0" />
-    <link rel="stylesheet" href="./art-theme.css?v=0.7.0" />
+    <link rel="stylesheet" href="./style.css?v=0.8.0" />
+    <link rel="stylesheet" href="./art-theme.css?v=0.8.0" />
   </head>
   <body>
     <header class="game-hud">
@@ -104,6 +104,25 @@
           <button id="pauseBattle">일시정지</button
           ><button data-speed="1" class="active">1×</button
           ><button data-speed="2">2×</button><button data-speed="4">4×</button>
+          <span id="tacticalControls" hidden
+            ><button data-action="tacticalZoomIn">＋</button
+            ><button data-action="tacticalZoomOut">−</button
+            ><button id="tacticalSound" data-action="tacticalSound">
+              소리 켜기</button
+            ><label
+              >음량<input
+                id="tacticalVolume"
+                type="range"
+                min="0"
+                max="100"
+                value="68"
+                aria-label="전장 음량" /></label
+            ><select id="tacticalEffects" aria-label="전장 효과">
+              <option value="2">전장 효과</option>
+              <option value="1">절제</option>
+              <option value="0">끔</option>
+            </select></span
+          >
         </div>
       </div>
       <div id="battleScore"></div>
@@ -118,6 +137,6 @@
       </div>
       <div id="battleBottom"></div>
     </dialog>
-    <script type="module" src="./src/ui.js?v=0.7.0"></script>
+    <script type="module" src="./src/ui.js?v=0.8.0"></script>
   </body>
 </html>

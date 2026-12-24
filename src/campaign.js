@@ -1,14 +1,21 @@
-import { peopleTurn } from "./people-runtime.js?v=0.7.0";
-import { tile } from "./hex.js?v=0.7.0";
-import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.7.0";
-import { syncTerritory } from "./territory.js?v=0.7.0";
+import { peopleTurn } from "./people-runtime.js?v=0.8.0";
+import { courtLifeMonth } from "./court-life.js?v=0.8.0";
+import { consumeGovernmentGrain } from "./governance-economy.js?v=0.8.0";
+import { pendingGovernment } from "./governance-politics.js?v=0.8.0";
+import {
+  afterGovernmentMonth,
+  automaticGovernmentChoices,
+} from "./governance-commands.js?v=0.8.0";
+import { tile } from "./hex.js?v=0.8.0";
+import { advanceHexArmies, atEstateCenter } from "./hex-movement.js?v=0.8.0";
+import { syncTerritory } from "./territory.js?v=0.8.0";
 import {
   commander,
   atWar,
   relation,
   succession,
   allied,
-} from "./characters.js?v=0.7.0";
+} from "./characters.js?v=0.8.0";
 import {
   army,
   settlement,
@@ -17,15 +24,23 @@ import {
   sameRealm,
   availablePopulation,
   canManage,
-} from "./world.js?v=0.7.0";
-import { economyTurn, build, fail } from "./economy.js?v=0.7.0";
-import { recruitmentTurn } from "./recruitment.js?v=0.7.0";
-import { marchPlan } from "./orders.js?v=0.7.0";
-import { createBattle } from "./battle.js?v=0.7.0";
-import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.7.0";
-import { settlementsTurn } from "./settlements.js?v=0.7.0";
-import { stopAIMilitaryOrders } from "./military-policy.js?v=0.7.0";
+} from "./world.js?v=0.8.0";
+import { economyTurn, build, fail } from "./economy.js?v=0.8.0";
+import { recruitmentTurn } from "./recruitment.js?v=0.8.0";
+import { marchPlan } from "./orders.js?v=0.8.0";
+import { createBattle } from "./battle.js?v=0.8.0";
+import {
+  tacticalWaiting,
+  applyInterimTacticalLosses,
+  continueTacticalBattle,
+  reconcileTacticalTroops,
+} from "./tactical-engine.js?v=0.8.0";
+import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.8.0";
+import { settlementsTurn } from "./settlements.js?v=0.8.0";
+import { stopAIMilitaryOrders } from "./military-policy.js?v=0.8.0";
 export function move(w, owner, armyId, to) {
+  if (w.pendingBattle?.sides.some((s) => s.armyIds.includes(armyId)))
+    return fail("교전 중인 군단은 전투 종료 전에 이동할 수 없습니다.");
   const plan = marchPlan(w, owner, armyId, to);
   if (!plan.ok) return plan;
   army(w, armyId).order = plan.order;
@@ -108,6 +123,7 @@ export function findEngagement(w) {
 }
 function siegeTurn(w) {
   for (const s of w.settlements.filter((s) => s.siege)) {
+    if (w.pendingBattle?.location === s.id) continue;
     const besiegers = w.armies.filter(
       (a) =>
         a.location === s.id &&
@@ -127,7 +143,7 @@ function siegeTurn(w) {
       w.log.unshift(`${s.name} 포위군 보급 부족`);
       continue;
     }
-    supply.stock.grain -= cost;
+    consumeGovernmentGrain(supply, cost);
     s.siege.progress += n >= 100 ? 1 : 0;
     if (s.siege.progress >= s.siege.required) capture(w, s, s.siege.owner);
   }
@@ -170,7 +186,14 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
     (w.encounters?.pending || w.people.heirChoices)
   )
     return fail("사건 또는 후계자 선택을 먼저 마쳐야 합니다.");
-  if (w.pendingBattle) return fail("전투를 먼저 마쳐야 합니다.");
+  if (w.pendingBattle && !tacticalWaiting(w.pendingBattle))
+    return fail("전투를 먼저 마쳐야 합니다.");
+  if (pendingGovernment(w)) {
+    if (!autoPlayer) return fail("내정 청원 선택을 먼저 마쳐야 합니다.");
+    automaticGovernmentChoices(w, { autoPlayer: true, onlyPlayer: true });
+  }
+  const continuingBattle = w.pendingBattle;
+  if (continuingBattle) applyInterimTacticalLosses(w, continuingBattle);
   if (ai) aiTurn(w);
   w.turn++;
   w.month++;
@@ -179,7 +202,9 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
     w.year++;
   }
   economyTurn(w);
+  if (continuingBattle) reconcileTacticalTroops(w, continuingBattle);
   recruitmentTurn(w);
+  if (continuingBattle) reconcileTacticalTroops(w, continuingBattle);
   if (!w.people) succession(w);
   for (const a of w.armies)
     if (
@@ -280,10 +305,13 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
   siegeTurn(w);
   findEngagement(w);
   for (const s of w.settlements) {
-    s.unrest = Math.max(0, s.unrest - 1);
+    if (!s.governance) s.unrest = Math.max(0, s.unrest - 1);
     s.manpower = Math.min(s.manpower, availablePopulation(w, s));
   }
   peopleTurn(w, { autoPlayer });
+  afterGovernmentMonth(w, { autoPlayer });
+  courtLifeMonth(w);
+  if (continuingBattle) continueTacticalBattle(continuingBattle, w.turn, w);
   syncTerritory(w);
   w.log = w.log.slice(0, 80);
   const holdings = w.settlements.filter(

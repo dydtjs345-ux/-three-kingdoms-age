@@ -1,7 +1,7 @@
-import { texture, terrainBlend, bridge } from "./grounding-v2.js?v=0.7.0";
-import { assets } from "../resources.js?v=0.7.0";
-import { slots } from "./catalog.js?v=0.7.0";
-import { worldFallback } from "./world-fallback.js?v=0.7.0";
+import { texture, terrainBlend, bridge } from "./grounding-v2.js?v=0.8.0";
+import { assets } from "../resources.js?v=0.8.0";
+import { slots } from "./catalog.js?v=0.8.0";
+import { worldFallback } from "./world-fallback.js?v=0.8.0";
 // Every random-looking mark belongs to presentation. Never consume the campaign RNG.
 export const artHash = (value) => {
   let n = 2166136261;

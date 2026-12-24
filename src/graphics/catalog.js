@@ -31,6 +31,8 @@ export const unitLooks = {
 export const buildingGlyphs = {
   farm: "▧",
   irrigation: "水",
+  granary: "穀",
+  agriWorkshop: "農",
   pasture: "♧",
   stable: "♞",
   mine: "◆",

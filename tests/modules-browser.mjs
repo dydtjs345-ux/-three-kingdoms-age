@@ -269,6 +269,12 @@ try {
     p = await ctx.newPage();
   await p.goto(base + "/?test=1&ui=council");
   await p.locator('[data-action=start][data-faction="0"]').click();
+  await p.waitForFunction(
+    () =>
+      window.__game.world.version === 6 &&
+      !!window.__game.world.people &&
+      !window.__game.world.courtLife,
+  );
   const old = await p.evaluate(() => JSON.stringify(window.__game.world));
   await p.locator("#courtNav [data-court-screen=court]").click();
   await p.locator("[data-enable-modules]").click();
@@ -277,7 +283,11 @@ try {
     const { readIntegratedBackup } = await import("./src/save.js?v=0.7.0");
     return readIntegratedBackup("before-modules");
   });
-  assert.equal(backup, old);
+  assert.equal(
+    backup === old,
+    true,
+    "protected raw backup must match the complete original campaign",
+  );
   assert.equal(await p.evaluate(() => !!window.__game.world.courtLife), true);
   await ctx.close();
   await writeFile(

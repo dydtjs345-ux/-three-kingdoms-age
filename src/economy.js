@@ -188,6 +188,9 @@ export function upkeep(w, owner) {
   return upkeepBreakdown(w, owner).total;
 }
 export function economyTurn(w) {
+  const engagedUnits = new Set(
+    w.pendingBattle?.tactical ? w.pendingBattle.units.map((u) => u.id) : [],
+  );
   beginGovernmentMonth(w);
   const seasonal = [0.35, 0.4, 0.7, 1, 1.1, 1.2, 1.1, 1, 2.4, 2, 0.8, 0.4][
     w.month - 1
@@ -341,7 +344,9 @@ export function economyTurn(w) {
           home.population = Math.max(0, home.population - dead);
         }
       }
-      const recovery = Math.min(u.wounded, Math.ceil(8 * (f.recovery || 1)));
+      const recovery = engagedUnits.has(u.id)
+        ? 0
+        : Math.min(u.wounded, Math.ceil(8 * (f.recovery || 1)));
       u.wounded -= recovery;
       u.strength += recovery;
     }
@@ -363,7 +368,7 @@ export function economyTurn(w) {
               settlementHome(w, u.home).population - dead,
             );
         }
-        const recovery = Math.min(u.wounded, 8);
+        const recovery = engagedUnits.has(u.id) ? 0 : Math.min(u.wounded, 8);
         u.wounded -= recovery;
         u.strength += recovery;
       }

@@ -350,6 +350,7 @@ export function applyBattle(w, b) {
         continue;
       }
       const a = army(w, id);
+      if (!a) continue; // Actual attrition or expired contracts can dissolve it between battle months.
       a.units = a.units.filter((u) => u.strength + u.wounded > 0);
       if (b.winner !== side) {
         const s = settlement(w, b.location);

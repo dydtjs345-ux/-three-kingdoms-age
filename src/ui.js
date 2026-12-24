@@ -1480,8 +1480,9 @@ function battleHUD() {
           "",
         )}</div></div><button class="primary" data-action="acceptBattle">${spectating ? "3초 후 자동 복귀 · 즉시 반영" : "결과 반영 · 복귀"}</button>`;
   } else if (waiting) {
-    bottom.innerHTML =
-      '<span>양군이 남아 있어 승패 미정입니다. 실제 캠페인의 경제·생애를 한 달 진행한 뒤 같은 전투를 이어갑니다.</span><button data-action="continueBattleMonth">다음 달 전투 계속</button>';
+    if (bottom.dataset.view !== view)
+      bottom.innerHTML =
+        '<span>양군이 남아 있어 승패 미정입니다. 실제 캠페인의 경제·생애를 한 달 진행한 뒤 같은 전투를 이어갑니다.</span><button data-action="continueBattleMonth">다음 달 전투 계속</button>';
   } else if (!b.finished) {
     if (bottom.dataset.view !== view)
       bottom.innerHTML =
@@ -1562,7 +1563,12 @@ function frame(now) {
       persist();
       lastBattleSave = now;
     }
-  } else battleRenderer.tactical.soundUpdate(b,{speed,paused:true,hidden:true});
+  } else
+    battleRenderer.tactical.soundUpdate(b, {
+      speed,
+      paused: true,
+      hidden: true,
+    });
   if (b?.finished && $("battleDialog").open && spectating && !paused) {
     if (automaticResultId !== b.id) {
       automaticResultId = b.id;
@@ -1660,7 +1666,9 @@ if (new URLSearchParams(location.search).has("test"))
     get spriteCount() {
       return battleRenderer.spriteCount;
     },
-    get tacticalStatus() { return battleRenderer.tactical.status; },
+    get tacticalStatus() {
+      return battleRenderer.tactical.status;
+    },
   };
 
 $("modeToggle").onclick = () => {

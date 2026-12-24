@@ -185,7 +185,8 @@ function updateTacticalProjection(b, sim) {
       : 0;
     Object.assign(u, {
       strength: f.alive - wounded,
-      dead: f.initial - f.alive,
+      dead: f.initial - f.alive - (f.withdrawn || 0),
+      withdrawn: f.withdrawn || 0,
       battleWounded: wounded,
       x: f.x / 15,
       y: f.y / 14,
@@ -307,4 +308,42 @@ export function applyInterimTacticalLosses(w, b) {
       a.order = null;
       a.rallyPoint = null;
     }
+}
+// After the single campaign economy/recruitment tick, remove actual noncombat
+// losses/expired contracts from the same soldiers. Do not charge population twice
+// and do not render a departed mercenary as a killed soldier.
+export function reconcileTacticalTroops(w, b) {
+  if (!b.tactical) return;
+  const sim = tacticalSimulation(b);
+  for (const f of sim.formations) {
+    const bu = b.units.find((u) => u.id === f.campaignUnitId),
+      units = bu.armyId.startsWith("garrison:")
+        ? w.settlements.find((s) => s.id === bu.armyId.slice(9))?.forces
+            .garrison
+        : w.armies.find((a) => a.id === bu.armyId)?.units,
+      u = units?.find((u) => u.id === bu.id);
+    const lost = Math.max(0, f.alive - (u?.strength || 0));
+    if (!lost) continue;
+    const leaving = !!bu.merc && !u;
+    const actors = f.units.filter((a) => !a.dead && !a.dying).slice(-lost);
+    if (actors.length !== lost)
+      throw Error("실제 캠페인과 전술 병력 장부 불일치");
+    for (const a of actors) {
+      a.dead = true;
+      a.dying = false;
+      a.hp = 0;
+      a.engaged = false;
+      a.duel = null;
+      a.shotStart = null;
+      a.shotUntil = null;
+      a.state = leaving ? "retreat" : "die";
+      a.age = 2;
+      a.deathPosition = leaving ? null : [a.x, a.y];
+      a.withdrawn = leaving;
+    }
+    f.alive -= lost;
+    if (leaving) f.withdrawn = (f.withdrawn || 0) + lost;
+    else bu.appliedDead = (bu.appliedDead || 0) + lost;
+  }
+  updateTacticalProjection(b, sim);
 }

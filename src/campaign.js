@@ -33,6 +33,7 @@ import {
   tacticalWaiting,
   applyInterimTacticalLosses,
   continueTacticalBattle,
+  reconcileTacticalTroops,
 } from "./tactical-engine.js";
 import { makeMarchLeg, normalizeMarch } from "./movement.js?v=0.7.0";
 import { settlementsTurn } from "./settlements.js?v=0.7.0";
@@ -201,7 +202,9 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
     w.year++;
   }
   economyTurn(w);
+  if (continuingBattle) reconcileTacticalTroops(w, continuingBattle);
   recruitmentTurn(w);
+  if (continuingBattle) reconcileTacticalTroops(w, continuingBattle);
   if (!w.people) succession(w);
   for (const a of w.armies)
     if (

@@ -254,6 +254,7 @@
         const flagWave = Math.round(Math.sin(time * 2.8 + (f.id || 0) * 1.63) * 1.5);
         for (let i=0; i<units.length; i++) {
           const u = units[i];
+          if(u.withdrawn)continue;
           if (!this.inBounds(u.x,u.y,Math.max(w,h))) { culled++; continue; }
           visible++;
           if (u !== bearer && lod < 1 && hashIndex((typeof u.id === "number" ? u.id : i) + (typeof f.id === "number" ? f.id : 0)*997) >= lod) continue;

@@ -11,6 +11,7 @@ import {
   tacticalSimulation,
   tacticalWaiting,
   continueTacticalBattle,
+  reconcileTacticalTroops,
 } from "../src/tactical-engine.js";
 import { nextTurn } from "../src/campaign.js";
 import { serialize, deserializeCampaign } from "../src/save.js";
@@ -20,6 +21,7 @@ function fixture({
   leftType = "sword",
   rightType = "spear",
   traits = null,
+  rightMerc = false,
 } = {}) {
   const w = createCampaign("r0", 400, {
       population: 3000,
@@ -67,6 +69,11 @@ function fixture({
       ],
     },
   ];
+  if (rightMerc) {
+    const pool = Object.keys(w.mercPools)[0];
+    armies[1].units[0].merc = { pool, months: 1 };
+    w.mercPools[pool] -= right;
+  }
   w.armies = armies;
   w.pendingBattle = createBattle(w, [armies[0]], [armies[1]], home.id);
   return w;
@@ -168,6 +175,74 @@ test("large battles retain every actual soldier through the existing engine fall
   );
   const old = createCampaign("r0", 400, { population: 300 });
   assert(!old.tacticalEngine);
+});
+test("real monthly attrition and expired mercenaries never resurrect or count as duplicate battle deaths", () => {
+  const w = fixture({ left: 40, right: 50 }),
+    b = w.pendingBattle,
+    sim = tacticalSimulation(b),
+    home = w.settlements.find((s) => s.id === "gungnae");
+  sim.turns.seconds = 5;
+  finishBattle(b);
+  assert(tacticalWaiting(b));
+  const u = w.armies[0].units[0],
+    population = home.population;
+  u.strength -= 3;
+  home.population -= 3;
+  reconcileTacticalTroops(w, b);
+  assert.equal(sim.formations[0].alive, 37);
+  assert.equal(b.units[0].dead, 3);
+  assert.equal(b.units[0].appliedDead, 3);
+  reconcileTacticalTroops(w, b);
+  assert.equal(home.population, population - 3);
+  // The existing recruitment system may dissolve an army when its paid contract ends.
+  b.units[1].merc = { pool: "test", months: 0 };
+  w.armies[1].units[0].merc = { pool: "test", months: 0 };
+  w.armies[1].units[0].strength -= 2;
+  reconcileTacticalTroops(w, b);
+  w.armies.splice(1, 1);
+  reconcileTacticalTroops(w, b);
+  assert.equal(b.units[1].withdrawn, 48);
+  assert.equal(b.units[1].dead, 2);
+  assert.equal(sim.formations[1].units.filter((a) => a.withdrawn).length, 48);
+  continueTacticalBattle(b, 1);
+  finishBattle(b);
+  while (!b.finished) {
+    assert(continueTacticalBattle(b, b.tactical.campaignTurn + 1));
+    finishBattle(b);
+  }
+  assert(applyBattle(w, b));
+  assert.equal(home.population, population - 3);
+  assert.equal(w.pendingBattle, null);
+});
+test("one actual campaign month applies drought supply deaths and contract expiry to combat without healing new soldiers into it", () => {
+  const w = fixture({ left: 600, right: 60, rightMerc: true }),
+    b = w.pendingBattle,
+    sim = tacticalSimulation(b),
+    pool = b.units[1].merc.pool,
+    beforePool = w.mercPools[pool];
+  w.governance.scenario = "drought";
+  for (const s of w.settlements) s.stock.grain = 0;
+  w.armies[0].units[0].wounded = 10;
+  sim.turns.seconds = 5;
+  finishBattle(b);
+  assert(tacticalWaiting(b));
+  assert(nextTurn(w, { ai: false, autoPlayer: true }).ok);
+  const actual = w.armies
+    .find((a) => a.id === "actual:a")
+    .units.find((u) => u.id === "actual:u0");
+  assert(actual.strength < 600, "actual supply shortage must cause attrition");
+  assert.equal(sim.formations[0].alive, actual.strength);
+  assert.equal(actual.wounded, 10);
+  assert.equal(b.units[0].appliedDead, b.units[0].dead);
+  assert(!w.armies.some((a) => a.id === "actual:b"));
+  assert.equal(sim.formations[1].alive, 0);
+  assert.equal(w.mercPools[pool] - beforePool, b.units[1].withdrawn);
+  assert.equal(b.units[1].start, b.units[1].withdrawn + b.units[1].dead);
+  const restored = deserializeCampaign(serialize(w));
+  assert.deepEqual(
+    restored.pendingBattle.tactical.checkpoint,
+    b.tactical.checkpoint,
+  );
 });
 test("same real soldiers and seed use different actual commander temperament and cadence", () => {
   const a = fixture({

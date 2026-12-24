@@ -14,7 +14,13 @@ import {
 } from "../src/tactical-engine.js";
 import { nextTurn } from "../src/campaign.js";
 import { serialize, deserializeCampaign } from "../src/save.js";
-function fixture({ left = 73, right = 116 } = {}) {
+function fixture({
+  left = 73,
+  right = 116,
+  leftType = "sword",
+  rightType = "spear",
+  traits = null,
+} = {}) {
   const w = createCampaign("r0", 400, {
       population: 3000,
       governance: true,
@@ -22,6 +28,7 @@ function fixture({ left = 73, right = 116 } = {}) {
     }),
     home = w.settlements.find((s) => s.id === "gungnae"),
     enemyHome = w.settlements.find((s) => s.id === "hanseong");
+  if (traits) w.characters.find((p) => p.id === "r0").traits = traits;
   const armies = [
     {
       id: "actual:a",
@@ -33,7 +40,7 @@ function fixture({ left = 73, right = 116 } = {}) {
         {
           id: "actual:u0",
           owner: "r0",
-          type: "sword",
+          type: leftType,
           strength: left,
           wounded: 0,
           experience: 0,
@@ -51,7 +58,7 @@ function fixture({ left = 73, right = 116 } = {}) {
         {
           id: "actual:u1",
           owner: "r1",
-          type: "spear",
+          type: rightType,
           strength: right,
           wounded: 0,
           experience: 0,
@@ -161,4 +168,58 @@ test("large battles retain every actual soldier through the existing engine fall
   );
   const old = createCampaign("r0", 400, { population: 300 });
   assert(!old.tacticalEngine);
+});
+test("same real soldiers and seed use different actual commander temperament and cadence", () => {
+  const a = fixture({
+      left: 140,
+      right: 100,
+      traits: ["ambitious", "wrathful", "brave"],
+    }),
+    b = fixture({
+      left: 140,
+      right: 100,
+      traits: ["calm", "cautious", "craven"],
+    });
+  const first = tacticalSimulation(a.pendingBattle),
+    second = tacticalSimulation(b.pendingBattle);
+  assert.equal(first.seed, second.seed);
+  assert.deepEqual(first.sideCounts, second.sideCounts);
+  assert.notEqual(
+    first.commanders[0].preferences.aggression,
+    second.commanders[0].preferences.aggression,
+  );
+  assert.notEqual(
+    first.formations[0].tempo.period,
+    second.formations[0].tempo.period,
+  );
+  for (let i = 0; i < 350; i++) {
+    stepBattle(a.pendingBattle);
+    stepBattle(b.pendingBattle);
+  }
+  assert.notDeepEqual(
+    first.duelLog,
+    second.duelLog,
+    "traits change actual attack timing even when both generals select a suitable shield wall",
+  );
+});
+test("actual archer ammunition is finite, preserved by checkpoints, and exhaustion changes fighting mode", () => {
+  const w = fixture({
+      left: 20,
+      right: 20,
+      leftType: "archer",
+      rightType: "archer",
+    }),
+    b = w.pendingBattle,
+    sim = tacticalSimulation(b);
+  for (const a of sim.actors) a.nativeAmmo = 1;
+  for (let i = 0; i < 650 && !b.finished; i++) stepBattle(b);
+  assert(sim.duelStats.arrows <= 40);
+  assert(sim.actors.every((a) => a.nativeAmmo >= 0));
+  assert(sim.formations.some((f) => f.nativeAmmoEmpty));
+  assert(b.units.every((u) => u.ammo <= 1));
+  const restored = deserializeCampaign(serialize(w));
+  assert.deepEqual(
+    restored.pendingBattle.tactical.checkpoint,
+    b.tactical.checkpoint,
+  );
 });

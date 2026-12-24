@@ -10,12 +10,14 @@ import { MANUSCRIPTS } from "../src/manuscripts.js";
 import { validateGovernmentLedger } from "../src/governance-economy.js";
 import { validateGovernmentState } from "../src/governance-view.js";
 import { courtSnapshot, executeCourtIntent } from "../src/campaign-court.js";
+import { validateCourtLife } from "../src/court-life.js";
 await mkdir("artifacts", { recursive: true });
 const courtUI = process.env.COURT_UI === "1";
 const governance = process.env.GOVERNANCE === "1";
+const modules = process.env.MODULES === "1";
 let courtCommands = 0;
 const seed = Number(process.env.SEED || 400),
-  w = createCampaign("r0", seed, { population: 3000, governance }),
+  w = createCampaign("r0", seed, { population: 3000, governance, modules }),
   years = [],
   start = performance.now();
 const initialUnitIds = allUnits(w).map((u) => u.id),
@@ -29,6 +31,24 @@ for (let i = 0; i < 1200; i++) {
   if (w.turn % 12 === 0) {
     validatePeople(w);
     validateHierarchy(w);
+    if (modules) {
+      const errors = validateCourtLife(w);
+      if (errors.length) {
+        await writeFile("artifacts/modules-century-failure.json", serialize(w));
+        console.error(
+          "PRIVATE COURT FAILURE",
+          errors.map((error) => {
+            const id = error.split(" ").at(-1);
+            return {
+              error,
+              row: w.courtLife.rows[id],
+              person: w.characters.find((p) => p.id === id),
+            };
+          }),
+        );
+      }
+      assert.deepEqual(errors, []);
+    }
     if (governance) validateGovernmentState(w);
     if (courtUI) {
       const before = serialize(w),
@@ -104,6 +124,9 @@ const result = {
   courtUI,
   courtCommands,
   governance,
+  modules,
+  autonomy: modules ? { ...w.autonomy.stats } : null,
+  privateCourt: modules ? { ...w.courtLife.stats } : null,
   government: governance
     ? {
         lastTurn: w.governance.lastTurn,
@@ -119,11 +142,11 @@ const result = {
 };
 if (courtUI) assert.ok(courtCommands > 0);
 await writeFile(
-  `artifacts/${governance ? "governance" : courtUI ? "v08" : "v07"}-century-${seed}.json`,
+  `artifacts/${modules ? "modules" : governance ? "governance" : courtUI ? "v08" : "v07"}-century-${seed}.json`,
   JSON.stringify(result, null, 2),
 );
 await writeFile(
-  `artifacts/${governance ? "governance" : courtUI ? "v08" : "v07"}-century-${seed}-save.json`,
+  `artifacts/${modules ? "modules" : governance ? "governance" : courtUI ? "v08" : "v07"}-century-${seed}-save.json`,
   serialize(w),
 );
 console.log("CENTURY PASS", JSON.stringify(result.stats));

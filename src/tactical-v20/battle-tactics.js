@@ -48,7 +48,7 @@ function choose(sim,f,ctx){
  const hostileHorse=horse&&horseD<Math.max(210,edge+145)&&!horse.routed&&(horse.state==='charge'||horse.state==='run'||horse.order?.type==='charge'||['charge','sweep','wheel'].includes(horse.mountedPhase));
  const incoming=(g.target===f.id||g.order?.target===f.id||g.state==='march'||g.state==='run'||g.state==='charge'||g.order?.type==='attack')&&!g.routed;
  if(f.cavalry){
-  if(f.role==='lightcav'&&(f.nativeRanged!==undefined?f.nativeRanged:f.faction==='xianbei'))return {id:'line',why:'기마궁병 기동 사격',target:g.id};
+  if(f.role==='lightcav'&&(f.nativeRanged!==undefined?f.nativeRanged&&!f.nativeAmmoEmpty:f.faction==='xianbei'))return {id:'line',why:'기마궁병 기동 사격',target:g.id};
   if((f.state==='charge'||f.order?.type==='charge'||['sweep','wheel','charge'].includes(f.mountedPhase))&&d<420&&(f.fatigue||0)<.62)return {id:'wedge',why:'기병 돌격 준비',target:g.id};
   return {id:'line',why:'기병 재정렬',target:g.id};
  }

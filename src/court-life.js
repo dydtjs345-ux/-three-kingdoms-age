@@ -227,6 +227,13 @@ function release(w, row, reason) {
   close(w, row, "departed", reason);
 }
 export function courtLifeCommand(w, cmd) {
+  if (
+    !cmd ||
+    typeof cmd !== "object" ||
+    Array.isArray(cmd) ||
+    typeof cmd.type !== "string"
+  )
+    return fail("유효한 궁정 명령 형식이 필요합니다.");
   const c = w.courtLife,
     p = person(w, cmd?.personId),
     h = person(w, cmd?.actorId),

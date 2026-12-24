@@ -44,7 +44,7 @@ export function portraitFor(w, p) {
     stage,
     label: PORTRAIT_STAGES[stage],
     origin: p.birthplace?.realm || p.faction,
-    url: `./assets/portraits/${identity}-${stage}.webp`,
+    url: `./assets/portraits/${PORTRAIT_BANK.includes(identity) ? identity : portraitIdentity(w, p)}-${stage}.webp`,
     shared: !PORTRAIT_BANK.some((id) =>
       id.startsWith(`${p.birthplace?.realm || p.faction}-`),
     ),

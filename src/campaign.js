@@ -308,7 +308,7 @@ export function nextTurn(w, { ai = true, autoPlayer = false } = {}) {
   peopleTurn(w, { autoPlayer });
   afterGovernmentMonth(w, { autoPlayer });
   courtLifeMonth(w);
-  if (continuingBattle) continueTacticalBattle(continuingBattle, w.turn);
+  if (continuingBattle) continueTacticalBattle(continuingBattle, w.turn, w);
   syncTerritory(w);
   w.log = w.log.slice(0, 80);
   const holdings = w.settlements.filter(

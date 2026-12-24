@@ -11,6 +11,10 @@ import "./tactical-v20/battle-duels.js";
 import "./tactical-v20/cavalry.js";
 import "./tactical-v20/sim.js";
 import { UNITS, faction } from "./data.js?v=0.7.0";
+import {
+  campaignCommanderProfile,
+  effectiveStat,
+} from "./people-rules.js?v=0.7.0";
 const runtime = new WeakMap();
 const roles = {
   militia: "light",
@@ -166,10 +170,14 @@ function updateTacticalProjection(b, sim) {
   b.time = sim.time;
   b.tick = sim.tick;
   b.finished = sim.ended;
-  b.winner = sim.ended && (sim.winner === 0 || sim.winner === 1) ? sim.winner : null;
+  b.winner =
+    sim.ended && (sim.winner === 0 || sim.winner === 1) ? sim.winner : null;
   b.tactical.turn = sim.turnStatus();
   b.tactical.summary = sim.summary();
   for (const f of sim.formations) {
+    f.nativeAmmoEmpty =
+      f.nativeRanged &&
+      !f.units.some((a) => !a.dead && !a.dying && a.nativeAmmo > 0);
     const u = b.units.find((u) => u.id === f.campaignUnitId);
     if (!u) throw Error("전술 부대의 실제 ID가 없습니다.");
     const wounded = sim.ended
@@ -183,6 +191,7 @@ function updateTacticalProjection(b, sim) {
       y: f.y / 14,
       morale: f.morale * 100,
       fatigue: f.fatigue * 100,
+      cohesion: (f.tactic?.cohesion ?? 1) * 100,
       state: f.routed
         ? "rout"
         : f.hold
@@ -229,10 +238,47 @@ export function tacticalWaiting(b) {
     !!b?.tactical && !b.finished && tacticalSimulation(b).turnStatus().waiting
   );
 }
-export function continueTacticalBattle(b, completedCampaignTurn) {
+export function continueTacticalBattle(b, completedCampaignTurn, world = null) {
   if (!tacticalWaiting(b) || completedCampaignTurn <= b.tactical.campaignTurn)
     return false;
   const sim = tacticalSimulation(b);
+  if (world) {
+    for (let side = 0; side < 2; side++) {
+      const current = b.sides[side],
+        ids = current.armyIds.map((id) =>
+          id.startsWith("garrison:")
+            ? world.settlements.find((s) => s.id === id.slice(9))?.administrator
+            : world.armies.find((a) => a.id === id)?.commander,
+        );
+      const p = ids
+        .map((id) => world.characters.find((p) => p.id === id))
+        .find((p) => p?.alive);
+      if (!p) continue;
+      current.commander = {
+        ...structuredClone(p),
+        ...Object.fromEntries(
+          ["command", "martial", "charisma", "logistics", "tactics"].map(
+            (k) => [k, effectiveStat(world, p, k)],
+          ),
+        ),
+      };
+      current.commanderProfile = campaignCommanderProfile(world, p);
+      const cadence = Math.max(
+        0.65,
+        1.15 - (current.commanderProfile?.initiative ?? 50) / 250,
+      );
+      for (const f of sim.formations.filter((f) => f.side === side)) {
+        const spec = sim.nativeRosters[side].find(
+          (s) => s.unitId === f.campaignUnitId,
+        );
+        f.tempo.period = (f.tempo.period / spec.cadence) * cadence;
+        spec.cadence = cadence;
+        spec.commanderProfile = current.commanderProfile;
+        f.commanderProfile = current.commanderProfile;
+      }
+    }
+    sim.commanders = commanders(b);
+  }
   if (!sim.advanceCampaignTurn()) return false;
   b.tactical.campaignTurn = completedCampaignTurn;
   updateTacticalProjection(b, sim);

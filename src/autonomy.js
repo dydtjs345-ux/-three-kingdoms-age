@@ -372,6 +372,13 @@ export function autonomyOptions(w, actorId, { pool = null } = {}) {
 // This internal campaign router is also used by player-facing adapters. The caller
 // supplies the authorized actor; UI adapters always bind that actor to world.player.
 export function executeAutonomyAction(w, c) {
+  if (
+    !c ||
+    typeof c !== "object" ||
+    Array.isArray(c) ||
+    typeof c.type !== "string"
+  )
+    return fail("유효한 인물 명령 형식이 필요합니다.");
   const a = w.autonomy,
     p = person(w, c?.actorId);
   if (!a || typeof c.id !== "string" || !c.id.length || c.id.length > 160)

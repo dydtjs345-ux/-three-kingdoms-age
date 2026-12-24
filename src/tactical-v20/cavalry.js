@@ -39,7 +39,7 @@ class BattleCavalry{
   const t=sim.time;
   for(const f of sim.formations){
    if(!f.cavalry||f.routed||!f.alive||sim.ended){f.mountedPhase=null;this.plans.delete(f.id);continue;}
-   const horseArcher=f.role==='lightcav'&&(f.nativeRanged!==undefined?f.nativeRanged:f.faction==='xianbei');
+   const horseArcher=f.role==='lightcav'&&(f.nativeRanged!==undefined?f.nativeRanged&&!f.nativeAmmoEmpty:f.faction==='xianbei');
    let p=this.plans.get(f.id);
    if(!p||!p.pose||!Number.isFinite(p.at)){
     if(t<(f.role==='lightcav'?3.2:4.7)+f.side*1.35)continue;

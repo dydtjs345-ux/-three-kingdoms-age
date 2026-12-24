@@ -16,8 +16,8 @@ const vdir={e:[1,0],se:[.707,.707],s:[0,1],sw:[-.707,.707],w:[-1,0],nw:[-.707,-.
 const power={light:.145,sword:.206,spear:.188,archer:.105,heavy:.203,elite:.225,lightcav:.205,armored:.248,cataphract:.275};
 const ranges={light:17.5,sword:19.5,spear:25,archer:16.5,heavy:20,elite:22,lightcav:30,armored:31,cataphract:32};
 const shielding=f=>['sword','heavy','armored'].includes(f?.role)||f?.role==='elite'&&['gaya','xianbei'].includes(f?.faction);
-const mountedArcher=f=>f?.nativeRanged!==undefined?f.cavalry&&f.nativeRanged:f?.role==='lightcav'&&f.faction==='xianbei';
-const rangedRole=f=>f?.role==='archer'||mountedArcher(f);
+const mountedArcher=f=>f?.nativeRanged!==undefined?f.cavalry&&f.nativeRanged&&!f.nativeAmmoEmpty:f?.role==='lightcav'&&f.faction==='xianbei';
+const rangedRole=f=>f?.nativeRanged!==undefined?f.nativeRanged&&!f.nativeAmmoEmpty:f?.role==='archer'||mountedArcher(f);
 function init(sim){
  sim.duelStats={started:0,hits:0,blocks:0,misses:0,interrupts:0,arrows:0,arrowHits:0,arrowMisses:0};
  sim.duelShots=[];sim.duelLog=[];
@@ -118,7 +118,7 @@ function scheduleVolley(sim,f,g){
  const k=stats(sim);
  if(!g||!g.alive||!rangedRole(f))return false;
  const targets=g.units.filter(alive);
- const shooters=f.units.filter(u=>alive(u)&&!Reactions.active(u)&&!u.engaged&&u.weapon!=='dagger'&&!(u.reform?.phase==='detach'));
+ const shooters=f.units.filter(u=>alive(u)&&(u.nativeAmmo===undefined||u.nativeAmmo>0)&&!Reactions.active(u)&&!u.engaged&&u.weapon!=='dagger'&&!(u.reform?.phase==='detach'));
  if(!targets.length||!shooters.length)return false;
  const n=Math.min(34,Math.ceil(shooters.length*.52));
  let count=0;

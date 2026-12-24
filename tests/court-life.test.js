@@ -139,6 +139,24 @@ test("invitations, actual fee and private monthly wage do not duplicate people o
   assert.deepEqual(e.stock, stock);
   assert.deepEqual(validateCourtLife(w), []);
   validatePeople(w);
+  const parent = w.characters.find(
+    (q) =>
+      q.id.startsWith("npc:") &&
+      q.id !== guest.id &&
+      q.faction === guest.faction,
+  );
+  parent.children.push(guest.id);
+  guest.parents.push(parent.id);
+  parent.designatedHeir = guest.id;
+  const employer = guest.liege;
+  assert(deathCharacter(w, parent.id, "상속 회귀 검사").ok);
+  assert.equal(
+    guest.liege,
+    employer,
+    "ordinary family inheritance preserves a real private employment contract",
+  );
+  assert.deepEqual(validateCourtLife(w), []);
+  validatePeople(w);
   const raw = serialize(w),
     loaded = deserializeCampaign(raw);
   assert.deepEqual(loaded.courtLife, w.courtLife);

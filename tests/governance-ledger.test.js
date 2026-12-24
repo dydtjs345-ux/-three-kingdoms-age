@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createCampaign } from "../src/campaign-factory.js";
 import { initializeGovernance } from "../src/governance-state.js";
+import { ensureCourt } from "../src/governance-state.js";
 import { economyTurn, upkeep } from "../src/economy.js";
 import { nextTurn } from "../src/campaign.js";
 import { serialize, deserializeCampaign } from "../src/save.js";
@@ -88,3 +89,19 @@ assert.equal(
 console.log(
   "governance: real 200-estate monthly grain/cash/resource ledgers, direct/vassal, additive schema6, determinism and public succession PASS",
 );
+
+// A retired former holder may work privately for an unlanded castellan. Closing
+// its empty public account must not create that employer's court mid-ledger.
+const retired = createCampaign("r0", 400, { governance: true });
+const former = retired.characters.find((c) => c.id.startsWith("npc:"));
+const employer = retired.characters.find(
+  (c) => c.officeType === "castellan" && !retired.governance.courts[c.id],
+);
+assert(employer);
+former.liege = employer.id;
+ensureCourt(retired, former.id);
+retired.turn++;
+retired.month++;
+economyTurn(retired);
+validateGovernmentLedger(retired);
+assert.equal(retired.governance.courts[employer.id], undefined);

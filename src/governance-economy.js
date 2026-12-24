@@ -452,7 +452,10 @@ export function finishGovernmentMonth(w) {
         if (p) p.loyalty = clamp((p.loyalty ?? 50) + 0.1 * eff);
       }
     const liege = govPerson(w, actor.liege),
-      parent = liege?.alive ? ensureCourt(w, liege.id) : null;
+      // A former landholder's private employer is not a new tributary court.
+      // Only actual holdings owe tribute; their entire liege chain was opened
+      // by beginGovernmentMonth before any cash/food transaction.
+      parent = own.length && liege?.alive ? ensureCourt(w, liege.id) : null;
     if (parent) {
       for (const s of own) {
         const er = s.governance.last,
